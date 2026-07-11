@@ -14,16 +14,19 @@ Item {
     property var    tracks: []
     property int    currentIndex: -1
     property real   cardW: Theme.carouselCardW
-    property real   cardH: cardW + 48   // artwork + 2 lines of text
+    property real   cardH: cardW + 52   // artwork + 2 lines of text
 
     signal trackTapped(int index)
 
-    implicitHeight: _heading.height + _list.height + Theme.spaceM
+    implicitHeight: _heading.height + _list.height
+                    + (root.heading !== "" ? Theme.spaceM : 0)
 
     Text {
         id: _heading
         anchors { left: parent.left; right: parent.right }
         text: root.heading
+        visible: root.heading !== ""
+        height: visible ? implicitHeight : 0
         color: Colours.palette.m3onSurface
         font.pixelSize:     Theme.fontLabel
         font.weight:        Font.Medium
@@ -34,7 +37,8 @@ Item {
         id: _list
         anchors {
             left: parent.left; right: parent.right
-            top: _heading.bottom; topMargin: Theme.spaceM
+            top: _heading.bottom
+            topMargin: root.heading !== "" ? Theme.spaceM : 0
         }
         height: root.cardH
         model: root.tracks
@@ -96,7 +100,7 @@ Item {
                     width: root.cardW
                     text:  modelData.title || "—"
                     color: isCurrent ? Colours.palette.m3primary : Colours.palette.m3onSurface
-                    font.pixelSize: Theme.fontBody
+                    font.pixelSize: Theme.fontLabel
                     font.weight:    Font.Medium
                     elide: Text.ElideRight
                 }

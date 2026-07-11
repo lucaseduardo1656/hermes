@@ -12,8 +12,10 @@ Item {
     property string heading: ""         // section title shown above the list
     property var    tracks: []          // QVariantList<QVariantMap>
     property int    currentIndex: -1    // highlighted row (queue's playing track)
+    property bool   showDownload: false // per-row download-for-offline button
 
     signal trackTapped(int index)
+    signal downloadTapped(int index)
 
     implicitHeight: _col.implicitHeight
 
@@ -123,12 +125,37 @@ Item {
                 Text {
                     id: _dur
                     anchors {
-                        right: parent.right; rightMargin: Theme.spaceM
+                        right: _dlBtn.visible ? _dlBtn.left : parent.right
+                        rightMargin: Theme.spaceM
                         verticalCenter: parent.verticalCenter
                     }
                     text:  _fmtMs(modelData.duration_ms || 0)
                     color: Colours.palette.m3outline
                     font.pixelSize: Theme.fontCaption
+                }
+
+                // Download-for-offline. Declared after the row's StateLayer
+                // so its own press area wins over the row tap.
+                Item {
+                    id: _dlBtn
+                    visible: root.showDownload
+                    width:  Theme.btnSmall
+                    height: Theme.btnSmall
+                    anchors {
+                        right: parent.right; rightMargin: Theme.spaceS
+                        verticalCenter: parent.verticalCenter
+                    }
+
+                    StateLayer {
+                        radius: Theme.radiusS
+                        onClicked: root.downloadTapped(index)
+                    }
+                    SvgIcon {
+                        anchors.centerIn: parent
+                        source: "qrc:/icons/download.svg"
+                        color:  Colours.palette.m3onSurfaceVariant
+                        size:   Theme.iconXS
+                    }
                 }
 
             }

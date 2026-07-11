@@ -33,6 +33,8 @@ class PlayerController : public QObject {
     Q_PROPERTY(QVariantMap sources READ sources   NOTIFY sourcesChanged)
     Q_PROPERTY(bool  liked       READ liked       NOTIFY likedChanged)
     Q_PROPERTY(QString trackId   READ trackId     NOTIFY trackChanged)
+    Q_PROPERTY(QList<QVariant> downloads READ downloads NOTIFY downloadsChanged)
+    Q_PROPERTY(QVariantMap lyrics READ lyrics NOTIFY lyricsChanged)
 
 public:
     explicit PlayerController(QObject *parent = nullptr);
@@ -53,6 +55,8 @@ public:
     QVariantMap sources() const { return m_sources; }
     bool   liked()        const { return m_liked; }
     QString trackId()     const { return m_trackId; }
+    QList<QVariant> downloads() const { return m_downloads; }
+    QVariantMap lyrics()  const { return m_lyrics; }
 
 public slots:
     void togglePlay();
@@ -74,8 +78,16 @@ public slots:
     void loadHome();          // reset feed + fetch first page
     void loadMoreHome();       // append next page; no-op once exhausted
     void loadLiked(const QString &source = "all");
+    void loadPlaylists();
     void loadPlaylistTracks(const QString &playlistId);
     void search(const QString &query, const QString &source = "all");
+
+    // Offline downloads — thin client over the daemon's /downloads queue.
+    void enqueueDownload(const QVariant &track);
+    void deleteDownload(const QString &trackId);
+    void loadDownloads();
+
+    void loadLyrics();
 
 signals:
     void playingChanged();
@@ -87,8 +99,11 @@ signals:
     void loadingChanged();
     void sourcesChanged();
     void likedChanged();
+    void downloadsChanged();
+    void lyricsChanged();
 
     void tracksLoaded(QList<QVariant> tracks, QString context);
+    void playlistsLoaded(QList<QVariant> playlists);
     // Emitted on every successful /home response. `replace=true` means the
     // feed was reset (initial load); `replace=false` means the new
     // sections should be appended to the existing list (infinite scroll).
@@ -102,6 +117,9 @@ private:
     void setTrack(const QVariant &t);
     void setLoading(bool v);
     void checkLiked();
+    // Warm the daemon's resolve cache for the next queued track so a skip
+    // starts instantly instead of waiting for yt-dlp.
+    void prefetchNext();
 
     // Drain queued mpv events on the Qt thread. Called from a queued slot
     // dispatched by the libmpv wakeup callback (which runs on mpv's thread).
@@ -111,6 +129,8 @@ private:
              std::function<void(const QJsonObject &)> cb);
     void post(const QString &path, const QByteArray &body,
               std::function<void(const QJsonObject &)> cb = {});
+    void del(const QString &path,
+             std::function<void(const QJsonObject &)> cb = {});
     QUrl daemonUrl(const QString &path) const;
 
     static constexpr const char *kDaemonHost            = "http://127.0.0.1:8765";
@@ -141,6 +161,9 @@ private:
     bool m_liked       = false;
     QString m_trackId;
     QVariantMap m_sources;
+    QList<QVariant> m_downloads;
+    QVariantMap m_lyrics;
+    qint64 m_lyricsDurationMs = 0;   // catalog duration of the current track
 
     Q_INVOKABLE void _mpvWakeupQueued();   // entry point for queued wakeups
 };

@@ -235,7 +235,24 @@ void PlayerController::resolveAndPlay(const QVariant &track)
         QVariantMap t = track.toMap();
         QJsonObject body = QJsonObject::fromVariantMap(t);
         post("/played", QJsonDocument(body).toJson(QJsonDocument::Compact));
+
+        // Current track is loaded and streaming — now warm the cache for
+        // the next one so it doesn't compete for bandwidth with this one.
+        prefetchNext();
     });
+}
+
+void PlayerController::prefetchNext()
+{
+    const int nextIdx = m_queueIndex + 1;
+    if (nextIdx >= m_queue.size()) return;
+    const QVariantMap t = m_queue.at(nextIdx).toMap();
+    // Local files need no warming, and tracks without an id can't resolve.
+    if (t.value("id").toString().isEmpty()) return;
+    const QJsonObject body = QJsonObject::fromVariantMap(t);
+    // Response intentionally ignored — the point is that the daemon's
+    // resolver caches the stream URL before the user hits "next".
+    post("/resolve", QJsonDocument(body).toJson(QJsonDocument::Compact));
 }
 
 void PlayerController::setTrack(const QVariant &t)
@@ -247,9 +264,41 @@ void PlayerController::setTrack(const QVariant &t)
     m_trackArtwork = m.value("artwork").toString();
     m_trackId      = m.value("id").toString();
     m_liked        = false;   // reset until checkLiked responds
+    m_lyrics.clear();          // stale lyrics must not linger on the new track
+    // Catalog duration from the track dict — m_durationMs still holds the
+    // previous track's value until mpv loads the new stream, and LRCLIB
+    // exact-match needs the right duration.
+    m_lyricsDurationMs = m.value("duration_ms").toLongLong();
     emit trackChanged();
     emit likedChanged();
+    emit lyricsChanged();
     checkLiked();
+    loadLyrics();
+}
+
+void PlayerController::loadLyrics()
+{
+    if (m_trackTitle.isEmpty()) return;
+    QUrl url = daemonUrl(QStringLiteral("/lyrics"));
+    QUrlQuery q;
+    q.addQueryItem(QStringLiteral("title"),  m_trackTitle);
+    q.addQueryItem(QStringLiteral("artist"), m_trackArtist);
+    if (!m_trackAlbum.isEmpty())
+        q.addQueryItem(QStringLiteral("album"), m_trackAlbum);
+    if (m_lyricsDurationMs > 0)
+        q.addQueryItem(QStringLiteral("duration_ms"), QString::number(m_lyricsDurationMs));
+    url.setQuery(q);
+
+    const QString id = m_trackId;   // drop the reply if the track moved on
+    QNetworkRequest req(url);
+    QNetworkReply *reply = m_nam->get(req);
+    connect(reply, &QNetworkReply::finished, this, [this, reply, id]() {
+        reply->deleteLater();
+        if (reply->error() != QNetworkReply::NoError) return;
+        if (id != m_trackId) return;
+        m_lyrics = QJsonDocument::fromJson(reply->readAll()).object().toVariantMap();
+        emit lyricsChanged();
+    });
 }
 
 void PlayerController::checkLiked()
@@ -331,6 +380,18 @@ void PlayerController::loadLiked(const QString &source)
     });
 }
 
+void PlayerController::loadPlaylists()
+{
+    setLoading(true);
+    get(QStringLiteral("/playlists?source=all"), [this](const QJsonObject &resp) {
+        setLoading(false);
+        QList<QVariant> playlists;
+        for (const QJsonValue &v : resp.value("playlists").toArray())
+            playlists.append(v.toVariant());
+        emit playlistsLoaded(playlists);
+    });
+}
+
 void PlayerController::loadPlaylistTracks(const QString &playlistId)
 {
     setLoading(true);
@@ -363,6 +424,37 @@ void PlayerController::search(const QString &query, const QString &source)
         for (const QJsonValue &v : resp.value("tracks").toArray())
             tracks.append(v.toVariant());
         emit tracksLoaded(tracks, "search");
+    });
+}
+
+// ── Downloads ─────────────────────────────────────────────────────────────────
+
+void PlayerController::enqueueDownload(const QVariant &track)
+{
+    const QVariantMap t = track.toMap();
+    if (t.value("id").toString().isEmpty()) return;
+    const QJsonObject body = QJsonObject::fromVariantMap(t);
+    post("/downloads", QJsonDocument(body).toJson(QJsonDocument::Compact),
+         [this](const QJsonObject &) { loadDownloads(); });
+}
+
+void PlayerController::deleteDownload(const QString &trackId)
+{
+    if (trackId.isEmpty()) return;
+    del(QStringLiteral("/downloads/") + trackId,
+        [this](const QJsonObject &) { loadDownloads(); });
+}
+
+void PlayerController::loadDownloads()
+{
+    get(QStringLiteral("/downloads"), [this](const QJsonObject &resp) {
+        QList<QVariant> items;
+        for (const QJsonValue &v : resp.value("downloads").toArray())
+            items.append(v.toVariant());
+        if (items != m_downloads) {
+            m_downloads = items;
+            emit downloadsChanged();
+        }
     });
 }
 
@@ -506,6 +598,18 @@ void PlayerController::post(const QString &path, const QByteArray &body,
     QNetworkRequest req(daemonUrl(path));
     req.setHeader(QNetworkRequest::ContentTypeHeader, "application/json");
     QNetworkReply *reply = m_nam->post(req, body);
+    connect(reply, &QNetworkReply::finished, this, [reply, cb]() {
+        reply->deleteLater();
+        if (reply->error() != QNetworkReply::NoError) return;
+        if (cb) cb(QJsonDocument::fromJson(reply->readAll()).object());
+    });
+}
+
+void PlayerController::del(const QString &path,
+                            std::function<void(const QJsonObject &)> cb)
+{
+    QNetworkRequest req(daemonUrl(path));
+    QNetworkReply *reply = m_nam->deleteResource(req);
     connect(reply, &QNetworkReply::finished, this, [reply, cb]() {
         reply->deleteLater();
         if (reply->error() != QNetworkReply::NoError) return;

@@ -129,6 +129,14 @@ qt_add_qml_module(elise
         ui/ActionSheetView.qml
         ui/TrackList.qml
         ui/TrackCarousel.qml
+        ui/TrackRow.qml
+        ui/TrackRowsPager.qml
+        ui/MusicSectionHeader.qml
+        ui/MusicTabBar.qml
+        ui/MusicHomeView.qml
+        ui/MusicSearchView.qml
+        ui/MusicLibraryView.qml
+        ui/LyricsPanel.qml
         ui/SettingsPageInterface.qml
         ui/SettingsPageSom.qml
         ui/SettingsSlider.qml

@@ -266,34 +266,7 @@ Item {
         visible: opacity > 0
         Behavior on opacity { NumberAnimation { duration: Theme.durNormal } }
 
-        property string activeTab: "Streaming"
         readonly property bool fullExpanded: root.playerState === "expanded"
-
-        // Browse-area state.
-        //   searchResults — non-empty after the user submits a query;
-        //                   when populated, it replaces the section grid.
-        //   homeSections  — list of {id, title, type, items} from /home.
-        property var    searchResults: []
-        property var    homeSections:  []
-        property string lastQuery:     ""
-
-        Connections {
-            target: Player
-            function onTracksLoaded(tracks, context) {
-                if (context === "search")
-                    _expandedView.searchResults = tracks
-            }
-            function onHomeLoaded(sections, replace) {
-                if (replace)
-                    _expandedView.homeSections = sections
-                else
-                    _expandedView.homeSections = _expandedView.homeSections.concat(sections)
-            }
-        }
-
-        // Kick off the daemon /home request once; sections will populate
-        // asynchronously via onHomeLoaded.
-        Component.onCompleted: Player.loadHome()
 
         Column {
             anchors {
@@ -523,117 +496,16 @@ Item {
                 }
             }
 
-            // ── Search field + source tabs ────────────────────────────────────
-            Item {
+            // ── Tab bar: Início / Buscar / Biblioteca / Letra ─────────────────
+            MusicTabBar {
+                id: _musicTabs
                 width: parent.width
-                height: visible ? Theme.btnMedium : 0
+                height: visible ? implicitHeight : 0
                 visible: _expandedView.fullExpanded
-
-                Rectangle {
-                    id: _searchField
-                    width:  Theme.searchFieldW
-                    height: Theme.btnMedium
-                    radius: Theme.radiusM
-                    color:  _searchArea.pressed ? System.pressOverlay : "transparent"
-                    border.color: Colours.palette.m3outlineVariant
-                    border.width: 1
-
-                    Row {
-                        anchors { fill: parent; leftMargin: Theme.spaceL; rightMargin: Theme.spaceL }
-                        spacing: Theme.spaceS
-
-                        SvgIcon {
-                            anchors.verticalCenter: parent.verticalCenter
-                            source: "qrc:/icons/search.svg"
-                            color:  Colours.palette.m3outline
-                            size:   Theme.iconXS
-                        }
-                        Text {
-                            anchors.verticalCenter: parent.verticalCenter
-                            text:  _expandedView.lastQuery !== "" ? _expandedView.lastQuery
-                                                                  : "Buscar música"
-                            color: _expandedView.lastQuery !== "" ? Colours.palette.m3onSurface
-                                                                  : Colours.palette.m3outline
-                            font.pixelSize: Theme.fontLabel
-                        }
-                    }
-
-                    // Live-mirror the keyboard buffer into the visible field while
-                    // this search is being typed (bare keyboard — no modal card).
-                    Connections {
-                        target: Keyboard
-                        function onBufferChanged() {
-                            if (!(Keyboard.active && Keyboard.title === "Buscar música")) return
-                            const q = Keyboard.buffer
-                            _expandedView.lastQuery = q
-                            if (q.trim() === "")
-                                _expandedView.searchResults = []
-                            else
-                                Player.search(q, _expandedView.activeTab === "USB" ? "local" : "all")
-                        }
-                    }
-
-                    MouseArea {
-                        id: _searchArea
-                        anchors.fill: parent
-                        onClicked: Keyboard.show({
-                            title:    "Buscar música",
-                            bare:     true,
-                            initial:  _expandedView.lastQuery,
-                            onSubmit: function(q) {
-                                _expandedView.lastQuery = q
-                                if (q.trim() === "") {
-                                    _expandedView.searchResults = []
-                                } else {
-                                    Player.search(q, _expandedView.activeTab === "USB"
-                                                       ? "local" : "all")
-                                }
-                            }
-                        })
-                    }
-                }
-
-                // Tabs aligned to the right
-                Row {
-                    anchors {
-                        left:  _searchField.right; leftMargin: Theme.space3XL
-                        right: parent.right
-                        verticalCenter: parent.verticalCenter
-                    }
-                    spacing: Theme.space3XL
-
-                    Repeater {
-                        model: [ "Streaming", "USB" ]
-                        delegate: Item {
-                            required property string modelData
-                            readonly property bool isActive: _expandedView.activeTab === modelData
-
-                            width: _tabLbl.width; height: Theme.tabH
-
-                            Text {
-                                id: _tabLbl
-                                anchors.centerIn: parent
-                                text:  modelData
-                                color: isActive ? Colours.palette.m3onSurface : Colours.palette.m3onSurfaceVariant
-                                font.pixelSize: Theme.fontLarge
-                                font.weight:    isActive ? Font.DemiBold : Font.Normal
-                            }
-                            MouseArea {
-                                anchors.fill: parent
-                                onClicked: _expandedView.activeTab = modelData
-                            }
-                        }
-                    }
-                }
+                tabs: [ "Início", "Buscar", "Biblioteca", "Letra" ]
             }
 
-            // ── Browse area ──────────────────────────────────────────────────
-            //
-            // When the user has an active search, we show a flat vertical
-            // list (TrackList). Otherwise we render the home feed: a
-            // "Próximas músicas" carousel built from Player.queue, followed
-            // by one carousel per /home section. The whole thing is in a
-            // Flickable so the user can scroll vertically through sections.
+            // ── Browse area — one view per tab ───────────────────────────────
             Item {
                 id: _browseArea
                 width:   parent.width
@@ -643,117 +515,21 @@ Item {
                 visible: _expandedView.fullExpanded
                 clip:    true
 
-                // ── Search results overlay — scrollable with the edge fade,
-                //    matching the settings lists. ──
-                VerticalFadeFlickable {
+                MusicHomeView {
                     anchors.fill: parent
-                    visible: _expandedView.searchResults.length > 0
-                    contentWidth: width
-                    contentHeight: _searchList.implicitHeight
-                    clip: true
-
-                    TrackList {
-                        id: _searchList
-                        width: parent.width
-                        heading: "RESULTADOS"
-                        tracks: _expandedView.searchResults
-                        onTrackTapped: (idx) => {
-                            Player.playQueue(_expandedView.searchResults, idx)
-                            _expandedView.searchResults = []
-                            _expandedView.lastQuery     = ""
-                        }
-                    }
+                    visible: _musicTabs.currentIndex === 0
                 }
-
-                // ── Home feed (scrollable column of carousels) ──
-                // Empty-state hint shown when the home feed hasn't loaded
-                // yet (boot before sync / no network / daemon down). The
-                // user can poke `Recarregar` to retry now; otherwise the
-                // PlayerController's status poll auto-retries every few
-                // seconds and the carousels appear as soon as data lands.
-                Column {
-                    anchors.centerIn: parent
-                    spacing: Theme.spaceL
-                    visible: _expandedView.searchResults.length === 0
-                          && _expandedView.homeSections.length === 0
-                          && Player.queue.length === 0
-
-                    Text {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        text: Player.daemonReady ? "Carregando músicas…"
-                                                 : "Sem conexão com o servidor"
-                        color: Colours.palette.m3outline
-                        font.pixelSize: Theme.fontBody
-                    }
-                    Rectangle {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        width:  140
-                        height: Theme.btnMedium
-                        radius: Theme.radiusM
-                        color:  _retryArea.pressed ? Colours.palette.m3inversePrimary : Colours.palette.m3primary
-
-                        Text {
-                            anchors.centerIn: parent
-                            text:  "Recarregar"
-                            color: Colours.palette.m3onPrimary
-                            font.pixelSize: Theme.fontBody
-                            font.weight:    Font.Medium
-                        }
-                        MouseArea {
-                            id: _retryArea
-                            anchors.fill: parent
-                            onClicked: Player.loadHome()
-                        }
-                    }
-                }
-
-                Flickable {
-                    id: _feed
+                MusicSearchView {
                     anchors.fill: parent
-                    visible: _expandedView.searchResults.length === 0
-                          && _expandedView.homeSections.length > 0
-                    contentWidth: width
-                    contentHeight: _feedCol.implicitHeight
-                    boundsBehavior: Flickable.StopAtBounds
-                    clip: true
-
-                    // Infinite scroll trigger — when the viewport is
-                    // within one screen-height of the bottom, request
-                    // the next /home page. PlayerController guards
-                    // against re-entrancy and exhausted feeds.
-                    onContentYChanged: {
-                        const remaining = contentHeight - (contentY + height)
-                        if (remaining < height) Player.loadMoreHome()
-                    }
-
-                    Column {
-                        id: _feedCol
-                        width: parent.width
-                        spacing: Theme.spaceXXL
-
-                        // Próximas músicas — current queue, highlighting
-                        // the playing track. Hidden when queue is empty.
-                        TrackCarousel {
-                            width:   parent.width
-                            visible: Player.queue.length > 0
-                            heading: "PRÓXIMAS MÚSICAS"
-                            tracks:  Player.queue
-                            currentIndex: Player.queueIndex
-                            onTrackTapped: (idx) => Player.playQueue(Player.queue, idx)
-                        }
-
-                        // One carousel per /home section.
-                        Repeater {
-                            model: _expandedView.homeSections
-                            delegate: TrackCarousel {
-                                required property var modelData
-                                width:   _feedCol.width
-                                heading: (modelData.title || "").toUpperCase()
-                                tracks:  modelData.items || []
-                                onTrackTapped: (idx) => Player.playQueue(modelData.items, idx)
-                            }
-                        }
-                    }
+                    visible: _musicTabs.currentIndex === 1
+                }
+                MusicLibraryView {
+                    anchors.fill: parent
+                    visible: _musicTabs.currentIndex === 2
+                }
+                LyricsPanel {
+                    anchors.fill: parent
+                    visible: _musicTabs.currentIndex === 3
                 }
             }
         }
