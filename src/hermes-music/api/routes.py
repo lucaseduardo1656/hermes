@@ -5,7 +5,7 @@ Qt MusicBackend talks to these endpoints.
 from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.responses import JSONResponse
 
-from providers import spotify, ytmusic, soundcloud
+from providers import spotify, ytmusic, soundcloud, lrclib
 from resolver import resolve
 import downloader as dl
 import history as hist
@@ -327,12 +327,14 @@ async def _build_home_sections() -> list[dict]:
     if results["charts"]:
         out.append({"id": "charts", "title": "Em alta no Brasil",
                     "type": "tracks", "items": results["charts"]})
-    # Pass YT Music's home rows through verbatim.
+    # Pass YT Music's home rows through verbatim. Song rows are "tracks";
+    # playlist rows ("Da comunidade", "Playlists recomendadas", mixtapes)
+    # are "playlists" — the client renders those as tappable cover cards.
     for i, s in enumerate(results["yt_sections"] or []):
         out.append({
             "id":    f"yt_{i}",
             "title": s.get("title") or "Pra você",
-            "type":  "tracks",
+            "type":  s.get("kind") or "tracks",
             "items": s.get("items") or [],
         })
     if results["playlists"]:
@@ -567,6 +569,18 @@ async def resolve_track(request: Request):
     except Exception as e:
         raise HTTPException(500, str(e))
     return result
+
+
+# ── Lyrics (LRCLIB) ───────────────────────────────────────────────────────────
+
+@router.get("/lyrics")
+async def get_lyrics(title: str = Query(...), artist: str = Query(...),
+                     album: str = Query(""), duration_ms: int = Query(0)):
+    """
+    Synced lyrics for the given track.
+    Returns {"synced": bool, "lines": [{time_ms, text}], "text": str|null}.
+    """
+    return await lrclib.get_lyrics(title, artist, album, duration_ms)
 
 
 # ── Downloads (offline library) ───────────────────────────────────────────────

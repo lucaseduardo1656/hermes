@@ -29,6 +29,9 @@ class Settings(BaseSettings):
     class Config:
         env_file = DATA_DIR / ".env"
         env_file_encoding = "utf-8"
+        # A stale .env with keys from an older daemon version must not
+        # crash the whole service (pydantic defaults to extra_forbidden).
+        extra = "ignore"
 
 
 settings = Settings()

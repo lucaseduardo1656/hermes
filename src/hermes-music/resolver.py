@@ -6,6 +6,7 @@ Audio stream URL resolver using yt-dlp.
 - All sources: check local downloads first (offline fallback).
 """
 import asyncio
+import json
 import time
 from pathlib import Path
 
@@ -17,8 +18,42 @@ _COOKIES_FILE = DATA_DIR / "cookies.txt"
 DOWNLOADS_DIR = DATA_DIR / "downloads"
 DOWNLOADS_DIR.mkdir(exist_ok=True)
 
-# In-memory stream URL cache: {track_id: (url, expires_at)}
-_cache: dict[str, tuple[str, float]] = {}
+# Resolve cache, persisted across daemon restarts.
+#   {track_id: {"url": str, "ext": str, "expires_at": float, "yt_id": str|None}}
+# `url` is a stream URL and dies with the TTL (~1h). `yt_id` is the matched
+# YouTube video for search-resolved tracks (the Spotify→YouTube match) and
+# never expires — after a restart it lets us skip the ytsearch round-trip
+# and resolve by video ID directly.
+_CACHE_FILE = DATA_DIR / "resolve_cache.json"
+_cache: dict[str, dict] = {}
+
+
+def _load_cache() -> None:
+    if not _CACHE_FILE.exists():
+        return
+    try:
+        data = json.loads(_CACHE_FILE.read_text())
+    except Exception:
+        return
+    now = time.time()
+    for tid, entry in data.items():
+        if not isinstance(entry, dict):
+            continue
+        # Keep entries with a live URL or a durable video-ID match.
+        if entry.get("yt_id") or (entry.get("expires_at") or 0) > now:
+            _cache[tid] = entry
+
+
+def _save_cache() -> None:
+    tmp = _CACHE_FILE.with_suffix(".json.tmp")
+    try:
+        tmp.write_text(json.dumps(_cache))
+        tmp.replace(_CACHE_FILE)
+    except Exception:
+        pass
+
+
+_load_cache()
 
 
 def _ydl_opts(extra: dict | None = None) -> dict:
@@ -67,27 +102,38 @@ async def resolve(track: dict) -> dict:
             "cached":     False,
         }
 
-    # 2. In-memory stream URL cache
-    if track_id in _cache:
-        url, exp = _cache[track_id]
-        if time.time() < exp:
-            return {"url": url, "local": False, "cached": True}
-        del _cache[track_id]
+    # 2. Cached stream URL (fresh) — or a durable video-ID match whose
+    #    stream URL expired, which lets us re-resolve without searching.
+    entry = _cache.get(track_id)
+    yt_id_hint = None
+    if entry:
+        if time.time() < (entry.get("expires_at") or 0):
+            return {"url": entry["url"], "ext": entry.get("ext", "m4a"),
+                    "local": False, "cached": True}
+        yt_id_hint = entry.get("yt_id")
 
     # 3. Resolve via yt-dlp (requires network)
     source = track.get("source", "")
+    yt_id = None
 
     if source == "ytmusic" and track.get("_yt_id"):
-        url, ext = await _resolve_by_yt_id(track["_yt_id"])
+        yt_id = track["_yt_id"]
+        url, ext, _ = await _resolve_by_yt_id(yt_id)
     elif source == "soundcloud" and track.get("_sc_url"):
-        url, ext = await _resolve_by_url(track["_sc_url"])
+        url, ext, _ = await _resolve_by_url(track["_sc_url"])
+    elif yt_id_hint:
+        # Previously matched via search — go straight to the video.
+        yt_id = yt_id_hint
+        url, ext, _ = await _resolve_by_yt_id(yt_id)
     elif track.get("_search"):
-        url, ext = await _resolve_by_search(track["_search"])
+        url, ext, yt_id = await _resolve_by_search(track["_search"])
     else:
         raise ValueError(f"Cannot resolve track: {track_id}")
 
     expires_at = time.time() + settings.stream_url_cache_ttl
-    _cache[track_id] = (url, expires_at)
+    _cache[track_id] = {"url": url, "ext": ext,
+                        "expires_at": expires_at, "yt_id": yt_id}
+    _save_cache()
 
     return {
         "url":        url,
@@ -100,11 +146,11 @@ async def resolve(track: dict) -> dict:
 
 # ── yt-dlp helpers ────────────────────────────────────────────────────────────
 
-async def _resolve_by_yt_id(video_id: str) -> tuple[str, str]:
+async def _resolve_by_yt_id(video_id: str) -> tuple[str, str, str | None]:
     return await _resolve_by_url(f"https://music.youtube.com/watch?v={video_id}")
 
 
-async def _resolve_by_url(url: str) -> tuple[str, str]:
+async def _resolve_by_url(url: str) -> tuple[str, str, str | None]:
     def _extract():
         with yt_dlp.YoutubeDL(_ydl_opts()) as ydl:
             info = ydl.extract_info(url, download=False)
@@ -112,12 +158,13 @@ async def _resolve_by_url(url: str) -> tuple[str, str]:
                 raise ValueError(f"yt-dlp returned nothing for {url}")
             if "entries" in info:
                 info = info["entries"][0]
-            return _best_audio_url(info)
+            audio_url, ext = _best_audio_url(info)
+            return audio_url, ext, info.get("id")
 
     return await asyncio.to_thread(_extract)
 
 
-async def _resolve_by_search(query: str) -> tuple[str, str]:
+async def _resolve_by_search(query: str) -> tuple[str, str, str | None]:
     def _extract():
         with yt_dlp.YoutubeDL(_ydl_opts()) as ydl:
             info = ydl.extract_info(f"ytsearch1:{query} audio", download=False)
@@ -129,7 +176,8 @@ async def _resolve_by_search(query: str) -> tuple[str, str]:
                 if not entries:
                     raise ValueError(f"No entries for: {query}")
                 entry = entries[0]
-            return _best_audio_url(entry)
+            audio_url, ext = _best_audio_url(entry)
+            return audio_url, ext, entry.get("id")
 
     return await asyncio.to_thread(_extract)
 

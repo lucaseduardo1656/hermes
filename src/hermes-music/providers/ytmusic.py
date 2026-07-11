@@ -209,61 +209,63 @@ async def get_charts_tracks(country: str = "BR", limit: int = 20) -> list[dict]:
     return [t for it in items if (t := _song_to_dict(it))][:limit]
 
 
+def _playlist_to_dict(item: dict) -> dict:
+    pid = item.get("playlistId", "")
+    if not pid:
+        return {}
+    thumbnails = item.get("thumbnails") or []
+    return {
+        "id":      f"ytmusic:playlist:{pid}",
+        "source":  "ytmusic",
+        "title":   item.get("title", ""),
+        # Subtitle slot: home playlist entries carry a description like
+        # "Playlist • YouTube Music" or the curator name.
+        "artist":  item.get("description", "") or "",
+        "artwork": thumbnails[-1]["url"] if thumbnails else "",
+    }
+
+
 async def get_home_sections(per_section: int = 12) -> list[dict]:
     """
     Return YT Music's home feed split into multiple sections, mirroring
-    the app's home screen ("Hits de hoje", "Quick picks", "Calm tunes",
-    etc.). Each section is converted into a flat list of tracks: direct
-    song entries pass through, playlist entries are expanded a few
-    tracks each.
+    the app's home screen ("Hits de hoje", "Quick picks", "Da comunidade",
+    etc.). Sections whose entries are songs come out as track lists;
+    sections made of playlists ("Da comunidade", "Playlists recomendadas",
+    mixtapes) keep the playlists as tappable cards instead of being
+    flattened — the client opens them via /playlists/{id}/tracks. This
+    also avoids one get_playlist round-trip per entry, so /home builds
+    faster.
 
-    Shape: [{ "title": str, "items": [track, ...] }, ...]
+    Shape: [{ "title": str, "kind": "tracks"|"playlists", "items": [...] }, ...]
     """
     yt = _client()
     raw = await asyncio.to_thread(lambda: yt.get_home(limit=8))
     sections: list[dict] = []
     for s in raw or []:
         title = s.get("title") or ""
-        tracks: list[dict] = []
+        tracks:    list[dict] = []
+        playlists: list[dict] = []
         seen: set[str] = set()
 
-        direct_items   = []
-        playlist_items = []
         for item in s.get("contents", []):
             if item.get("videoId"):
-                direct_items.append(item)
+                t = _song_to_dict(item)
+                if t and t["_yt_id"] not in seen and len(tracks) < per_section:
+                    seen.add(t["_yt_id"])
+                    tracks.append(t)
             elif item.get("playlistId"):
-                playlist_items.append(item)
+                p = _playlist_to_dict(item)
+                if p and p["id"] not in seen and len(playlists) < per_section:
+                    seen.add(p["id"])
+                    playlists.append(p)
 
-        for item in direct_items:
-            t = _song_to_dict(item)
-            if t and t["_yt_id"] not in seen:
-                seen.add(t["_yt_id"])
-                tracks.append(t)
-            if len(tracks) >= per_section:
-                break
-
-        # Fall back to expanding playlists when the section had none /
-        # not enough direct songs. Pulls a handful per playlist.
-        for item in playlist_items:
-            if len(tracks) >= per_section:
-                break
-            try:
-                pl = await asyncio.to_thread(
-                    lambda p=item["playlistId"]: yt.get_playlist(p, limit=6))
-            except Exception:
-                continue
-            for it in (pl.get("tracks") or [])[:6]:
-                t = _song_to_dict(it)
-                if not t or t["_yt_id"] in seen:
-                    continue
-                seen.add(t["_yt_id"])
-                tracks.append(t)
-                if len(tracks) >= per_section:
-                    break
-
+        # A section is one or the other; when YT mixes both, songs win and
+        # the stray playlists are dropped (matches the YT Music app, which
+        # renders mixed rows per item type — we keep one look per row).
         if tracks:
-            sections.append({"title": title, "items": tracks})
+            sections.append({"title": title, "kind": "tracks", "items": tracks})
+        elif playlists:
+            sections.append({"title": title, "kind": "playlists", "items": playlists})
     return sections
 
 
