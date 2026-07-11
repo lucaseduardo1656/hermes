@@ -47,8 +47,18 @@ class RoadInfoController : public QObject {
     // slot instead of routed to.
     Q_PROPERTY(QString pendingPlace READ pendingPlace NOTIFY pendingPlaceChanged)
 
+    // Photos for the selected place (free, key-less): Wikidata `image` (P18)
+    // when the place carries a `wikidata` tag, else a Wikimedia Commons
+    // geosearch near the coordinate. Request-scoped so a stale reply is dropped.
+    Q_PROPERTY(QStringList placePhotos READ placePhotos NOTIFY placePhotosChanged)
+
 public:
     explicit RoadInfoController(QObject *parent = nullptr);
+
+    QStringList placePhotos() const { return m_placePhotos; }
+    // Start a photo lookup for the selected place; results land in placePhotos.
+    Q_INVOKABLE void lookupPlacePhotos(double lat, double lon, const QString &wikidata);
+    Q_INVOKABLE void clearPlacePhotos();
 
     int  speedLimit()         const { return m_speedLimit; }
     bool overLimit()          const { return m_overLimit; }
@@ -106,9 +116,12 @@ signals:
     void recentsChanged();
     void placesChanged();
     void pendingPlaceChanged();
+    void placePhotosChanged();
 
 private:
     void onPosition(double lat, double lon, double speedMps, double course, bool dirValid);
+    void fetchWikidataImage(const QString &qid, quint64 token);
+    void fetchCommonsNearby(double lat, double lon, quint64 token);
     void refreshSpeedLimit(double lat, double lon);
     void refreshLocalSets(double lat, double lon);     // cameras + pois near
     void recomputeNearestCamera(double lat, double lon, double course, bool dirValid);
@@ -120,6 +133,10 @@ private:
 
     QSqlDatabase m_db;
     QNetworkAccessManager *m_net = nullptr;
+
+    // Selected-place photos + the generation token that invalidates stale replies.
+    QStringList m_placePhotos;
+    quint64     m_placeToken = 0;
 
     // Live road state
     int    m_speedLimit     = 0;       // 0 = unknown

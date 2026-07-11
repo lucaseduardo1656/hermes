@@ -655,3 +655,95 @@ void RoadInfoController::ingestOverpass(const QByteArray &json) {
     }
     m_db.commit();
 }
+
+// ── Place photos (free, key-less) ────────────────────────────────────────────
+
+void RoadInfoController::clearPlacePhotos() {
+    ++m_placeToken;                  // invalidate any in-flight reply
+    if (!m_placePhotos.isEmpty()) { m_placePhotos.clear(); emit placePhotosChanged(); }
+}
+
+void RoadInfoController::lookupPlacePhotos(double lat, double lon, const QString &wikidata) {
+    const quint64 token = ++m_placeToken;
+    if (!m_placePhotos.isEmpty()) { m_placePhotos.clear(); emit placePhotosChanged(); }
+    if (!wikidata.trimmed().isEmpty())
+        fetchWikidataImage(wikidata.trimmed(), token);
+    else
+        fetchCommonsNearby(lat, lon, token);
+}
+
+// Wikimedia Commons thumbnail URL from a bare file name ("Foo.jpg").
+static QString commonsThumbUrl(const QString &fileName, int width = 600) {
+    if (fileName.isEmpty()) return {};
+    QString f = fileName;
+    if (f.startsWith(QStringLiteral("File:"), Qt::CaseInsensitive)) f = f.mid(5);
+    return QStringLiteral("https://commons.wikimedia.org/wiki/Special:FilePath/")
+         + QString::fromUtf8(QUrl::toPercentEncoding(f))
+         + QStringLiteral("?width=") + QString::number(width);
+}
+
+void RoadInfoController::fetchWikidataImage(const QString &qid, quint64 token) {
+    QUrl url(QStringLiteral("https://www.wikidata.org/w/api.php"));
+    QUrlQuery q;
+    q.addQueryItem(QStringLiteral("action"),   QStringLiteral("wbgetclaims"));
+    q.addQueryItem(QStringLiteral("entity"),   qid);
+    q.addQueryItem(QStringLiteral("property"), QStringLiteral("P18"));
+    q.addQueryItem(QStringLiteral("format"),   QStringLiteral("json"));
+    url.setQuery(q);
+    QNetworkRequest req(url);
+    req.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("EliseCar/0.1"));
+    QNetworkReply *reply = m_net->get(req);
+    QObject::connect(reply, &QNetworkReply::finished, this, [this, reply, token, qid]() {
+        reply->deleteLater();
+        if (token != m_placeToken) return;
+        QStringList out;
+        if (reply->error() == QNetworkReply::NoError) {
+            const QJsonObject root = QJsonDocument::fromJson(reply->readAll()).object();
+            const QJsonArray p18 = root.value(QStringLiteral("claims")).toObject()
+                                       .value(QStringLiteral("P18")).toArray();
+            for (const QJsonValue &claim : p18) {
+                const QString file = claim.toObject()
+                    .value(QStringLiteral("mainsnak")).toObject()
+                    .value(QStringLiteral("datavalue")).toObject()
+                    .value(QStringLiteral("value")).toString();
+                const QString thumb = commonsThumbUrl(file, 700);
+                if (!thumb.isEmpty()) out << thumb;
+            }
+        }
+        m_placePhotos = out;
+        emit placePhotosChanged();
+    });
+}
+
+void RoadInfoController::fetchCommonsNearby(double lat, double lon, quint64 token) {
+    QUrl url(QStringLiteral("https://commons.wikimedia.org/w/api.php"));
+    QUrlQuery q;
+    q.addQueryItem(QStringLiteral("action"),      QStringLiteral("query"));
+    q.addQueryItem(QStringLiteral("list"),        QStringLiteral("geosearch"));
+    q.addQueryItem(QStringLiteral("gscoord"),
+                   QString::number(lat, 'f', 6) + QLatin1Char('|') + QString::number(lon, 'f', 6));
+    q.addQueryItem(QStringLiteral("gsradius"),    QStringLiteral("300"));
+    q.addQueryItem(QStringLiteral("gsnamespace"), QStringLiteral("6"));   // File:
+    q.addQueryItem(QStringLiteral("gslimit"),     QStringLiteral("6"));
+    q.addQueryItem(QStringLiteral("format"),      QStringLiteral("json"));
+    url.setQuery(q);
+    QNetworkRequest req(url);
+    req.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("EliseCar/0.1"));
+    QNetworkReply *reply = m_net->get(req);
+    QObject::connect(reply, &QNetworkReply::finished, this, [this, reply, token]() {
+        reply->deleteLater();
+        if (token != m_placeToken) return;
+        QStringList out;
+        if (reply->error() == QNetworkReply::NoError) {
+            const QJsonObject root = QJsonDocument::fromJson(reply->readAll()).object();
+            const QJsonArray hits = root.value(QStringLiteral("query")).toObject()
+                                        .value(QStringLiteral("geosearch")).toArray();
+            for (const QJsonValue &hit : hits) {
+                const QString thumb = commonsThumbUrl(hit.toObject().value(QStringLiteral("title")).toString(), 700);
+                if (!thumb.isEmpty()) out << thumb;
+            }
+        }
+        m_placePhotos = out;
+        emit placePhotosChanged();
+    });
+}

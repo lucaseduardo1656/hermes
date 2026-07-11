@@ -147,8 +147,15 @@ Item {
         _focusToZoom = 0
         _focusAnim.restart()
     }
-    on_SelectedPoiChanged: if (_selectedPoi && _selectedPoi.lat !== undefined)
-                               _focusPoi(_selectedPoi.lat, _selectedPoi.lon)
+    on_SelectedPoiChanged: {
+        if (_selectedPoi && _selectedPoi.lat !== undefined) {
+            _focusPoi(_selectedPoi.lat, _selectedPoi.lon)
+            RoadInfo.lookupPlacePhotos(_selectedPoi.lat, _selectedPoi.lon,
+                                       _selectedPoi.wikidata || "")
+        } else {
+            RoadInfo.clearPlacePhotos()
+        }
+    }
 
     // ── POI viewport feed ─────────────────────────────────────────────────────
     // Debounced: on every pan/zoom we hand the visible bbox + zoom to RoadInfo,
@@ -1428,8 +1435,11 @@ Item {
         readonly property bool hasPhone: !!poi.phone   && ("" + poi.phone).length > 0
         readonly property bool hasWeb:   !!poi.website && ("" + poi.website).length > 0
         readonly property bool hasAddr:  !!poi.address && ("" + poi.address).length > 0
-        // Place photos (future data): an array, or a single `photo`, or none.
-        readonly property var photos: (poi.photos && poi.photos.length) ? poi.photos
+        // Place photos — fetched live for the selected place (Wikidata/Commons),
+        // falling back to any photo carried on the POI itself.
+        readonly property var photos: (RoadInfo.placePhotos && RoadInfo.placePhotos.length)
+                                        ? RoadInfo.placePhotos
+                                     : (poi.photos && poi.photos.length) ? poi.photos
                                      : (poi.photo ? [poi.photo] : [])
         property bool fav: false
         onPoiChanged: fav = root._selectedPoi
