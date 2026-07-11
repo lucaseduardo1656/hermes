@@ -48,7 +48,26 @@ Window {
         z: 0
         sourceComponent: _mapComponent
         property string _styleUrl: Settings.appearance.mapStyleUrl
-        on_StyleUrlChanged: {
+        on_StyleUrlChanged: _reload()
+
+        // MapLibre resolves the style's remote tile sources when the Plugin
+        // is constructed. On a boot without network (WiFi-only car boot, the
+        // user connects through the UI later) those DNS lookups fail and
+        // mbgl's exponential backoff leaves the map blank for many minutes.
+        // Rebuild the map once connectivity (re)appears — same snapshot /
+        // restore as a theme change, so camera and route survive.
+        property string _netIp: Settings.network.ipAddress
+        property bool   _hadNet: Settings.network.ipAddress !== ""
+        on_NetIpChanged: {
+            if (_netIp !== "" && !_hadNet) {
+                _hadNet = true
+                _reload()
+            } else if (_netIp === "") {
+                _hadNet = false
+            }
+        }
+
+        function _reload() {
             if (item) {
                 root._mapRestore = {
                     cam:       item.cameraState(),
