@@ -1,12 +1,14 @@
 [Unit]
 Description=Hermes Music Daemon
-# time-sync.target is held by systemd-time-wait-sync until timesyncd
-# confirms NTP sync. Without it the first /home request hits TLS while
-# the clock is still at the rootfs build date, every cert reads as
-# "not yet valid", and the empty result poisons the cache. The daemon
-# *can* still start before sync (just blocks /home output until ready),
-# but waiting is the right thing to do for a system with no RTC.
-After=network-online.target time-sync.target
+# Wants time-sync.target (pulls the NTP machinery in) but must NOT order
+# After= it: systemd-time-wait-sync holds that target indefinitely until
+# NTP syncs, and on a WiFi-only boot the network is only configured via
+# the elise UI — which is itself ordered after this daemon, so blocking
+# here deadlocks the whole boot. It also kept offline/downloaded music
+# unusable without internet. Starting with a wrong clock is safe: /home
+# refuses to cache a degraded (recents-only) result, and local downloads
+# resolve without TLS.
+After=network-online.target
 Wants=network-online.target time-sync.target
 
 [Service]

@@ -1,7 +1,12 @@
 [Unit]
 Description=Elise Car System
-After=systemd-udevd.service wpa_supplicant.service pipewire.service wireplumber.service hermes-music.service time-sync.target network-online.target
-Wants=bluetooth.service pipewire.service wireplumber.service wpa_supplicant.service hermes-music.service time-sync.target network-online.target
+# No time-sync.target here: systemd-time-wait-sync holds that target
+# (TimeoutStartSec=infinity) until NTP syncs, NTP needs network, and on a
+# WiFi-only boot the network can only be configured through this UI —
+# ordering the UI after time-sync deadlocks the boot. The UI tolerates a
+# wrong clock (map/music retry once the clock syncs).
+After=systemd-udevd.service wpa_supplicant.service pipewire.service wireplumber.service hermes-music.service network-online.target
+Wants=bluetooth.service pipewire.service wireplumber.service wpa_supplicant.service hermes-music.service network-online.target
 
 [Service]
 Environment=XDG_RUNTIME_DIR=/run/hermes

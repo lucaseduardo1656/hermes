@@ -1,0 +1,15 @@
+# Kick systemd-timesyncd out of its poll backoff whenever an interface
+# gains a DHCP lease. systemd-networkd (which would normally signal
+# link-up to timesyncd) is masked on this image, and the stock
+# 50-timesyncd hook only fires when the DHCP server advertises NTP
+# servers — home routers rarely do. Without this, WiFi connected long
+# after boot leaves the clock unsynced for up to ~34 min (timesyncd's
+# max retry interval) and every TLS connection fails until then.
+case "$reason" in
+BOUND|RENEW|REBIND|REBOOT|BOUND6|REBIND6|REBOOT6)
+	[ -d /run/systemd/system ] || return 0
+	# Already synced once this boot — nothing to kick.
+	[ -e /run/systemd/timesync/synchronized ] && return 0
+	systemctl try-restart --no-block systemd-timesyncd.service 2>/dev/null || true
+	;;
+esac
