@@ -999,7 +999,6 @@ Item {
                 const dy = _drag._gLastY - _drag._gStartY
                 const net = Math.sqrt(dx * dx + dy * dy)
                 const dt  = Date.now() - _drag._gStartTime
-                console.warn("TAP end net=" + net.toFixed(0) + " dt=" + dt)
                 _drag._gActive = false
                 if (net < 35 && dt < 600) {
                     const c = _map.toCoordinate(Qt.point(_drag._gStartX, _drag._gStartY), false)

@@ -39,6 +39,10 @@ class NetworkController : public QObject {
     Q_PROPERTY(QString      connectingSsid   READ connectingSsid   NOTIFY changed)
     Q_PROPERTY(QString      lastError        READ lastError        NOTIFY changed)
     Q_PROPERTY(QString      ipAddress        READ ipAddress        NOTIFY changed)
+    // True when any interface (wlan0 or wired end0/eth0) holds an IPv4 —
+    // the "we have connectivity now" signal consumers like the map reload
+    // watch, regardless of which medium came up.
+    Q_PROPERTY(bool         hasIp            READ hasIp            NOTIFY changed)
     Q_PROPERTY(bool         scanning         READ scanning         NOTIFY changed)
     Q_PROPERTY(QVariantList networks         READ networks         NOTIFY networksChanged)
     Q_PROPERTY(bool         bluetoothPowered READ bluetoothPowered NOTIFY changed)
@@ -57,6 +61,7 @@ public:
     QString      connectingSsid()   const { return m_connectingSsid; }
     QString      lastError()        const { return m_lastError; }
     QString      ipAddress()        const { return m_ipAddress; }
+    bool         hasIp()            const { return m_hasIp; }
     bool         scanning()         const { return m_scanning; }
     QVariantList networks()         const { return m_networks; }
     bool         bluetoothPowered() const { return false; }
@@ -107,6 +112,7 @@ private:
     QString m_connectingSsid;    // SSID currently being attempted; "" when idle
     QString m_lastError;
     QString m_ipAddress;
+    bool    m_hasIp = false;
     bool    m_scanning = false;
     bool    m_wifiPowered = false;
     QTimer  m_ipPoll;

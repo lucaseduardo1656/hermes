@@ -125,7 +125,16 @@ NetworkController::NetworkController(QObject *parent)
     m_ipPoll.setInterval(2'000);
     QObject::connect(&m_ipPoll, &QTimer::timeout, this, [this]{
         const QString ip = readIfaceIp("wlan0");
-        if (ip != m_ipAddress) { m_ipAddress = ip; emit changed(); }
+        // Wired counts too — the Pi 5's onboard NIC enumerates as end0
+        // (predictable naming) but eth0 is checked for good measure.
+        const bool has = !ip.isEmpty()
+                      || !readIfaceIp("end0").isEmpty()
+                      || !readIfaceIp("eth0").isEmpty();
+        if (ip != m_ipAddress || has != m_hasIp) {
+            m_ipAddress = ip;
+            m_hasIp     = has;
+            emit changed();
+        }
     });
     m_ipPoll.start();
 

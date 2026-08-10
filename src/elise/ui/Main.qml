@@ -56,13 +56,13 @@ Window {
         // mbgl's exponential backoff leaves the map blank for many minutes.
         // Rebuild the map once connectivity (re)appears — same snapshot /
         // restore as a theme change, so camera and route survive.
-        property string _netIp: Settings.network.ipAddress
-        property bool   _hadNet: Settings.network.ipAddress !== ""
-        on_NetIpChanged: {
-            if (_netIp !== "" && !_hadNet) {
+        property bool _netUp: Settings.network.hasIp
+        property bool _hadNet: Settings.network.hasIp
+        on_NetUpChanged: {
+            if (_netUp && !_hadNet) {
                 _hadNet = true
                 _reload()
-            } else if (_netIp === "") {
+            } else if (!_netUp) {
                 _hadNet = false
             }
         }
