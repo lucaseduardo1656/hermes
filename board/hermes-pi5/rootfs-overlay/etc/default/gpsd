@@ -1,3 +1,6 @@
-DEVICES="udp://0.0.0.0:29998"
-GPSD_OPTIONS="-n -G"
+# Fonte de verdade: board/hermes-pi5/post-build.sh reescreve este arquivo
+# no build. Mantido em sincronia para nao divergir.
+# BN-880 (u-blox NEO-M8N) na UART0 / GPIO14-15 via overlay uart0-pi5.
+DEVICES="/dev/ttyAMA0"
+GPSD_OPTIONS="-n"
 USBAUTO="true"

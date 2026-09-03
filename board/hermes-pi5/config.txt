@@ -5,3 +5,9 @@ disable_overscan=1
 
 # Display — DRM/KMS para Wayland/Cage no RPi5
 dtoverlay=vc4-kms-v3d-pi5
+
+# GPS BN-880 (u-blox NEO-M8N) — UART0 em GPIO14/15 -> /dev/ttyAMA0
+dtoverlay=uart0-pi5
+
+# Bussola QMC5883L do BN-880 via I2C (endereco 0x0d no bus 1)
+dtparam=i2c_arm=on

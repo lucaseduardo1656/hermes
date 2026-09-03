@@ -1,0 +1,23 @@
+[Unit]
+Description=Seed the GNSS receiver with time and coarse position
+# Needs a synced clock to be worth anything, and must own the serial port —
+# so it has to land after time-sync but before anything opens gpsd. gpsd is
+# socket-activated by elise, so ordering before hermes.service is enough to
+# guarantee the port is free.
+After=network-online.target time-sync.target
+Wants=network-online.target
+Before=hermes.service gpsd.service
+ConditionPathExists=/dev/ttyAMA0
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+# dynModel 4 = automotive. For bench testing on a windowsill, run by hand
+# with --dyn-model 2 (stationary), which acquires better when parked.
+ExecStart=/usr/bin/hermes-gnss-assist --dyn-model 4
+TimeoutStartSec=45
+# A cold start without assistance still works, just slowly — never block boot.
+SuccessExitStatus=0 1 2
+
+[Install]
+WantedBy=multi-user.target

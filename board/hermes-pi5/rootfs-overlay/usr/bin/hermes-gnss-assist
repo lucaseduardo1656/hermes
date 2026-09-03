@@ -1,0 +1,261 @@
+#!/usr/bin/env python3
+"""Seed the u-blox NEO-M8N (BN-880) with time and a coarse position.
+
+Why this exists
+---------------
+A cold GNSS receiver knows neither the time nor where it is, so it searches
+the entire code/Doppler space blind. Worse, without a stored ephemeris it has
+to decode the navigation message straight off the satellite at 50 bit/s, which
+needs ~30 s of *unbroken* lock per satellite. Under a weak signal that lock
+keeps breaking, the download never completes, and the receiver can sit at
+"satellites visible, no fix" indefinitely — it does not gradually converge.
+
+A phone dodges all of that by pulling assistance data over the network. This
+does the same with what the Pi already has: an NTP-synced clock, and a coarse
+position. Feeding those in via UBX-MGA-INI collapses the search space and
+turns a hopeless cold start into a warm one.
+
+This does NOT need a u-blox AssistNow token. It injects only time and
+position, which are free. Ephemeris still comes off the air — but with the
+search narrowed, the receiver holds lock long enough to actually get it.
+"""
+
+import argparse, json, os, struct, sys, termios, time, urllib.request
+from datetime import datetime, timezone
+
+DEV      = "/dev/ttyAMA0"
+BAUD     = termios.B9600
+CONF     = "/etc/hermes/gnss-assist.conf"
+
+UBX_SYNC = b"\xb5\x62"
+CLS_NAV, CLS_ACK, CLS_CFG, CLS_MON, CLS_MGA = 0x01, 0x05, 0x06, 0x0A, 0x13
+
+
+# ── UBX framing ─────────────────────────────────────────────────────────────
+
+def ubx(cls, mid, payload=b""):
+    """Frame a UBX message. The checksum is 8-bit Fletcher over class..payload
+    (sync bytes excluded) — get this wrong and the receiver silently drops the
+    message with no error, which is a miserable thing to debug."""
+    body = struct.pack("<BBH", cls, mid, len(payload)) + payload
+    a = b = 0
+    for ch in body:
+        a = (a + ch) & 0xFF
+        b = (b + a) & 0xFF
+    return UBX_SYNC + body + bytes([a, b])
+
+
+def find_ubx(buf, cls, mid):
+    """Return the payload of the first well-formed cls/mid message in buf."""
+    i = 0
+    while True:
+        i = buf.find(UBX_SYNC, i)
+        if i < 0 or i + 6 > len(buf):
+            return None
+        c, m, ln = struct.unpack("<BBH", buf[i + 2:i + 6])
+        end = i + 6 + ln + 2
+        if end > len(buf):
+            return None
+        if c == cls and m == mid:
+            return buf[i + 6:i + 6 + ln]
+        i = end
+
+
+# ── serial ──────────────────────────────────────────────────────────────────
+
+def open_port(dev=DEV, baud=BAUD):
+    fd = os.open(dev, os.O_RDWR | os.O_NOCTTY)
+    at = termios.tcgetattr(fd)
+    at[4] = at[5] = baud
+    at[2] = (at[2] | termios.CLOCAL | termios.CREAD | termios.CS8) & \
+            ~(termios.PARENB | termios.CSTOPB | termios.CRTSCTS)
+    at[0] = at[1] = at[3] = 0                 # raw: no iflag/oflag/lflag
+    at[6][termios.VMIN] = 0
+    at[6][termios.VTIME] = 2                  # 200 ms read timeout
+    termios.tcsetattr(fd, termios.TCSANOW, at)
+    termios.tcflush(fd, termios.TCIOFLUSH)
+    return fd
+
+
+def drain(fd, secs):
+    buf, t0 = b"", time.time()
+    while time.time() - t0 < secs:
+        try:
+            chunk = os.read(fd, 1024)
+        except OSError:
+            break
+        if chunk:
+            buf += chunk
+    return buf
+
+
+# ── assistance messages ─────────────────────────────────────────────────────
+
+def mga_ini_time_utc(when, acc_s=1):
+    """UBX-MGA-INI-TIME_UTC. acc_s is deliberately conservative: the clock is
+    NTP-good to milliseconds but serial latency adds jitter, and claiming more
+    accuracy than we have would let the receiver reject correct solutions."""
+    return ubx(CLS_MGA, 0x40, struct.pack(
+        "<BBBbHBBBBBBIHHI",
+        0x10,            # type: UTC time
+        0x00,            # version
+        0x00,            # ref: no external reference
+        -128,            # leapSecs unknown
+        when.year, when.month, when.day,
+        when.hour, when.minute, when.second,
+        0x00,            # reserved1
+        when.microsecond * 1000,
+        acc_s, 0x0000, 0))
+
+
+def mga_ini_pos_llh(lat, lon, alt_m, acc_m):
+    """UBX-MGA-INI-POS_LLH. Coarse is fine — even 50 km of uncertainty removes
+    most of the Doppler search."""
+    return ubx(CLS_MGA, 0x40, struct.pack(
+        "<BBHiiiI",
+        0x01, 0x00, 0x0000,
+        int(round(lat * 1e7)), int(round(lon * 1e7)),
+        int(round(alt_m * 100)), int(round(acc_m * 100))))
+
+
+def cfg_navx5_ack_aiding():
+    """Turn on aiding ACKs so injection can be verified instead of assumed."""
+    p = bytearray(40)
+    struct.pack_into("<H", p, 0, 0x0002)      # version 2
+    struct.pack_into("<H", p, 2, 0x0400)      # mask1: apply ackAiding
+    p[17] = 1                                 # ackAiding = 1
+    return ubx(CLS_CFG, 0x23, bytes(p))
+
+
+def cfg_nav5(dyn_model):
+    p = bytearray(36)
+    struct.pack_into("<H", p, 0, 0x0001)      # mask: apply dynModel only
+    p[2] = dyn_model
+    return ubx(CLS_CFG, 0x24, bytes(p))
+
+
+# ── coarse position ─────────────────────────────────────────────────────────
+
+def coarse_position(args):
+    """Manual coordinates beat IP geolocation on both accuracy and privacy, so
+    they win when present. IP lookup is the automatic fallback and is only as
+    good as the ISP's registration — city level, tens of km."""
+    if args.lat is not None and args.lon is not None:
+        return args.lat, args.lon, args.alt, args.acc or 1000.0, "manual (argumento)"
+
+    if os.path.exists(CONF):
+        conf = {}
+        for line in open(CONF):
+            line = line.strip()
+            if line and not line.startswith("#") and "=" in line:
+                k, v = line.split("=", 1)
+                conf[k.strip()] = v.strip()
+        if "lat" in conf and "lon" in conf:
+            return (float(conf["lat"]), float(conf["lon"]),
+                    float(conf.get("alt", 0)), float(conf.get("acc", 1000)),
+                    f"manual ({CONF})")
+
+    if args.no_net:
+        return None
+    try:
+        with urllib.request.urlopen(
+                "http://ip-api.com/json/?fields=status,lat,lon,city,region",
+                timeout=8) as r:
+            d = json.load(r)
+        if d.get("status") == "success":
+            where = f"{d.get('city','?')}/{d.get('region','?')}"
+            return float(d["lat"]), float(d["lon"]), 0.0, 50000.0, f"IP ({where})"
+    except Exception as e:
+        print(f"  geolocalizacao por IP falhou: {e}", file=sys.stderr)
+    return None
+
+
+# ── actions ─────────────────────────────────────────────────────────────────
+
+def probe(fd):
+    os.write(fd, ubx(CLS_MON, 0x04))
+    pl = find_ubx(drain(fd, 2.5), CLS_MON, 0x04)
+    if not pl:
+        print("  MON-VER: sem resposta")
+        return False
+    sw = pl[0:30].split(b"\x00")[0].decode(errors="replace")
+    hw = pl[30:40].split(b"\x00")[0].decode(errors="replace")
+    print(f"  MON-VER: sw={sw} hw={hw}")
+    return True
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--lat", type=float)
+    ap.add_argument("--lon", type=float)
+    ap.add_argument("--alt", type=float, default=0.0, help="metros")
+    ap.add_argument("--acc", type=float, help="incerteza em metros")
+    ap.add_argument("--no-net", action="store_true", help="nao consultar IP")
+    ap.add_argument("--dyn-model", type=int, default=None,
+                    help="UBX dynModel: 2=estacionario 4=automotivo")
+    ap.add_argument("--probe-only", action="store_true")
+    args = ap.parse_args()
+
+    fd = open_port()
+    try:
+        print("== receptor ==")
+        if not probe(fd):
+            print("  receptor nao respondeu a UBX; abortando", file=sys.stderr)
+            return 2
+        if args.probe_only:
+            return 0
+
+        print("== habilitando ACK de aiding ==")
+        os.write(fd, cfg_navx5_ack_aiding())
+        drain(fd, 0.8)
+
+        print("== injetando tempo ==")
+        now = datetime.now(timezone.utc)
+        os.write(fd, mga_ini_time_utc(now))
+        print(f"  UTC {now.isoformat(timespec='milliseconds')}")
+
+        print("== injetando posicao ==")
+        pos = coarse_position(args)
+        if pos:
+            lat, lon, alt, acc, src = pos
+            os.write(fd, mga_ini_pos_llh(lat, lon, alt, acc))
+            print(f"  {lat:.4f}, {lon:.4f}  +-{acc/1000:.0f} km   fonte: {src}")
+        else:
+            print("  sem posicao grosseira — so o tempo foi injetado")
+
+        if args.dyn_model is not None:
+            print(f"== dynModel {args.dyn_model} ==")
+            os.write(fd, cfg_nav5(args.dyn_model))
+
+        # MGA-ACK-DATA0. byte0 is accept/reject, byte2 is *why* — and the
+        # difference matters: a receiver that answers "type=1" while reporting
+        # infoCode 5 (not ready) has acknowledged the message without using it.
+        INFO = {0: "aceito", 1: "tempo desconhecido", 2: "versao invalida",
+                3: "tamanho invalido", 4: "falha ao gravar", 5: "receptor nao pronto",
+                6: "msgId desconhecido"}
+        resp = drain(fd, 2.0)
+        used = rejected = 0
+        i = 0
+        while True:
+            i = resp.find(UBX_SYNC, i)
+            if i < 0 or i + 6 > len(resp):
+                break
+            c, m, ln = struct.unpack("<BBH", resp[i + 2:i + 6])
+            if c == CLS_MGA and m == 0x60 and ln >= 4:
+                typ, _, info, msgid = resp[i + 6:i + 10]
+                tag = INFO.get(info, f"codigo {info}")
+                if typ == 1 and info == 0:
+                    used += 1
+                    print(f"  msgId 0x{msgid:02x}: {tag}")
+                else:
+                    rejected += 1
+                    print(f"  msgId 0x{msgid:02x}: RECUSADO — {tag}")
+            i += 6 + ln + 2
+        print(f"== aiding: {used} aceito(s), {rejected} recusado(s) ==")
+        return 0 if rejected == 0 else 1
+    finally:
+        os.close(fd)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

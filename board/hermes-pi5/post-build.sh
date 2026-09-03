@@ -55,15 +55,29 @@ ln -sf /usr/lib/systemd/system/gpsd.socket \
 mkdir -p "${SYSTEMD_DIR}/sockets.target.wants"
 ln -sf /usr/lib/systemd/system/gpsd.socket \
     "${SYSTEMD_DIR}/sockets.target.wants/gpsd.socket" 2>/dev/null || true
-# gpsd reads device list from /etc/default/gpsd. Until a real HAT is
-# wired, leave DEVICES empty — the daemon still listens and elise
-# falls back to its mock pose.
+# gpsd reads device list from /etc/default/gpsd. The BN-880 (u-blox
+# NEO-M8N) sits on UART0 / GPIO14-15, exposed as /dev/ttyAMA0 by the
+# uart0-pi5 overlay in config.txt. gpsd probes the baud itself and
+# auto-selects its u-blox driver.
 mkdir -p "${TARGET_DIR}/etc/default"
 cat > "${TARGET_DIR}/etc/default/gpsd" <<'EOF'
-DEVICES=""
+DEVICES="/dev/ttyAMA0"
 GPSD_OPTIONS="-n"
 USBAUTO="true"
 EOF
+
+# systemd spawns a serial-getty on any tty it finds, which fights gpsd
+# for /dev/ttyAMA0 and eats the NMEA stream. Mask the template
+# instance so the GPS keeps the port to itself.
+ln -sf /dev/null "${SYSTEMD_DIR}/serial-getty@ttyAMA0.service"
+
+# Seed the receiver with time and a coarse position before anything opens the
+# port. Without it a cold start has to decode the ephemeris off the air, which
+# needs ~30 s of unbroken lock per satellite — under a weak sky that download
+# never completes and the receiver sits at "visible, no fix" forever.
+mkdir -p "${SYSTEMD_DIR}/multi-user.target.wants"
+ln -sf /etc/systemd/system/hermes-gnss-assist.service \
+    "${SYSTEMD_DIR}/multi-user.target.wants/hermes-gnss-assist.service"
 
 # Disable bluez's packaged mpris-proxy.service — phase 2B reads the
 # remote's MediaPlayer1 via bluez directly from BluetoothController,
