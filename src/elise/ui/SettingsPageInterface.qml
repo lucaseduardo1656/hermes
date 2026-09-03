@@ -14,6 +14,13 @@ VerticalFadeFlickable {
     topMargin: Tokens.padding.large
     bottomMargin: Tokens.padding.extraLarge
 
+    function _designLabel() {
+        const cur = System.designKey
+        const opts = System.designOptions
+        for (let i = 0; i < opts.length; ++i)
+            if (opts[i].key === cur) return opts[i].label
+        return cur
+    }
     function _accentLabel() {
         const cur = System.accentKey
         const opts = System.accentOptions
@@ -42,6 +49,17 @@ VerticalFadeFlickable {
             text: "Tema escuro"
             checked: System.darkTheme
             onToggled: (checked) => System.darkTheme = checked
+        }
+        NavRow {
+            label: "Linguagem visual"
+            status: root._designLabel()
+            onClicked: ActionSheet.show({
+                title: "Linguagem visual",
+                items: System.designOptions.map(o => ({
+                    label: o.label,
+                    onSelected: function() { System.designKey = o.key }
+                }))
+            })
         }
         NavRow {
             label: "Cor de destaque"

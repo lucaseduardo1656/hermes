@@ -10,6 +10,11 @@ class SystemController : public QObject {
     Q_PROPERTY(bool darkTheme  READ isDark  WRITE setDark  NOTIFY themeChanged)
     Q_PROPERTY(QString accentKey READ accentKey WRITE setAccentKey NOTIFY themeChanged)
     Q_PROPERTY(QVariantList accentOptions READ accentOptions CONSTANT)
+    // Visual language. "m3" is the Material 3 look this shipped with;
+    // "nothing" is a squared, near-monochrome variant. Kept switchable
+    // rather than replaced so the two can be compared on the device.
+    Q_PROPERTY(QString designKey READ designKey WRITE setDesignKey NOTIFY themeChanged)
+    Q_PROPERTY(QVariantList designOptions READ designOptions CONSTANT)
 
     Q_PROPERTY(QColor background    READ background    NOTIFY themeChanged)
     Q_PROPERTY(QColor surface       READ surface       NOTIFY themeChanged)
@@ -31,6 +36,9 @@ public:
     explicit SystemController(QObject *parent = nullptr);
 
     bool isDark() const { return m_dark; }
+    QString designKey() const { return m_designKey; }
+    void setDesignKey(const QString &k);
+    QVariantList designOptions() const;
     void setDark(bool dark);
     QString accentKey()    const { return m_accentKey; }
     void setAccentKey(const QString &k);
@@ -59,4 +67,5 @@ private:
     QSettings m_settings;
     bool      m_dark      = true;
     QString   m_accentKey;
+    QString   m_designKey;
 };

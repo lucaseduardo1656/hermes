@@ -12,6 +12,16 @@ static const Accent kAccents[] = {
     { "blue",  "Azul cobalto",  "#3E7BFA", "#2A55B0" },
     { "red",   "Vermelho",      "#E5484D", "#A53236" },
 };
+
+namespace {
+struct Design { const char *key; const char *label; };
+constexpr Design kDesigns[] = {
+    { "m3",      "Material" },
+    { "nothing", "Nothing"  },
+};
+constexpr const char *kDefaultDesign = "m3";
+}
+
 constexpr const char *kDefaultAccent = "gold";
 }
 
@@ -20,6 +30,14 @@ SystemController::SystemController(QObject *parent)
     , m_settings(QStringLiteral("hermes"), QStringLiteral("elise"))
 {
     m_dark = m_settings.value(QStringLiteral("darkTheme"), true).toBool();
+    m_designKey = m_settings.value(QStringLiteral("design"),
+                                  QString::fromLatin1(kDefaultDesign)).toString();
+    {
+        bool ok = false;
+        for (const auto &d : kDesigns)
+            if (m_designKey == QLatin1String(d.key)) { ok = true; break; }
+        if (!ok) m_designKey = QString::fromLatin1(kDefaultDesign);
+    }
     m_accentKey = m_settings.value(QStringLiteral("accent"),
                                    QString::fromLatin1(kDefaultAccent)).toString();
     bool ok = false;
@@ -35,6 +53,32 @@ void SystemController::setDark(bool dark)
     m_settings.setValue(QStringLiteral("darkTheme"), dark);
     m_settings.sync();
     emit themeChanged();
+}
+
+void SystemController::setDesignKey(const QString &k)
+{
+    if (k == m_designKey) return;
+    for (const auto &d : kDesigns) {
+        if (k == QLatin1String(d.key)) {
+            m_designKey = k;
+            m_settings.setValue(QStringLiteral("design"), k);
+            m_settings.sync();
+            emit themeChanged();
+            return;
+        }
+    }
+}
+
+QVariantList SystemController::designOptions() const
+{
+    QVariantList out;
+    for (const auto &d : kDesigns) {
+        QVariantMap m;
+        m[QStringLiteral("key")]   = QString::fromLatin1(d.key);
+        m[QStringLiteral("label")] = QString::fromUtf8(d.label);
+        out.append(m);
+    }
+    return out;
 }
 
 void SystemController::setAccentKey(const QString &k)
