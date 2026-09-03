@@ -1428,9 +1428,9 @@ Item {
                         width: parent.width * 0.58; height: width
                         // Empty source for dots so no icon is decoded for a
                         // marker that never shows one.
-                        source: parent._poiMarker._isDot
+                        source: _poiMarker._isDot
                                   ? "" : root._poiIcon(_poiMarker.modelData.category)
-                        visible: !parent._poiMarker._isDot
+                        visible: !_poiMarker._isDot
                         sourceSize.width: 32; sourceSize.height: 32
                         fillMode: Image.PreserveAspectFit; smooth: true
                     }

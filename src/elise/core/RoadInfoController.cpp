@@ -157,7 +157,7 @@ QVariantMap recordToMap(const QString &rec) {
 } // namespace
 
 bool RoadInfoController::isFavorite(double lat, double lon) const {
-    QSettings s(QStringLiteral("hermes"), QStringLiteral("elise"));
+    QSettings &s = m_prefs;
     const QStringList favs = s.value(QStringLiteral("favorites")).toStringList();
     const QString key = favKey(lat, lon);
     for (const QString &f : favs)
@@ -167,7 +167,7 @@ bool RoadInfoController::isFavorite(double lat, double lon) const {
 
 void RoadInfoController::toggleFavorite(double lat, double lon,
                                         const QString &name, const QString &category) {
-    QSettings s(QStringLiteral("hermes"), QStringLiteral("elise"));
+    QSettings &s = m_prefs;
     QStringList favs = s.value(QStringLiteral("favorites")).toStringList();
     const QString key = favKey(lat, lon);
     bool removed = false;
@@ -182,7 +182,7 @@ void RoadInfoController::toggleFavorite(double lat, double lon,
 }
 
 QVariantList RoadInfoController::favorites() const {
-    QSettings s(QStringLiteral("hermes"), QStringLiteral("elise"));
+    QSettings &s = m_prefs;
     QVariantList out;
     const QStringList favs = s.value(QStringLiteral("favorites")).toStringList();
     for (const QString &f : favs) {
@@ -194,7 +194,7 @@ QVariantList RoadInfoController::favorites() const {
 }
 
 QVariantList RoadInfoController::recents() const {
-    QSettings s(QStringLiteral("hermes"), QStringLiteral("elise"));
+    QSettings &s = m_prefs;
     QVariantList out;
     const QStringList recs = s.value(QStringLiteral("recents")).toStringList();
     for (const QString &r : recs) {
@@ -207,7 +207,7 @@ QVariantList RoadInfoController::recents() const {
 
 void RoadInfoController::addRecent(double lat, double lon,
                                    const QString &name, const QString &address) {
-    QSettings s(QStringLiteral("hermes"), QStringLiteral("elise"));
+    QSettings &s = m_prefs;
     QStringList recs = s.value(QStringLiteral("recents")).toStringList();
     const QString key = favKey(lat, lon);
     for (int i = 0; i < recs.size(); ++i)            // drop existing dup
@@ -220,21 +220,20 @@ void RoadInfoController::addRecent(double lat, double lon,
 }
 
 void RoadInfoController::clearRecents() {
-    QSettings s(QStringLiteral("hermes"), QStringLiteral("elise"));
+    QSettings &s = m_prefs;
     s.remove(QStringLiteral("recents"));
     s.sync();
     emit recentsChanged();
 }
 
-static QVariantMap loadPlace(const QString &which) {
-    QSettings s(QStringLiteral("hermes"), QStringLiteral("elise"));
+static QVariantMap loadPlace(QSettings &s, const QString &which) {
     const QString rec = s.value(QStringLiteral("place/") + which).toString();
     if (rec.isEmpty()) return QVariantMap();
     return recordToMap(rec);
 }
 
-QVariantMap RoadInfoController::home() const { return loadPlace(QStringLiteral("home")); }
-QVariantMap RoadInfoController::work() const { return loadPlace(QStringLiteral("work")); }
+QVariantMap RoadInfoController::home() const { return loadPlace(m_prefs, QStringLiteral("home")); }
+QVariantMap RoadInfoController::work() const { return loadPlace(m_prefs, QStringLiteral("work")); }
 
 void RoadInfoController::beginSetPlace(const QString &which) {
     if (m_pendingPlace == which) return;
@@ -251,7 +250,7 @@ void RoadInfoController::cancelSetPlace() {
 void RoadInfoController::savePlace(const QString &which, double lat, double lon,
                                    const QString &name) {
     if (which != QLatin1String("home") && which != QLatin1String("work")) return;
-    QSettings s(QStringLiteral("hermes"), QStringLiteral("elise"));
+    QSettings &s = m_prefs;
     s.setValue(QStringLiteral("place/") + which,
                favKey(lat, lon) + QStringLiteral("|") + name);
     s.sync();

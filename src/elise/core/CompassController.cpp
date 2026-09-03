@@ -25,6 +25,10 @@ constexpr quint8 kCtrl1Continuous = 0x19;
 constexpr int    kPollMs      = 50;    // 20 Hz — well under the 100 Hz ODR
 constexpr double kSmoothAlpha = 0.25;  // vector low-pass; car heading is slow
 constexpr int    kBinCount    = 12;
+constexpr int    kMinSectors  = 9;      // of kBinCount, before a sweep counts
+constexpr double kMinSpan     = 200.0;  // raw counts; below this is noise
+constexpr int    kProbeMs     = 5000;   // retry cadence while absent
+constexpr int    kMaxReadFailures = 20; // ~1 s of dead reads before re-probing
 
 double norm360(double deg) {
     deg = std::fmod(deg, 360.0);
@@ -39,11 +43,29 @@ CompassController::CompassController(QObject *parent) : QObject(parent) {
     m_timer->setInterval(kPollMs);
     connect(m_timer, &QTimer::timeout, this, &CompassController::poll);
 
-    if (openDevice())
+    // Keep probing while the sensor is absent. A one-shot attempt meant that
+    // anything which made the chip unavailable at startup — an I2C bus wedged
+    // by a master killed mid-transfer, or the module simply powered up after
+    // us — left the compass dead until someone restarted the service, even
+    // once the hardware was healthy again. The bus is idle between polls, so
+    // a probe every few seconds costs nothing.
+    m_probe = new QTimer(this);
+    m_probe->setInterval(kProbeMs);
+    connect(m_probe, &QTimer::timeout, this, [this]() {
+        if (openDevice()) {
+            m_probe->stop();
+            m_timer->start();
+            qInfo() << "CompassController: QMC5883L found on" << kBus;
+        }
+    });
+
+    if (openDevice()) {
         m_timer->start();
-    else
+    } else {
         qWarning() << "CompassController: no QMC5883L on" << kBus
-                   << "— heading falls back to GPS course";
+                   << "— heading falls back to GPS course, retrying";
+        m_probe->start();
+    }
 }
 
 CompassController::~CompassController() {
@@ -86,7 +108,21 @@ bool CompassController::readBlock(quint8 reg, quint8 *buf, int len) {
 
 void CompassController::poll() {
     quint8 st = 0;
-    if (!readBlock(kRegStatus, &st, 1)) return;
+    if (!readBlock(kRegStatus, &st, 1)) {
+        // Lost it mid-run — the module was unplugged, or the bus wedged. Drop
+        // back to probing instead of polling a dead descriptor forever.
+        if (++m_readFailures >= kMaxReadFailures) {
+            ::close(m_fd); m_fd = -1;
+            m_readFailures = 0;
+            m_valid = false;
+            m_timer->stop();
+            m_probe->start();
+            emit availableChanged();
+            emit headingChanged();
+        }
+        return;
+    }
+    m_readFailures = 0;
     if (!(st & 0x01)) return;               // no fresh sample yet
 
     quint8 d[6];
@@ -158,13 +194,32 @@ double CompassController::calibrationProgress() const {
     return double(seen) / kBinCount;
 }
 
+// Accepting a half-swept calibration is worse than refusing one: the ellipse
+// centre would be pulled toward whichever arc was covered, and the result is a
+// heading that is confidently wrong. The sector coverage was already being
+// tracked for the progress readout — this is the check that was missing, which
+// is why calibration appeared to succeed without turning the sensor at all.
+bool CompassController::calibrationUsable() const {
+    if (!m_haveBounds) return false;
+    int seen = 0;
+    for (int i = 0; i < kBinCount; ++i)
+        if (m_bins & (1u << i)) ++seen;
+    if (seen < kMinSectors) return false;
+    // Raw counts run in the thousands; a span this small is noise, not a sweep.
+    return (m_maxX - m_minX) >= kMinSpan && (m_maxY - m_minY) >= kMinSpan;
+}
+
 void CompassController::finishCalibration() {
+    if (!calibrationUsable()) {
+        // Stay in calibrating state so the progress readout keeps guiding the
+        // user, instead of silently ending with a useless result.
+        emit calibrationChanged();
+        return;
+    }
     m_calibrating = false;
-    if (!m_haveBounds) { emit calibrationChanged(); return; }
 
     const double spanX = m_maxX - m_minX;
     const double spanY = m_maxY - m_minY;
-    if (spanX < 1.0 || spanY < 1.0) { emit calibrationChanged(); return; }
 
     m_offX = (m_minX + m_maxX) / 2.0;
     m_offY = (m_minY + m_maxY) / 2.0;

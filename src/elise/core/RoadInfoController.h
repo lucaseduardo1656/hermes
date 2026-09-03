@@ -4,6 +4,7 @@
 #include <QSqlDatabase>
 #include <QSet>
 #include <QHash>
+#include <QSettings>
 #include <QPair>
 
 class QNetworkAccessManager;
@@ -121,6 +122,12 @@ private:
 
     QSqlDatabase m_db;
     QNetworkAccessManager *m_net = nullptr;
+    // One instance, not one per read. favourites/recents/home/work are
+    // read from QML bindings, which re-evaluate often — and MapSearchBar
+    // reads `home` twice in a single expression — so constructing a
+    // QSettings per call put config file I/O on the GUI thread at binding
+    // frequency.
+    mutable QSettings m_prefs{QStringLiteral("hermes"), QStringLiteral("elise")};
 
     // Live road state
     int    m_speedLimit     = 0;       // 0 = unknown

@@ -39,6 +39,9 @@ public:
     bool   calibrated()  const { return m_calibrated; }
     bool   calibrating() const { return m_calibrating; }
     double calibrationProgress() const;
+    // True once the sweep actually covers enough of the circle to solve
+    // the hard-iron offset. Exposed so the UI can say why it is waiting.
+    Q_INVOKABLE bool calibrationUsable() const;
 
     // Drive the car in a slow full circle (or spin the module by hand on the
     // bench) while this runs — it tracks the min/max the field reaches on each
@@ -65,6 +68,8 @@ private:
 
     int     m_fd    = -1;
     QTimer *m_timer = nullptr;
+    QTimer *m_probe = nullptr;   // retries openDevice() while absent
+    int     m_readFailures = 0;
 
     bool   m_valid   = false;
     double m_heading = 0;
