@@ -3,6 +3,7 @@
 #include <QVariantList>
 #include <QSqlDatabase>
 #include <QSet>
+#include <QHash>
 #include <QPair>
 
 class QNetworkAccessManager;
@@ -145,7 +146,12 @@ private:
     double m_lastSetLon     = 1000;
     double m_lastLimitLat   = 1000;
     double m_lastLimitLon   = 1000;
-    QSet<QPair<int,int>> m_pendingTiles;   // tiles currently downloading/failed-recent
+    QSet<QPair<int,int>> m_pendingTiles;   // tiles currently downloading
+    // Cells whose fetch failed, and the epoch second they may be retried.
+    // maybeDownloadTile() is reached every 1.5 km driven while a cell spans
+    // ~11 km, so without this a dead network re-issued the same heavy Overpass
+    // query every 1.5 km forever — enough to earn a rate-limit ban.
+    QHash<QPair<int,int>, qint64> m_tileCooldown;
 
     // Saved-places state
     QString m_pendingPlace;                // "", "home" or "work"

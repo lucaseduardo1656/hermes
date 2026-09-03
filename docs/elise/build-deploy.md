@@ -12,7 +12,7 @@ The dev loop uses path 2.
 
 | Target           | Path                                                    |
 |------------------|---------------------------------------------------------|
-| Pi 5 (running)   | `192.168.0.101`, user `root`                            |
+| Pi 5 (running)   | `192.168.0.104` (wlan0) / `192.168.0.100` (eth0), user `root` |
 | Cross build dir  | `/tmp/hermes-cross-build` (host, Linux x86_64)          |
 | On-device binary | `/usr/bin/elise`                                        |
 | systemd service  | `hermes.service` (cage + elise)                         |
@@ -54,9 +54,9 @@ The Pi runs a stripped image without sftp-server, so use SCP's legacy
 protocol (`-O`):
 
 ```bash
-ssh root@192.168.0.101 systemctl stop hermes
-scp -O /tmp/hermes-cross-build/elise root@192.168.0.101:/usr/bin/elise
-ssh root@192.168.0.101 systemctl start hermes
+ssh root@192.168.0.104 systemctl stop hermes
+scp -O /tmp/hermes-cross-build/elise root@192.168.0.104:/usr/bin/elise
+ssh root@192.168.0.104 systemctl start hermes
 ```
 
 `systemctl stop` first because the running binary is held open by the active
@@ -65,11 +65,11 @@ process (`Text file busy` otherwise).
 Quick one-liner for the inner loop:
 
 ```bash
-ssh root@192.168.0.101 'systemctl stop hermes' \
+ssh root@192.168.0.104 'systemctl stop hermes' \
   && cd /tmp/hermes-cross-build \
   && cmake --build . -- -j$(nproc) \
-  && scp -O elise root@192.168.0.101:/usr/bin/elise \
-  && ssh root@192.168.0.101 'systemctl start hermes'
+  && scp -O elise root@192.168.0.104:/usr/bin/elise \
+  && ssh root@192.168.0.104 'systemctl start hermes'
 ```
 
 ## Watching logs
@@ -78,19 +78,19 @@ QML errors and `console.log` output go to the systemd journal, NOT to
 stderr-over-SSH. Always check the journal:
 
 ```bash
-ssh root@192.168.0.101 journalctl -u hermes -n 30 --no-pager
+ssh root@192.168.0.104 journalctl -u hermes -n 30 --no-pager
 ```
 
 Tail in real time:
 
 ```bash
-ssh root@192.168.0.101 journalctl -u hermes -f
+ssh root@192.168.0.104 journalctl -u hermes -f
 ```
 
 Filter QML lines only:
 
 ```bash
-ssh root@192.168.0.101 'journalctl -u hermes -n 50 --no-pager | grep -E "qml:|error"'
+ssh root@192.168.0.104 'journalctl -u hermes -n 50 --no-pager | grep -E "qml:|error"'
 ```
 
 ## Music daemon (hermes-music)
@@ -113,8 +113,8 @@ WorkingDirectory=/usr/share/hermes-music
 To redeploy the daemon source after edits:
 
 ```bash
-scp -O -r src/hermes-music/* root@192.168.0.101:/usr/share/hermes-music/
-ssh root@192.168.0.101 systemctl restart hermes-music
+scp -O -r src/hermes-music/* root@192.168.0.104:/usr/share/hermes-music/
+ssh root@192.168.0.104 systemctl restart hermes-music
 ```
 
 ## Buildroot full-image rebuild
@@ -166,21 +166,21 @@ extraneous gets copied into the image.
 Confirm service health:
 
 ```bash
-ssh root@192.168.0.101 'systemctl is-active hermes hermes-music'
+ssh root@192.168.0.104 'systemctl is-active hermes hermes-music'
 ```
 
 Fast iteration (build + deploy + log tail):
 
 ```bash
-ssh root@192.168.0.101 'systemctl stop hermes' \
+ssh root@192.168.0.104 'systemctl stop hermes' \
   && cmake --build /tmp/hermes-cross-build -- -j$(nproc) \
-  && scp -O /tmp/hermes-cross-build/elise root@192.168.0.101:/usr/bin/elise \
-  && ssh root@192.168.0.101 'systemctl start hermes && sleep 2 && journalctl -u hermes -n 20 --no-pager'
+  && scp -O /tmp/hermes-cross-build/elise root@192.168.0.104:/usr/bin/elise \
+  && ssh root@192.168.0.104 'systemctl start hermes && sleep 2 && journalctl -u hermes -n 20 --no-pager'
 ```
 
 Get a Wayland touch event trace (stops `hermes` first; `cage` must release
 the seat before libinput debug can read it):
 
 ```bash
-ssh root@192.168.0.101 'systemctl stop hermes; libinput debug-events --verbose; systemctl start hermes'
+ssh root@192.168.0.104 'systemctl stop hermes; libinput debug-events --verbose; systemctl start hermes'
 ```

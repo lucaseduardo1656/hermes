@@ -32,6 +32,17 @@ Item {
     property bool _following: true
     readonly property bool following: _following
 
+    // Single source of heading. GPS course-over-ground is derived from
+    // successive fixes, so it only means anything once actually moving —
+    // below ~10 km/h it is noise. The BN-880's magnetometer measures the
+    // field directly, so it carries the heading at a standstill. Without
+    // this the map snapped back to north at every traffic light.
+    readonly property bool _headingValid: (GPS.directionValid && GPS.speed > 3.0)
+                                          || Compass.valid
+    readonly property real _heading: (GPS.directionValid && GPS.speed > 3.0)
+                                       ? GPS.direction
+                                       : (Compass.valid ? Compass.heading : 0)
+
     // Smoothed lat/lon — explicit animations so the first fix snaps immediately
     // instead of sliding from (0,0) to real position.
     property real _smoothLat: 0
@@ -62,6 +73,24 @@ Item {
         interval: 140; repeat: false
         onTriggered: root._pushViewport()
     }
+
+    property double _vpLastPush: 0
+
+    // Every viewport change routes through here instead of restarting the
+    // debounce directly. While the map is locked to the car, _followTick
+    // rewrites the centre every 32 ms — far faster than this debounce's 140 ms
+    // could ever elapse — so the timer was restarted forever and _pushViewport
+    // never ran. The POI set froze at whatever was loaded before the car moved,
+    // and only unfroze if the driver dragged the map by hand, which is the
+    // opposite of how it is used. Cap the starvation with a hard deadline.
+    function _viewportDirty() {
+        if (Date.now() - root._vpLastPush > 2000) {
+            _vpDebounce.stop()
+            root._pushViewport()
+            return
+        }
+        _vpDebounce.restart()
+    }
     function _pushViewport() {
         if (!_map) return
         const pts = [Qt.point(0, 0), Qt.point(width, 0),
@@ -74,7 +103,9 @@ Item {
             minLat = Math.min(minLat, c.latitude); maxLat = Math.max(maxLat, c.latitude)
             minLon = Math.min(minLon, c.longitude); maxLon = Math.max(maxLon, c.longitude)
         }
-        if (ok) RoadInfo.updateViewport(minLat, minLon, maxLat, maxLon, _map.zoomLevel)
+        if (!ok) return
+        root._vpLastPush = Date.now()
+        RoadInfo.updateViewport(minLat, minLon, maxLat, maxLon, _map.zoomLevel)
     }
     Connections {
         target: RoadInfo
@@ -252,8 +283,7 @@ Item {
     function recenter() {
         _following = true
         _unfollowTimer.stop()
-        _map.bearing = GPS.directionValid && GPS.speed > 3.0
-                        ? GPS.direction : 0
+        _map.bearing = root._headingValid ? root._heading : 0
         _map.tilt = Nav.active ? 45 : 0
         if (GPS.valid) {
             _map.center = root._smoothCoord
@@ -293,6 +323,13 @@ Item {
         destination = null
         destinationName = ""
         navStarted = false
+        _remainingPath = []
+        _closestPathIdx = 0
+        _maneuverIdx = []
+        _offRouteHits = 0
+        _routeError = ""
+        _routeRetryMs = 0
+        _routeRetry.stop()
         Nav.update(false, "", "", "straight", 0)
     }
 
@@ -538,6 +575,33 @@ Item {
         autoUpdate: false
     }
 
+    // Last routing failure, surfaced to the UI. Empty means no error.
+    property string _routeError: ""
+    // Backoff for retrying a failed route. Without it a dead network produced a
+    // request every ~5.5 s to the public OSRM endpoint, indefinitely.
+    property int _routeRetryMs: 0
+
+    Timer {
+        id: _routeRetry
+        repeat: false
+        onTriggered: _routeDebounce.restart()
+    }
+
+    // A failed route used to be indistinguishable from no route: the line
+    // vanished, the maneuver banner went away, the search bar still read
+    // "NAVEGANDO", and nothing retried once signal came back.
+    function _onRouteError() {
+        root._routeError = _routes.errorString && _routes.errorString !== ""
+                             ? _routes.errorString
+                             : qsTr("Sem conexão para calcular a rota")
+        if (!root.hasDestination) return
+        root._routeRetryMs = root._routeRetryMs === 0
+                               ? 4000
+                               : Math.min(root._routeRetryMs * 2, 60000)
+        _routeRetry.interval = root._routeRetryMs
+        _routeRetry.restart()
+    }
+
     Timer {
         id: _routeDebounce
         interval: 1500
@@ -547,10 +611,12 @@ Item {
             const here = GPS.valid
                            ? GPS.coordinate
                            : (_routeOrigin || _map.center)
-            if (here.latitude === root.destination.latitude
-                && here.longitude === root.destination.longitude) {
-                // Routing demands distinct start/end. Skip — the user
-                // hasn't moved away from the destination yet.
+            // Exact float equality only caught the synthetic case. Tapping
+            // "Navegar" on a POI a few metres away sent origin ~= destination,
+            // OSRM returned a zero-length route, and the preview card never
+            // appeared — the button simply did nothing.
+            if (here.distanceTo(root.destination) < 20) {
+                root._routeError = qsTr("Você já está no destino")
                 return
             }
             _routeQuery.clearWaypoints()
@@ -573,6 +639,63 @@ Item {
     // Persisted so _updateRemainingPath doesn't scan from 0 every tick.
     property int _closestPathIdx: 0
 
+    // ── Geometry helpers ────────────────────────────────────────────────────
+    // Local planar approximation. Over the tens of metres these are used for,
+    // the error is far below GPS noise, and it avoids trigonometry per sample
+    // on a route with thousands of points.
+    function _metresPerDegLon(lat) { return 111320 * Math.cos(lat * Math.PI / 180) }
+
+    // Perpendicular distance from p to the segment a–b, in metres.
+    function _distToSegmentM(p, a, b) {
+        const mLon = root._metresPerDegLon(a.latitude)
+        const ax = 0, ay = 0
+        const bx = (b.longitude - a.longitude) * mLon
+        const by = (b.latitude  - a.latitude)  * 111320
+        const px = (p.longitude - a.longitude) * mLon
+        const py = (p.latitude  - a.latitude)  * 111320
+        const dx = bx - ax, dy = by - ay
+        const len2 = dx * dx + dy * dy
+        if (len2 <= 0) return Math.sqrt(px * px + py * py)
+        let t = (px * dx + py * dy) / len2
+        t = Math.max(0, Math.min(1, t))
+        const cx = t * dx, cy = t * dy
+        return Math.sqrt((px - cx) * (px - cx) + (py - cy) * (py - cy))
+    }
+
+    // Path index of each segment's maneuver, so "which maneuver comes next" can
+    // be answered by position along the route instead of by raw proximity.
+    // Rebuilt whenever the route is replaced; O(segments x path) once, never
+    // per frame.
+    property var _maneuverIdx: []
+
+    function _rebuildManeuverIndex() {
+        root._maneuverIdx = []
+        if (_routes.count === 0) return
+        const route = _routes.get(0)
+        if (!route || !route.path || !route.segments) return
+        const path = route.path
+        const out = []
+        for (let i = 0; i < route.segments.length; ++i) {
+            const m = route.segments[i].maneuver
+            if (!m || !m.valid) { out.push(-1); continue }
+            let best = 0, bestD = Number.POSITIVE_INFINITY
+            for (let j = 0; j < path.length; ++j) {
+                const d = m.position.distanceTo(path[j])
+                if (d < bestD) { bestD = d; best = j }
+            }
+            out.push(best)
+        }
+        root._maneuverIdx = out
+    }
+
+    // Distance along the route polyline between two path indices.
+    function _pathDistanceM(path, fromIdx, toIdx) {
+        let total = 0
+        for (let i = Math.max(0, fromIdx); i < Math.min(toIdx, path.length - 1); ++i)
+            total += path[i].distanceTo(path[i + 1])
+        return total
+    }
+
     function _updateRemainingPath() {
         if (!GPS.valid || _routes.count === 0) return
         const path = _routes.get(0).path
@@ -591,23 +714,66 @@ Item {
         root._remainingPath = path.slice(Math.max(0, minIdx - 1))
     }
 
+    // Distance to the nearest *vertex* was the wrong measure. Qt requests
+    // overview=full, so vertex spacing follows OSM node spacing — on a straight
+    // rural highway that is often 200-500 m. A car dead centre on the route,
+    // midway between two vertices, measured 150 m off and triggered a reroute,
+    // which with the 4 s throttle meant a burst of requests to the public OSRM
+    // endpoint for the length of every straight. Measure to the line instead,
+    // and require consecutive confirmations so one noisy fix cannot trigger it.
+    property int _offRouteHits: 0
+
+    // Nothing ever ended a trip. Park 80 m past the pin and _checkReroute kept
+    // seeing "off route", so it routed you *back* to the destination every few
+    // seconds with the car switched off — banner up, tilt locked at 45°, and a
+    // steady trickle of OSRM requests and mobile data until someone remembered
+    // to press X.
+    signal arrived(string name)
+
+    function _checkArrival() {
+        if (!root.navStarted || !root.hasDestination || !GPS.valid) return
+        if (GPS.coordinate.distanceTo(root.destination) > 40) return
+        const name = root.destinationName
+        root.clearDestination()
+        root._following = true
+        _map.tilt = 0
+        root.arrived(name)
+    }
+
     function _checkReroute() {
         if (!GPS.valid || !root.hasDestination || _routes.count === 0) return
         if (_rerouteThrottle.running) return
-        // Use closestPathIdx distance already computed in _updateRemainingPath
         const path = _routes.get(0).path
-        if (!path || path.length === 0) return
-        const d = GPS.coordinate.distanceTo(path[root._closestPathIdx])
-        if (d > 30) {
-            _rerouteThrottle.start()
-            _routeDebounce.restart()
+        if (!path || path.length < 2) return
+
+        const here = GPS.coordinate
+        const i = Math.max(0, Math.min(root._closestPathIdx, path.length - 1))
+        let d = Number.POSITIVE_INFINITY
+        if (i > 0)               d = Math.min(d, root._distToSegmentM(here, path[i - 1], path[i]))
+        if (i < path.length - 1) d = Math.min(d, root._distToSegmentM(here, path[i], path[i + 1]))
+
+        if (d > 45) {
+            root._offRouteHits += 1
+            if (root._offRouteHits >= 3) {
+                root._offRouteHits = 0
+                _rerouteThrottle.start()
+                _routeDebounce.restart()
+            }
+        } else {
+            root._offRouteHits = 0
         }
     }
 
     Connections {
         target: GPS
         function onPositionChanged() {
-            if (root.hasDestination) { _updateRemainingPath(); _recomputeManeuver(); _checkReroute() }
+            if (root.hasDestination) {
+                _updateRemainingPath()
+                _checkArrival()
+                // clearDestination() may have fired above; re-check before
+                // spending work on a trip that just ended.
+                if (root.hasDestination) { _recomputeManeuver(); _checkReroute() }
+            }
             if (!GPS.valid) return
 
             _speedAnim.to = GPS.speed * 3.6
@@ -625,9 +791,11 @@ Item {
                 _lonAnim.to = lon; _lonAnim.restart()
             }
 
-            // Heading-up only at driving speed (>3 m/s = ~10 km/h).
-            if (_following && GPS.directionValid && GPS.speed > 3.0)
-                _map.bearing = GPS.direction
+            // Heading-up. GPS course needs ~10 km/h to be meaningful; below
+            // that the magnetometer carries it, so the map holds its
+            // orientation at a stop instead of snapping north.
+            if (_following && root._headingValid)
+                _map.bearing = root._heading
 
             // Refresh the location indicator after moving ~120 m (Nominatim
             // reverse geocode — online; left blank when it fails/offline).
@@ -665,9 +833,30 @@ Item {
 
     Connections {
         target: _routes
-        function onCountChanged() {
+
+        // Must be routesChanged, not countChanged. Qt only emits countChanged
+        // when the *number* of routes changes (qdeclarativegeoroutemodel.cpp:
+        // "if (oldCount != routes_.count())"), and a reroute returns one route
+        // replacing one route — so it never fired. The indices below kept
+        // pointing into the previous route: _closestPathIdx could land past the
+        // end of the new path, which silently erased the route line and killed
+        // off-route detection for the rest of the trip.
+        function onRoutesChanged() { root._onRouteReplaced() }
+
+        function onStatusChanged() {
+            if (_routes.status === RouteModel.Error)
+                root._onRouteError()
+            else if (_routes.status === RouteModel.Ready)
+                root._routeRetryMs = 0   // healthy again
+        }
+    }
+
+    function _onRouteReplaced() {
+            root._routeError = ""
             root._closestPathIdx = 0
             root._remainingPath  = []
+            root._offRouteHits   = 0
+            root._rebuildManeuverIndex()
             if (_routes.count > 0) {
                 const r = _routes.get(0)
                 // Frame the whole route only in preview; once navigating we
@@ -677,7 +866,6 @@ Item {
             }
             _recomputeManeuver()
             _updateRemainingPath()
-        }
     }
 
     // Frame the whole route polyline in the viewport. We do the
@@ -720,35 +908,61 @@ Item {
             return
         }
 
-        // Pick the nearest maneuver that is roughly ahead of the user.
-        // When driving, exclude maneuvers more than 110° behind the heading
-        // (they have already been passed). Below driving speed the heading
-        // filter is disabled so the banner still shows while stationary.
-        const heading = GPS.directionValid && GPS.speed > 1.5 ? GPS.direction : -1
-        let bestIdx  = -1
-        let bestDist = Number.POSITIVE_INFINITY
-        for (let i = 0; i < route.segments.length; ++i) {
-            const m = route.segments[i].maneuver
-            if (!m || !m.valid) continue
-            const d = here.distanceTo(m.position)
-            if (heading >= 0 && d > 25) {
-                const az   = here.azimuthTo(m.position)
-                const diff = Math.abs(((az - heading + 540) % 360) - 180)
-                if (diff > 110) continue
+        // Pick the next maneuver *along the route*, not the geometrically
+        // nearest one. Nearest-in-a-cone failed exactly where mistakes are
+        // expensive: inside a small roundabout the entry maneuver stays closest
+        // for the whole loop, so the banner never advanced to the exit; on a
+        // divided avenue the turn on the opposite carriageway sat 30 m away and
+        // won over the real one 400 m ahead. It could also step *backwards*
+        // onto a maneuver already performed.
+        const path = route.path
+        const idxs = root._maneuverIdx
+        let bestIdx = -1
+
+        if (idxs && idxs.length === route.segments.length && path && path.length > 1) {
+            for (let i = 0; i < idxs.length; ++i) {
+                const mi = idxs[i]
+                if (mi < 0) continue
+                // A few points of slack so the banner does not flip to the next
+                // instruction while the car is still inside the intersection.
+                if (mi > root._closestPathIdx + 1) { bestIdx = i; break }
             }
-            if (d < bestDist) {
-                bestDist = d
-                bestIdx  = i
+        } else {
+            // Index unavailable (route still being processed): fall back to the
+            // nearest maneuver ahead rather than showing nothing.
+            let bestD = Number.POSITIVE_INFINITY
+            for (let i = 0; i < route.segments.length; ++i) {
+                const m = route.segments[i].maneuver
+                if (!m || !m.valid) continue
+                const d = here.distanceTo(m.position)
+                if (d < bestD) { bestD = d; bestIdx = i }
             }
         }
+
         if (bestIdx < 0) {
             Nav.update(false, "", "", "straight", 0)
             return
         }
         const m = route.segments[bestIdx].maneuver
-        const dist = bestDist >= 1000
-                       ? (bestDist / 1000).toFixed(1) + " km"
-                       : Math.round(bestDist) + " m"
+        if (!m || !m.valid) {
+            Nav.update(false, "", "", "straight", 0)
+            return
+        }
+
+        // Distance along the route, not as the crow flies. On a curved approach
+        // the straight line read "200 m" with 340 m of road still to drive,
+        // which puts the driver in the wrong lane or into the previous street.
+        let metres
+        if (idxs && idxs.length === route.segments.length && path && path.length > 1
+                && idxs[bestIdx] >= 0) {
+            metres = root._pathDistanceM(path, root._closestPathIdx, idxs[bestIdx])
+        } else {
+            metres = here.distanceTo(m.position)
+        }
+
+        const dist = metres >= 1000
+                       ? (metres / 1000).toFixed(1) + " km"
+                       : Math.round(metres) + " m"
         Nav.update(true, m.instructionText, dist,
                    _maneuverDir(m.direction),
                    here.azimuthTo(m.position))
@@ -778,13 +992,13 @@ Item {
                          ? supportedMapTypes[0] : null
 
         // Re-cluster POIs when the viewport changes.
-        onCenterChanged:    _vpDebounce.restart()
-        onZoomLevelChanged: _vpDebounce.restart()
+        onCenterChanged:    root._viewportDirty()
+        onZoomLevelChanged: root._viewportDirty()
         Component.onCompleted: _vpDebounce.restart()   // initial POI load
 
         // Smooth heading rotation when following in navigation mode.
         Behavior on bearing {
-            enabled: _following && GPS.valid && GPS.speed > 3.0
+            enabled: _following && GPS.valid && root._headingValid
             RotationAnimation {
                 duration: 900
                 direction: RotationAnimation.Shortest
@@ -979,9 +1193,20 @@ Item {
                     anchors.fill: parent
 
                     Rectangle {
-                        readonly property real _r: Math.min(
-                            GPS.accuracyValid && GPS.horizontalAccuracy > 0
-                                ? GPS.horizontalAccuracy / root._mpp : 0, 80)
+                        // The ring is the real accuracy radius converted to
+                        // pixels, so it has to track zoom. It used to be
+                        // clamped to a flat 80 px, which froze it from about
+                        // zoom 17 up — the ring stopped growing while the map
+                        // kept magnifying under it, quietly understating how
+                        // uncertain the fix was. Clamp against the viewport
+                        // instead: a ring wider than the screen still reads
+                        // as "very uncertain", which is the honest message.
+                        readonly property real _r: {
+                            if (!GPS.accuracyValid || GPS.horizontalAccuracy <= 0)
+                                return 0
+                            const px = GPS.horizontalAccuracy / root._mpp
+                            return Math.min(px, Math.max(root.width, root.height))
+                        }
                         anchors.centerIn: parent
                         width: _r * 2; height: _r * 2; radius: _r
                         color: Colours.palette.m3primary; opacity: 0.15
@@ -989,8 +1214,8 @@ Item {
                     }
                     Item {
                         anchors.centerIn: parent; width: 64; height: 64
-                        rotation: GPS.directionValid ? ((GPS.direction - root.bearing) % 360 + 360) % 360 : 0
-                        visible: GPS.speed > 1.5
+                        rotation: root._headingValid ? ((root._heading - root.bearing) % 360 + 360) % 360 : 0
+                        visible: root._headingValid
                         Shape { anchors.fill: parent
                             ShapePath { fillColor: "white"; strokeColor: "transparent"
                                 PathMove { x:32; y: 4 } PathLine { x:40; y:23 }
@@ -1018,8 +1243,8 @@ Item {
                     }
                     Item {
                         anchors.centerIn: parent; width:64; height:64
-                        rotation: GPS.directionValid ? ((GPS.direction - root.bearing) % 360 + 360) % 360 : 0
-                        visible: GPS.speed > 1.5
+                        rotation: root._headingValid ? ((root._heading - root.bearing) % 360 + 360) % 360 : 0
+                        visible: root._headingValid
                         Shape { anchors.fill: parent
                             ShapePath { fillColor:"white"; strokeColor:"transparent"
                                 PathMove { x:32; y: 4 } PathLine { x:40; y:23 }
@@ -1034,18 +1259,39 @@ Item {
                 Item {
                     visible: root._markerStyle === 2
                     anchors.fill: parent
-                    rotation: GPS.directionValid && GPS.speed > 0.5
-                                 ? ((GPS.direction - root.bearing) % 360 + 360) % 360 : 0
-                    Shape {
+
+                    // The arrow is drawn in screen space over a map that
+                    // rotates under it, so subtracting the map bearing is what
+                    // keeps it aimed at a real direction on the ground rather
+                    // than following the camera.
+                    //
+                    // With no heading there is nothing to aim at. Rotating to
+                    // 0 would point it at the top of the screen — which reads
+                    // as "you are facing whichever way you just turned the
+                    // map", the one thing it must never claim. Fall back to a
+                    // plain dot: position known, heading not.
+                    Item {
                         anchors.fill: parent
-                        ShapePath {
-                            fillColor: Colours.palette.m3primary; strokeColor:"white"; strokeWidth:2
-                            PathMove { x:32; y: 5 }
-                            PathLine { x:50; y:52 }
-                            PathLine { x:32; y:40 }
-                            PathLine { x:14; y:52 }
-                            PathLine { x:32; y: 5 }
+                        visible: root._headingValid
+                        rotation: ((root._heading - root.bearing) % 360 + 360) % 360
+                        Shape {
+                            anchors.fill: parent
+                            ShapePath {
+                                fillColor: Colours.palette.m3primary; strokeColor:"white"; strokeWidth:2
+                                PathMove { x:32; y: 5 }
+                                PathLine { x:50; y:52 }
+                                PathLine { x:32; y:40 }
+                                PathLine { x:14; y:52 }
+                                PathLine { x:32; y: 5 }
+                            }
                         }
+                    }
+                    Rectangle {
+                        anchors.centerIn: parent
+                        visible: !root._headingValid
+                        width: 26; height: 26; radius: 13
+                        color: Colours.palette.m3primary
+                        border.color: "white"; border.width: 2
                     }
                 }
 

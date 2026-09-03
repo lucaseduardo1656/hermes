@@ -87,6 +87,17 @@ Window {
             bottomOffset: root._playerVisible && root.playerState === "collapsed"
                             ? Theme.playerCollapsedH : 0
             onSwipeUpFromBottom: root.playerState = "half"
+
+            // Trip feedback. Both of these used to be silent: arriving simply
+            // never happened, and a routing failure looked identical to having
+            // no route at all.
+            onArrived: (name) => Notifs.notify(
+                qsTr("Você chegou"),
+                name && name !== "" ? name : qsTr("Destino alcançado"), "normal")
+            on_RouteErrorChanged: {
+                if (_routeError && _routeError !== "")
+                    Notifs.notify(qsTr("Rota"), _routeError, "critical")
+            }
         }
     }
 

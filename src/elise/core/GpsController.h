@@ -37,10 +37,12 @@ private slots:
 private:
     void parseTpv(const QByteArray &line);
     void reconnect();
+    void scheduleReconnect();
     void startGraceTimer();
 
     QTcpSocket *m_sock;
     QTimer     *m_graceTimer;   // keeps valid=true for 6 s after last good fix
+    int         m_retryMs = 1000;  // reconnect backoff, grows to kMaxRetryMs
     QByteArray  m_buf;
 
     bool           m_valid    = false;

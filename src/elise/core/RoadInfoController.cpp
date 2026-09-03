@@ -1,4 +1,10 @@
 #include "RoadInfoController.h"
+
+namespace {
+constexpr int   kTileTimeoutMs     = 45000;   // Overpass is slow but not endless
+constexpr qint64 kTileBackoffMinSec = 60;
+constexpr qint64 kTileBackoffMaxSec = 3600;
+}
 #include "GpsController.h"
 
 #include <QSqlQuery>
@@ -448,6 +454,8 @@ void RoadInfoController::maybeDownloadTile(double lat, double lon) {
     const int cy = int(std::floor(lat / kCell));
     const QPair<int,int> key(cx, cy);
     if (tileCovered(cx, cy) || m_pendingTiles.contains(key)) return;
+    const qint64 nowSec = QDateTime::currentSecsSinceEpoch();
+    if (m_tileCooldown.value(key, 0) > nowSec) return;   // still backing off
 
     const double la = cy * kCell, lo = cx * kCell;
     const QString bbox = QStringLiteral("%1,%2,%3,%4")
@@ -465,6 +473,11 @@ void RoadInfoController::maybeDownloadTile(double lat, double lon) {
     req.setHeader(QNetworkRequest::ContentTypeHeader,
                   QStringLiteral("application/x-www-form-urlencoded"));
     req.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("hermes-roaddata/1.0"));
+    // Qt 6 applies no transfer timeout by default. On a phone hotspot that is
+    // associated but passing no traffic — routine in a car — the reply would
+    // never finish: the cell stayed in m_pendingTiles and m_downloading stayed
+    // stuck true, so that cell was never attempted again for the whole session.
+    req.setTransferTimeout(kTileTimeoutMs);
     QUrlQuery body; body.addQueryItem(QStringLiteral("data"), ql);
 
     m_pendingTiles.insert(key);
@@ -480,7 +493,21 @@ void RoadInfoController::onDownloadFinished(QNetworkReply *reply, int cx, int cy
     const QPair<int,int> key(cx, cy);
     m_pendingTiles.remove(key);
 
+    if (reply->error() != QNetworkReply::NoError) {
+        // Exponential backoff per cell, so a dead network or a rate-limited
+        // server is not hammered once per 1.5 km of driving.
+        const qint64 nowSec = QDateTime::currentSecsSinceEpoch();
+        const qint64 prev = m_tileCooldown.value(key, 0);
+        qint64 wait = (prev > 0) ? qMin<qint64>((prev - nowSec) * 2, kTileBackoffMaxSec)
+                                 : kTileBackoffMinSec;
+        if (wait < kTileBackoffMinSec) wait = kTileBackoffMinSec;
+        m_tileCooldown.insert(key, nowSec + wait);
+        qWarning() << "RoadInfo: tile" << cx << cy << "failed:"
+                   << reply->errorString() << "- retry in" << wait << "s";
+    }
+
     if (reply->error() == QNetworkReply::NoError) {
+        m_tileCooldown.remove(key);
         ingestOverpass(reply->readAll());
         QSqlQuery q(m_db);
         q.prepare(QStringLiteral(
