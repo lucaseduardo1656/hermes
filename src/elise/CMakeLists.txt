@@ -160,7 +160,6 @@ qt_add_qml_module(elise
         ui/AnchorAnim.qml
         ui/StyledSlider.qml
         ui/StyledProgressBar.qml
-        ui/CircularProgress.qml
         ui/ConnectedRect.qml
         ui/InfoRow.qml
         ui/StyledFlickable.qml

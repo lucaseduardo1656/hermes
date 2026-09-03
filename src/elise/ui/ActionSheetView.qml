@@ -40,7 +40,11 @@ Item {
             StyledText {
                 text: ActionSheet.title
                 color: Colours.palette.m3onSurfaceVariant
-                font.pixelSize: Theme.fontSmall
+                // Was font.pixelSize over StyledText's `font:` group binding —
+                // a sub-property write onto a group binding, which is fragile
+                // and mixed the px Theme scale into the pt Tokens one. Take the
+                // whole token instead, so it follows the design language.
+                font: Tokens.font.label.medium
                 visible: ActionSheet.title !== ""
                 bottomPadding: Theme.spaceM
             }
@@ -67,8 +71,9 @@ Item {
                         }
                         text:  modelData.label
                         color: modelData.destructive ? Colours.palette.m3error : Colours.palette.m3onSurface
-                        font.pixelSize: Theme.fontMedium
-                        font.weight: modelData.destructive ? Font.Medium : Font.Normal
+                        font: Qt.font({ family:    Tokens.font.body.medium.family,
+                                        pointSize: Tokens.font.body.medium.pointSize,
+                                        weight:    modelData.destructive ? Font.Medium : Font.Normal })
                         elide: Text.ElideRight
                     }
 

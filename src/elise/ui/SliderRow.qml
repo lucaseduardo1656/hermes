@@ -31,7 +31,7 @@ ConnectedRect {
         spacing: Tokens.spacing.medium
 
         SvgIcon {
-            visible: root.iconSource != ""
+            visible: root.iconSource !== ""
             source: root.iconSource
             color: Colours.palette.m3onSurfaceVariant
             size: Theme.iconS

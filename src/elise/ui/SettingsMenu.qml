@@ -187,8 +187,11 @@ Menu {
             text: (_pageLoader.item && _pageLoader.item.navTitle)
                     ? _pageLoader.item.navTitle : root._activeLabel()
             color: System.textPrimary
-            font.pixelSize: Theme.fontTitle + 8
-            font.weight: Font.Bold
+            // Was Theme.fontTitle + 8 — arithmetic on a token defeats the
+            // point of having one, and pinned this heading to the legacy scale.
+            font: Qt.font({ family:    Tokens.font.title.large.family,
+                            pointSize: Tokens.font.title.large.pointSize,
+                            weight:    Font.Bold })
             elide: Text.ElideRight
         }
         Item { id: _closeSpacer; anchors.right: parent.right; width: Theme.btnMedium; height: 1 }

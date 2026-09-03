@@ -35,7 +35,7 @@ StateLayer {
 
         // Circular icon badge.
         Rectangle {
-            visible: root.icon !== "" || root.iconSource != ""
+            visible: root.icon !== "" || root.iconSource !== ""
             Layout.alignment: Qt.AlignVCenter
             implicitWidth: 38; implicitHeight: 38
             radius: width / 2
@@ -49,7 +49,7 @@ StateLayer {
             }
             SvgIcon {
                 anchors.centerIn: parent
-                visible: root.iconSource != ""
+                visible: root.iconSource !== ""
                 source: root.iconSource
                 color: root.badgeOnColor
                 size: Theme.iconS
