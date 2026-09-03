@@ -28,27 +28,40 @@ sudo apt-get install -y \
 
 ```
 hermes/
-├── buildroot/              → Buildroot como submodule (git)
+├── buildroot/              → Buildroot como submodule (upstream, sem fork)
+├── configs/
+│   └── hermes_pi5_defconfig    → configuração Buildroot completa
 ├── board/
 │   └── hermes-pi5/
-│       ├── config/
-│       │   └── hermes_defconfig    → configuração Buildroot completa
-│       ├── rootfs-overlay/         → arquivos extras para o rootfs
-│       │   ├── etc/
-│       │   │   ├── systemd/system/ → units do systemd
-│       │   │   └── weston.ini      → config do Wayland compositor
-│       │   └── home/hermes/        → configs do usuário hermes
-│       ├── patches/                → patches para pacotes (se necessário)
-│       └── post-build.sh           → script pós-build
-├── app/                    → código fonte do Hermes Qt
+│       ├── config.txt          → firmware do Pi (overlays, UART, I2C)
+│       ├── cmdline.txt         → linha de comando do kernel
+│       ├── rootfs-overlay/     → arquivos extras para o rootfs
+│       │   └── etc/            → units systemd, gpsd, wpa_supplicant…
+│       ├── patches/            → patches globais (BR2_GLOBAL_PATCH_DIR)
+│       ├── post-build.sh       → habilita units, escreve /etc/default
+│       └── post-image.sh       → monta a imagem via genimage
+├── package/                → pacotes da árvore externa (BR2_EXTERNAL)
+│   ├── elise/                  → o app Qt/QML
+│   ├── qt6location/            → não existe no Buildroot upstream
+│   ├── maplibre-native-qt/     → idem; renderiza o mapa
+│   ├── hermes-ipc/             → contratos D-Bus
+│   ├── hermes-systemd/         → daemon de sistema
+│   └── hermes-music/           → daemon de música (Python)
+├── src/elise/              → código fonte do app Qt
+├── scripts/                → build.sh, deploy.sh, flash.sh, pi.sh
+├── Config.in, external.desc, external.mk   → descritores da árvore externa
 └── docs/
 ```
+
+> Pacotes que o Buildroot upstream não tem vivem em `package/`, nunca dentro
+> do submodule. Um fork do Buildroot já se perdeu uma vez levando o
+> `qt6location` e o `maplibre-native-qt` junto, e o build inteiro com eles.
 
 ---
 
 ## Configuração Principal do Buildroot
 
-Pacotes essenciais a habilitar no `hermes_defconfig`:
+Pacotes essenciais a habilitar no `hermes_pi5_defconfig`:
 
 ### Toolchain
 ```
@@ -177,10 +190,10 @@ cd buildroot
 git checkout 2024.11  # versão LTS
 
 # 2. Copiar defconfig
-cp ../board/hermes-pi5/config/hermes_defconfig configs/
+cp ../configs/hermes_pi5_defconfig configs/
 
 # 3. Carregar configuração
-make hermes_defconfig
+make hermes_pi5_defconfig
 
 # 4. (Opcional) Ajustar via menuconfig
 make menuconfig

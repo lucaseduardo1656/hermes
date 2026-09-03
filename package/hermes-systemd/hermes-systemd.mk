@@ -16,6 +16,9 @@ HERMES_SYSTEMD_CONF_OPTS = \
 define HERMES_SYSTEMD_INSTALL_INIT_SYSTEMD
 	# CMake install already drops the unit under /usr/lib/systemd/system/.
 	# Enable at boot via multi-user.target wants symlink.
+	# The .wants dir is not guaranteed to exist yet: whether it does depends
+	# on which package happened to run first, so the symlink cannot rely on it.
+	mkdir -p $(TARGET_DIR)/etc/systemd/system/multi-user.target.wants
 	ln -sf /usr/lib/systemd/system/hermes-systemd.service \
 		$(TARGET_DIR)/etc/systemd/system/multi-user.target.wants/hermes-systemd.service
 endef

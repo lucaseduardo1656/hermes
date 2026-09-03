@@ -1,0 +1,26 @@
+From: Hermes Project <hermes@local>
+Subject: [PATCH] Gate the test tree behind BUILD_TESTING
+
+add_subdirectory(test) is unconditional, so configuring the library also
+configures its Qt Quick tests, which hard-require Qt6::QuickTest. Buildroot
+does not build the Qt test modules, so the whole package fails at configure
+with "Failed to find required Qt component QuickTest" — for tests that were
+never going to be run on the target anyway.
+
+Use the standard CMake BUILD_TESTING switch, defaulted to ON so upstream
+behaviour is unchanged, and let integrators pass -DBUILD_TESTING=OFF.
+
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -130,7 +130,10 @@
+ 
+ # Add subdirectories
+ add_subdirectory(src)
+-add_subdirectory(test)
++option(BUILD_TESTING "Build the testing tree" ON)
++if(BUILD_TESTING)
++    add_subdirectory(test)
++endif()
+ 
+ # Coverage
+ if(MLN_QT_WITH_COVERAGE)

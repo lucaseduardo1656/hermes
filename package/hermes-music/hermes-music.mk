@@ -57,6 +57,9 @@ define HERMES_MUSIC_INSTALL_TARGET_CMDS
 endef
 
 define HERMES_MUSIC_INSTALL_INIT_SYSTEMD
+	# The .wants dir is not guaranteed to exist yet: whether it does depends
+	# on which package happened to run first, so the symlink cannot rely on it.
+	mkdir -p $(TARGET_DIR)/etc/systemd/system/multi-user.target.wants
 	ln -sf /usr/lib/systemd/system/hermes-music.service \
 		$(TARGET_DIR)/etc/systemd/system/multi-user.target.wants/hermes-music.service
 endef

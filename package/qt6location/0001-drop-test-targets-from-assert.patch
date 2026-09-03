@@ -1,0 +1,27 @@
+From: Hermes Project <hermes@local>
+Subject: [PATCH] Don't require Qt::Test/Qt::QuickTest to build the module
+
+QtLocation's top-level CMakeLists asserts every optional component it might
+use, tests included, and silently return()s from the whole repo if one is
+missing — "ninja: no work to do", an empty install, and a build that fails
+much later at the consumer with "Failed to find required Qt component
+Location". Nothing in that failure points back here.
+
+Buildroot does not build the Qt test modules, and an automotive image has no
+reason to ship them: pulling in Qt6Test + Qt6QuickTest purely to satisfy an
+assert would put test libraries on the target for a condition the library
+code itself never uses.
+
+Drop the two test targets from the assert. The rest are genuine runtime
+dependencies of the module.
+
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -48,6 +48,6 @@
+     endforeach()
+ endmacro()
+ 
+-assertTargets(Qml Quick Network Test QuickTest Positioning PositioningQuick QuickShapes)
++assertTargets(Qml Quick Network Positioning PositioningQuick QuickShapes)
+ 
+ qt_build_repo()

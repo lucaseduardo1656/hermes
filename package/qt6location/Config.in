@@ -1,0 +1,13 @@
+config BR2_PACKAGE_QT6LOCATION
+	bool "qt6location"
+	select BR2_PACKAGE_QT6POSITIONING
+	select BR2_PACKAGE_QT6DECLARATIVE
+	select BR2_PACKAGE_QT6DECLARATIVE_QUICK
+	help
+	  Qt6 Location — maps, geocoding and routing, plus the QtQuick Map
+	  item the Elise UI is built on.
+
+	  Not available in upstream Buildroot; packaged here in the Hermes
+	  external tree.
+
+	  https://doc.qt.io/qt-6/qtlocation-index.html
