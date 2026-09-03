@@ -364,12 +364,22 @@ void RoadInfoController::updateViewport(double minLat, double minLon,
         return 0.82;                                       // shopping / place / other
     };
 
-    struct P { double score, lat, lon; QVariantMap m; };
+    // Row payload stays as QStrings (implicitly shared, cheap to move) and the
+    // QVariantMap — nine keyed inserts — is built only for the <=280 points that
+    // actually survive decluttering. Building it up front meant thousands of
+    // maps per call, nearly all discarded moments later.
+    struct P { double score, lat, lon; int row; };
+    struct Row { QString cat, name, address, phone, website, subcat, socials; };
     QVector<P> all;
+    QVector<Row> rows;
     QSqlQuery q(m_db);
+    // ORDER BY importance makes the cut meaningful. Without it the LIMIT sliced
+    // by rowid, so in a dense city the POIs thrown away were arbitrary rather
+    // than the least important — and the ranking below never saw them.
     q.prepare(QStringLiteral(
         "SELECT lat,lon,category,name,address,phone,website,subcat,socials,importance FROM poi "
-        "WHERE lat BETWEEN :a AND :b AND lon BETWEEN :c AND :d LIMIT 8000"));
+        "WHERE lat BETWEEN :a AND :b AND lon BETWEEN :c AND :d "
+        "ORDER BY importance DESC LIMIT 3000"));
     q.bindValue(":a", minLat); q.bindValue(":b", maxLat);
     q.bindValue(":c", minLon); q.bindValue(":d", maxLon);
     if (q.exec()) {
@@ -384,37 +394,61 @@ void RoadInfoController::updateViewport(double minLat, double minLon,
             const double rank = catWeight(cat) * (0.4 + imp);
             const double minZoom = qBound(13.5, 17.0 - rank * 1.6, 17.0);
             if (zoom + 0.4 < minZoom) continue;
-            QVariantMap m;
-            m["lat"] = pla; m["lon"] = plo; m["category"] = cat;
-            m["name"] = q.value(3).toString(); m["address"] = q.value(4).toString();
-            m["phone"] = q.value(5).toString(); m["website"] = q.value(6).toString();
-            m["subcat"] = q.value(7).toString(); m["socials"] = q.value(8).toString();
-            all.push_back({ rank, pla, plo, m });
+            rows.push_back({ cat, q.value(3).toString(), q.value(4).toString(),
+                             q.value(5).toString(), q.value(6).toString(),
+                             q.value(7).toString(), q.value(8).toString() });
+            all.push_back({ rank, pla, plo, int(rows.size()) - 1 });
         }
     }
     std::sort(all.begin(), all.end(),
               [](const P &a, const P &b){ return a.score > b.score; });
 
+    // Spatial hash instead of a linear scan. The old clearOf() walked every
+    // accepted point for every candidate — with the render cap at 280 and up to
+    // a few thousand candidates that is millions of distM() calls, each doing a
+    // cos and a sqrt, all on the GUI thread. Bucketing by a cell the size of the
+    // rejection radius means only the 3x3 neighbourhood can ever be within it.
     struct Pt { double lat, lon; };
-    QVector<Pt> fullPts, allPts;
-    fullPts.reserve(256); allPts.reserve(512);
-    auto clearOf = [](const QVector<Pt> &pts, double la, double lo, double minM) {
-        for (const Pt &p : pts) if (distM(la, lo, p.lat, p.lon) < minM) return false;
-        return true;
+    struct Grid {
+        double cellLat, cellLon;
+        QHash<qint64, QVector<Pt>> cells;
+        static qint64 key(int a, int b) { return (qint64(a) << 32) ^ quint32(b); }
+        void add(double la, double lo) {
+            cells[key(int(std::floor(la / cellLat)), int(std::floor(lo / cellLon)))]
+                .push_back({ la, lo });
+        }
+        bool clearOf(double la, double lo, double minM) const {
+            const int ci = int(std::floor(la / cellLat));
+            const int cj = int(std::floor(lo / cellLon));
+            for (int di = -1; di <= 1; ++di)
+                for (int dj = -1; dj <= 1; ++dj) {
+                    const auto it = cells.constFind(key(ci + di, cj + dj));
+                    if (it == cells.constEnd()) continue;
+                    for (const Pt &p : *it)
+                        if (distM(la, lo, p.lat, p.lon) < minM) return false;
+                }
+            return true;
+        }
     };
+    const double degLat = 1.0 / 111320.0;
+    const double degLon = 1.0 / (111320.0 * std::max(0.15, std::cos(midLat * M_PI / 180.0)));
+    Grid fullGrid{ fullM * degLat, fullM * degLon, {} };
+    Grid allGrid { dotM  * degLat, dotM  * degLon, {} };
 
     for (const P &p : std::as_const(all)) {
         if (m_clustersView.size() >= 280) break;          // hard render cap
-        QVariantMap m = p.m;
-        if (clearOf(fullPts, p.lat, p.lon, fullM)) {
-            m["type"] = QStringLiteral("point");
-            fullPts.push_back({ p.lat, p.lon }); allPts.push_back({ p.lat, p.lon });
-            m_clustersView.append(m);
-        } else if (clearOf(allPts, p.lat, p.lon, dotM)) {
-            m["type"] = QStringLiteral("dot");
-            allPts.push_back({ p.lat, p.lon });
-            m_clustersView.append(m);
-        }
+        const bool isPoint = fullGrid.clearOf(p.lat, p.lon, fullM);
+        if (!isPoint && !allGrid.clearOf(p.lat, p.lon, dotM)) continue;
+
+        const Row &r = rows[p.row];
+        QVariantMap m;
+        m["lat"] = p.lat; m["lon"] = p.lon; m["category"] = r.cat;
+        m["name"] = r.name; m["address"] = r.address; m["phone"] = r.phone;
+        m["website"] = r.website; m["subcat"] = r.subcat; m["socials"] = r.socials;
+        m["type"] = isPoint ? QStringLiteral("point") : QStringLiteral("dot");
+        if (isPoint) fullGrid.add(p.lat, p.lon);
+        allGrid.add(p.lat, p.lon);
+        m_clustersView.append(m);
     }
     emit clustersChanged();
 }

@@ -1391,6 +1391,7 @@ Item {
         MapItemView {
             model: RoadInfo.poisVisible ? RoadInfo.clusters : []
             delegate: MapQuickItem {
+                id: _poiMarker
                 required property var modelData
                 readonly property bool _isDot: modelData.type === "dot"
                 readonly property bool _sel: !!root._selectedPoi
@@ -1404,38 +1405,38 @@ Item {
                 anchorPoint.x: width / 2; anchorPoint.y: height / 2
                 z: _sel ? 10 : (_isDot ? 0 : 1)
 
-                sourceItem: Loader {
-                    sourceComponent: _isDot ? _dotDelegate : _pointDelegate
-                }
+                // One item, sized by role, instead of a Loader picking between
+                // two inline Components. Those Components were declared inside
+                // the delegate, so every marker built its own pair — 280
+                // markers meant 560 Component objects plus 280 Loaders created
+                // and destroyed on each viewport update, for a difference that
+                // is only size, border and whether an icon shows.
+                // Reached by id, not by parent: sourceItem is not a visual
+                // child of the delegate, so the parent chain does not lead back
+                // here and every lookup through it resolved to undefined.
+                sourceItem: Rectangle {
+                    width: _poiMarker._isDot ? 12 : (_poiMarker._sel ? 36 : 28)
+                    height: width
+                    radius: width / 2
+                    color: root._poiColor(_poiMarker.modelData.category)
+                    border.color: "white"
+                    border.width: _poiMarker._isDot ? 1.5 : (_poiMarker._sel ? 3 : 2)
+                    Behavior on width { NumberAnimation { duration: 120 } }
 
-                // Full marker — colored disc + white icon.
-                Component {
-                    id: _pointDelegate
-                    Rectangle {
-                        width: _sel ? 36 : 28; height: width; radius: width / 2
-                        color: root._poiColor(modelData.category)
-                        border.color: "white"; border.width: _sel ? 3 : 2
-                        Behavior on width { NumberAnimation { duration: 120 } }
-                        Image {
-                            anchors.centerIn: parent
-                            width: parent.width * 0.58; height: width
-                            source: root._poiIcon(modelData.category)
-                            sourceSize.width: 32; sourceSize.height: 32
-                            fillMode: Image.PreserveAspectFit; smooth: true
-                        }
-                        MouseArea { anchors.fill: parent
-                                    onClicked: root._selectedPoi = modelData }
+                    Image {
+                        anchors.centerIn: parent
+                        width: parent.width * 0.58; height: width
+                        // Empty source for dots so no icon is decoded for a
+                        // marker that never shows one.
+                        source: parent._poiMarker._isDot
+                                  ? "" : root._poiIcon(_poiMarker.modelData.category)
+                        visible: !parent._poiMarker._isDot
+                        sourceSize.width: 32; sourceSize.height: 32
+                        fillMode: Image.PreserveAspectFit; smooth: true
                     }
-                }
-                // Minor POI — small category-colored dot, still tappable.
-                Component {
-                    id: _dotDelegate
-                    Rectangle {
-                        width: 12; height: 12; radius: 6
-                        color: root._poiColor(modelData.category)
-                        border.color: "white"; border.width: 1.5
-                        MouseArea { anchors.fill: parent
-                                    onClicked: root._selectedPoi = modelData }
+                    MouseArea {
+                        anchors.fill: parent
+                        onClicked: root._selectedPoi = _poiMarker.modelData
                     }
                 }
             }
