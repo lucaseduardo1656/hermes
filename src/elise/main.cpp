@@ -10,6 +10,7 @@
 #include "core/settings/SettingsController.h"
 #include "core/settings/AudioController.h"
 #include "core/GpsController.h"
+#include "core/CompassController.h"
 #include "core/RoadInfoController.h"
 #include "core/WeatherController.h"
 
@@ -29,6 +30,7 @@ int main(int argc, char *argv[])
     NavigationController nav;
     SettingsController   settings;
     GpsController        gps;
+    CompassController    compass;
     RoadInfoController   roadInfo;
     roadInfo.attachGps(&gps);
     WeatherController    weather;
@@ -40,6 +42,7 @@ int main(int argc, char *argv[])
     engine.rootContext()->setContextProperty("Nav",      &nav);
     engine.rootContext()->setContextProperty("Settings", &settings);
     engine.rootContext()->setContextProperty("GPS",      &gps);
+    engine.rootContext()->setContextProperty("Compass",  &compass);
     engine.rootContext()->setContextProperty("RoadInfo", &roadInfo);
     engine.rootContext()->setContextProperty("Weather",  &weather);
 

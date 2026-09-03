@@ -13,7 +13,11 @@ Environment=QT_QPA_PLATFORM=wayland
 Environment=QT_IM_MODULE=qtvirtualkeyboard
 Environment=QT_WAYLAND_DISABLE_WINDOWDECORATION=1
 Environment=QT_SCALE_FACTOR=1
-Environment=QT_QPA_FONTDIR=/usr/share/fonts/liberation
+# Points at the parent, not a single family. Inert under Wayland (fontconfig
+# handles it) but eglfs is also built in, and there QT_QPA_FONTDIR is the
+# whole font path — aimed at liberation alone it would silently drop the
+# Material Symbols icons and the JetBrains face.
+Environment=QT_QPA_FONTDIR=/usr/share/fonts
 ExecStartPre=/bin/mkdir -p /run/hermes
 ExecStart=/usr/bin/cage -- /usr/bin/elise
 Restart=on-failure

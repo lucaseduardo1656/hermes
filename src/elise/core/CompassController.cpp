@@ -1,0 +1,234 @@
+#include "CompassController.h"
+
+#include <QSettings>
+#include <QFile>
+#include <QDebug>
+#include <QtMath>
+
+#include <fcntl.h>
+#include <unistd.h>
+#include <sys/ioctl.h>
+#include <linux/i2c-dev.h>
+
+namespace {
+constexpr const char *kBus     = "/dev/i2c-1";
+constexpr int         kAddr    = 0x0d;   // QMC5883L
+constexpr quint8      kRegData = 0x00;   // X/Y/Z, 6 bytes, LSB first
+constexpr quint8      kRegStatus  = 0x06;   // bit0 DRDY
+constexpr quint8      kRegCtrl1   = 0x09;
+constexpr quint8      kRegCtrl2   = 0x0a;
+constexpr quint8      kRegSetReset= 0x0b;
+
+// OSR=512 (00) | RNG=8G (01) | ODR=100Hz (10) | MODE=continuous (01)
+constexpr quint8 kCtrl1Continuous = 0x19;
+
+constexpr int    kPollMs      = 50;    // 20 Hz — well under the 100 Hz ODR
+constexpr double kSmoothAlpha = 0.25;  // vector low-pass; car heading is slow
+constexpr int    kBinCount    = 12;
+
+double norm360(double deg) {
+    deg = std::fmod(deg, 360.0);
+    return deg < 0 ? deg + 360.0 : deg;
+}
+} // namespace
+
+CompassController::CompassController(QObject *parent) : QObject(parent) {
+    loadCalibration();
+
+    m_timer = new QTimer(this);
+    m_timer->setInterval(kPollMs);
+    connect(m_timer, &QTimer::timeout, this, &CompassController::poll);
+
+    if (openDevice())
+        m_timer->start();
+    else
+        qWarning() << "CompassController: no QMC5883L on" << kBus
+                   << "— heading falls back to GPS course";
+}
+
+CompassController::~CompassController() {
+    if (m_fd >= 0) ::close(m_fd);
+}
+
+bool CompassController::openDevice() {
+    m_fd = ::open(kBus, O_RDWR);
+    if (m_fd < 0) return false;
+
+    if (::ioctl(m_fd, I2C_SLAVE, kAddr) < 0) {
+        ::close(m_fd); m_fd = -1;
+        return false;
+    }
+
+    // Soft reset, then set the SET/RESET period the datasheet requires before
+    // the part will produce stable readings, then go continuous.
+    writeReg(kRegCtrl2, 0x80);
+    writeReg(kRegSetReset, 0x01);
+    if (!writeReg(kRegCtrl1, kCtrl1Continuous)) {
+        ::close(m_fd); m_fd = -1;
+        return false;
+    }
+
+    emit availableChanged();
+    return true;
+}
+
+bool CompassController::writeReg(quint8 reg, quint8 val) {
+    if (m_fd < 0) return false;
+    const quint8 buf[2] = { reg, val };
+    return ::write(m_fd, buf, 2) == 2;
+}
+
+bool CompassController::readBlock(quint8 reg, quint8 *buf, int len) {
+    if (m_fd < 0) return false;
+    if (::write(m_fd, &reg, 1) != 1) return false;
+    return ::read(m_fd, buf, len) == len;
+}
+
+void CompassController::poll() {
+    quint8 st = 0;
+    if (!readBlock(kRegStatus, &st, 1)) return;
+    if (!(st & 0x01)) return;               // no fresh sample yet
+
+    quint8 d[6];
+    if (!readBlock(kRegData, d, 6)) return;
+
+    const double rawX = static_cast<qint16>(d[0] | (d[1] << 8));
+    const double rawY = static_cast<qint16>(d[2] | (d[3] << 8));
+
+    if (m_calibrating) {
+        if (!m_haveBounds) {
+            m_minX = m_maxX = rawX;
+            m_minY = m_maxY = rawY;
+            m_haveBounds = true;
+        } else {
+            m_minX = qMin(m_minX, rawX); m_maxX = qMax(m_maxX, rawX);
+            m_minY = qMin(m_minY, rawY); m_maxY = qMax(m_maxY, rawY);
+        }
+        // Track which sectors of the circle we have actually swept, so the UI
+        // can say "keep turning" instead of accepting a half-arc that would
+        // centre the ellipse on the wrong point.
+        const double cx = (m_minX + m_maxX) / 2.0;
+        const double cy = (m_minY + m_maxY) / 2.0;
+        const double a  = norm360(qRadiansToDegrees(std::atan2(rawY - cy, rawX - cx)));
+        m_bins |= static_cast<quint16>(1u << static_cast<int>(a / (360.0 / kBinCount)));
+        emit calibrationChanged();
+    }
+
+    const double x = (rawX - m_offX) * m_sclX;
+    const double y = (rawY - m_offY) * m_sclY;
+
+    m_field = std::hypot(x, y);
+    if (m_field < 1.0) {           // sensor saturated or unplugged mid-run
+        if (m_valid) { m_valid = false; emit headingChanged(); }
+        return;
+    }
+
+    const double s = y / m_field, c = x / m_field;
+    if (!m_haveSm) { m_smSin = s; m_smCos = c; m_haveSm = true; }
+    else {
+        m_smSin += kSmoothAlpha * (s - m_smSin);
+        m_smCos += kSmoothAlpha * (c - m_smCos);
+    }
+
+    m_heading = norm360(qRadiansToDegrees(std::atan2(m_smSin, m_smCos)) + m_declination);
+    m_valid   = m_calibrated;      // an uncalibrated reading is a number, not a heading
+    emit headingChanged();
+}
+
+void CompassController::setDeclination(double deg) {
+    if (qFuzzyCompare(m_declination, deg)) return;
+    m_declination = deg;
+    QSettings().setValue("compass/declination", deg);
+    emit declinationChanged();
+    emit headingChanged();
+}
+
+void CompassController::startCalibration() {
+    m_calibrating = true;
+    m_haveBounds  = false;
+    m_bins        = 0;
+    emit calibrationChanged();
+}
+
+double CompassController::calibrationProgress() const {
+    if (!m_calibrating) return m_calibrated ? 1.0 : 0.0;
+    int seen = 0;
+    for (int i = 0; i < kBinCount; ++i)
+        if (m_bins & (1u << i)) ++seen;
+    return double(seen) / kBinCount;
+}
+
+void CompassController::finishCalibration() {
+    m_calibrating = false;
+    if (!m_haveBounds) { emit calibrationChanged(); return; }
+
+    const double spanX = m_maxX - m_minX;
+    const double spanY = m_maxY - m_minY;
+    if (spanX < 1.0 || spanY < 1.0) { emit calibrationChanged(); return; }
+
+    m_offX = (m_minX + m_maxX) / 2.0;
+    m_offY = (m_minY + m_maxY) / 2.0;
+
+    // Soft-iron: the sweep traces an ellipse rather than a circle, so scale the
+    // narrow axis up to match the wide one.
+    const double avg = (spanX + spanY) / 2.0;
+    m_sclX = avg / spanX;
+    m_sclY = avg / spanY;
+
+    m_calibrated = true;
+    m_haveSm = false;
+    saveCalibration();
+    emit calibrationChanged();
+    emit headingChanged();
+}
+
+void CompassController::clearCalibration() {
+    m_calibrated = m_calibrating = m_haveBounds = false;
+    m_offX = m_offY = 0; m_sclX = m_sclY = 1; m_bins = 0;
+    QSettings s;
+    s.remove("compass/offX");  s.remove("compass/offY");
+    s.remove("compass/sclX");  s.remove("compass/sclY");
+    s.remove("compass/calibrated");
+    m_valid = false;
+    emit calibrationChanged();
+    emit headingChanged();
+}
+
+// Declination is a property of where the car lives, not of this program, so
+// the default comes from config rather than a constant compiled into the
+// binary. QSettings still wins once the value has been set at runtime.
+static double declinationDefault() {
+    QFile f(QStringLiteral("/etc/hermes/compass.conf"));
+    if (!f.open(QIODevice::ReadOnly | QIODevice::Text)) return 0.0;
+    while (!f.atEnd()) {
+        const QString line = QString::fromUtf8(f.readLine()).trimmed();
+        if (line.startsWith('#') || !line.contains('=')) continue;
+        const QString key = line.section('=', 0, 0).trimmed();
+        if (key != QLatin1String("declination")) continue;
+        bool ok = false;
+        const double v = line.section('=', 1).trimmed().toDouble(&ok);
+        if (ok) return v;
+    }
+    return 0.0;
+}
+
+void CompassController::loadCalibration() {
+    QSettings s;
+    m_declination = s.value("compass/declination", declinationDefault()).toDouble();
+    m_calibrated  = s.value("compass/calibrated", false).toBool();
+    if (m_calibrated) {
+        m_offX = s.value("compass/offX", 0.0).toDouble();
+        m_offY = s.value("compass/offY", 0.0).toDouble();
+        m_sclX = s.value("compass/sclX", 1.0).toDouble();
+        m_sclY = s.value("compass/sclY", 1.0).toDouble();
+    }
+}
+
+void CompassController::saveCalibration() {
+    QSettings s;
+    s.setValue("compass/offX", m_offX);
+    s.setValue("compass/offY", m_offY);
+    s.setValue("compass/sclX", m_sclX);
+    s.setValue("compass/sclY", m_sclY);
+    s.setValue("compass/calibrated", m_calibrated);
+}

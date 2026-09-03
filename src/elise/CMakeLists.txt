@@ -43,6 +43,8 @@ qt_add_executable(elise
     core/settings/OfflineMapsController.cpp
     core/GpsController.h
     core/GpsController.cpp
+    core/CompassController.h
+    core/CompassController.cpp
     core/RoadInfoController.h
     core/RoadInfoController.cpp
     core/components/WavyLine.h
@@ -110,11 +112,6 @@ qt_add_qml_module(elise
         ui/SettingsMenu.qml
         ui/SettingsSidebarItem.qml
         ui/SettingsSidebarHeader.qml
-        ui/SettingsCard.qml
-        ui/SettingsRow.qml
-        ui/SettingsAction.qml
-        ui/SettingsToggle.qml
-        ui/SettingsSwitch.qml
         ui/SettingsPagePerfil.qml
         ui/SettingsPageContas.qml
         ui/SettingsPageVeiculo.qml
@@ -131,7 +128,6 @@ qt_add_qml_module(elise
         ui/TrackCarousel.qml
         ui/SettingsPageInterface.qml
         ui/SettingsPageSom.qml
-        ui/SettingsSlider.qml
         ui/SettingsPageSistema.qml
         ui/SignalBars.qml
         ui/Tokens.qml
@@ -153,16 +149,13 @@ qt_add_qml_module(elise
         ui/TextButton.qml
         ui/StyledSwitch.qml
         ui/ToggleRow.qml
-        ui/SwitchRow.qml
         ui/StyledTextField.qml
-        ui/StyledInputField.qml
         ui/StyledRadioButton.qml
         ui/StyledScrollBar.qml
         ui/IconTextButton.qml
         ui/CollapsibleSection.qml
         ui/SectionHeader.qml
         ui/SectionContainer.qml
-        ui/PropertyRow.qml
         ui/AnimLoader.qml
         ui/AnchorAnim.qml
         ui/StyledSlider.qml
