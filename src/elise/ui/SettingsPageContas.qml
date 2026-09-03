@@ -31,7 +31,7 @@ VerticalFadeFlickable {
         ToggleRow {
             text: "Sincronização"
             checked: root._sync
-            onToggled: root._sync = checked
+            onToggled: (checked) => root._sync = checked
         }
         NavRow {
             last: true

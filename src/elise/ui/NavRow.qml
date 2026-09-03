@@ -15,6 +15,12 @@ ConnectedRect {
     property alias status: status.text
     property bool chevron: true
 
+    // Disabled rows looked identical to enabled ones — "Calibrar bússola"
+    // with no sensor present read as a live action that silently did
+    // nothing. M3 uses 38% for disabled content.
+    opacity: enabled ? 1 : 0.38
+    Behavior on opacity { Anim {} }
+
     signal clicked
 
     Layout.fillWidth: true

@@ -32,7 +32,11 @@ ButtonBase {
     }
 
     implicitWidth: label.implicitWidth + horizontalPadding * 2
-    implicitHeight: label.implicitHeight + verticalPadding * 2
+    // Floor at the standard touch size. Text plus padding alone gave ~31 px,
+    // and the two buttons that inherit this are Reiniciar and Desligar — the
+    // most destructive actions in the app, on a screen used while driving.
+    implicitHeight: Math.max(Theme.btnMedium,
+                             label.implicitHeight + verticalPadding * 2)
 
     StyledText {
         id: label

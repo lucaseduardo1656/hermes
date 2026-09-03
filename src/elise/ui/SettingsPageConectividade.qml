@@ -60,7 +60,7 @@ VerticalFadeFlickable {
             text: "Wi-Fi"
             labelFont: Tokens.font.body.medium
             checked: Settings.network.wifiPowered
-            onToggled: Settings.network.setWifiPowered(checked)
+            onToggled: (checked) => Settings.network.setWifiPowered(checked)
         }
 
         ItemList {
@@ -138,8 +138,12 @@ VerticalFadeFlickable {
                     // saved/current; plain lock otherwise.
                     Item {
                         Layout.alignment: Qt.AlignVCenter
-                        implicitWidth: Theme.iconM
-                        implicitHeight: Theme.iconM
+                        // Touch target, not icon size. The glyph stays iconM but
+                        // the tappable area was 22x22 — a quarter of the usual
+                        // minimum, for the control that opens "forget network".
+                        // Missing it in a moving car is the expensive kind of miss.
+                        implicitWidth: Theme.btnMedium
+                        implicitHeight: Theme.btnMedium
 
                         LoadingIndicator {
                             anchors.centerIn: parent

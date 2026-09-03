@@ -70,7 +70,7 @@ Item {
                     text: "Bluetooth"
                     labelFont: Tokens.font.body.medium
                     checked: Settings.bluetooth.powered
-                    onToggled: Settings.bluetooth.setPowered(checked)
+                    onToggled: (checked) => Settings.bluetooth.setPowered(checked)
                 }
 
                 ItemList {
@@ -141,8 +141,10 @@ Item {
 
                             Item {
                                 Layout.alignment: Qt.AlignVCenter
-                                implicitWidth: Theme.iconM
-                                implicitHeight: Theme.iconM
+                                // Touch target, not icon size — was 22x22 for the
+                                // control that opens "forget device".
+                                implicitWidth: Theme.btnMedium
+                                implicitHeight: Theme.btnMedium
                                 LoadingIndicator {
                                     anchors.centerIn: parent
                                     visible: dev.loading
@@ -207,7 +209,7 @@ Item {
                     enabled: Settings.bluetooth.powered
                     opacity: Settings.bluetooth.powered ? 1 : 0.5
                     checked: Settings.bluetooth.discoverable
-                    onToggled: Settings.bluetooth.setDiscoverable(checked)
+                    onToggled: (checked) => Settings.bluetooth.setDiscoverable(checked)
                     Behavior on opacity { CAnim {} }
                 }
             }

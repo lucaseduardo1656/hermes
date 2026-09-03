@@ -15,17 +15,19 @@ ConnectedRect {
     property string subtext
     property bool checked
     property font labelFont: Tokens.font.body.small
-    signal toggled(bool checked)
+    signal toggled(checked: bool)
 
     Layout.fillWidth: true
     implicitHeight: rowLayout.implicitHeight
                     + Tokens.padding.medium * 2
 
+    // Only report the intent; never assign root.checked here. The call sites
+    // bind it to backend state (Settings.network.wifiPowered, and friends), and
+    // an imperative assignment destroys that binding — after the first tap the
+    // switch would go optimistic and stop reflecting reality, so a backend that
+    // refused the change would still read as applied on screen.
     StateLayer {
-        onClicked: {
-            root.checked = !root.checked;
-            root.toggled(root.checked);
-        }
+        onClicked: root.toggled(!root.checked)
     }
 
     RowLayout {
@@ -58,10 +60,22 @@ ConnectedRect {
             }
         }
 
+        // Indicator only. StyledSwitch is a Templates.Switch, so left to itself
+        // it swallows the press and flips its own `checked` — which destroys the
+        // binding below and never reaches the backend. The overlay takes the
+        // press before the Switch sees it, so `checked` stays a live binding on
+        // backend state and the row reports intent through a single path.
         StyledSwitch {
             Layout.alignment: Qt.AlignVCenter
             cLayer: 2
             checked: root.checked
+            enabled: root.enabled
+
+            MouseArea {
+                anchors.fill: parent
+                enabled: root.enabled
+                onClicked: root.toggled(!root.checked)
+            }
         }
     }
 }

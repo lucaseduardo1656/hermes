@@ -78,7 +78,7 @@ VerticalFadeFlickable {
             last: true
             text: "Sincronização na nuvem"
             checked: root._cloudSync
-            onToggled: root._cloudSync = checked
+            onToggled: (checked) => root._cloudSync = checked
         }
 
         // ── Sessão ──────────────────────────────────────────────────────────

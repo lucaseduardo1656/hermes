@@ -45,16 +45,6 @@ VerticalFadeFlickable {
     ]
 
     // Section header (Caelestia nexus SectionHeader style).
-    component Header: StyledText {
-        property bool first: false
-        Layout.fillWidth: true
-        Layout.topMargin: first ? 0 : Tokens.spacing.largeIncreased
-        Layout.bottomMargin: Tokens.spacing.extraSmall
-        Layout.leftMargin: Tokens.padding.small
-        color: Colours.palette.m3onSurfaceVariant
-        font: Tokens.font.label.medium
-        elide: Text.ElideRight
-    }
 
     ColumnLayout {
         id: _col
@@ -96,7 +86,7 @@ VerticalFadeFlickable {
         }
 
         // ── Sistema ───────────────────────────────────────────────────────
-        Header { first: true; text: "Sistema" }
+        SectionHeader { first: true; text: "Sistema" }
         Repeater {
             model: root._system
             delegate: InfoRow {
@@ -110,7 +100,7 @@ VerticalFadeFlickable {
         }
 
         // ── Software ──────────────────────────────────────────────────────
-        Header { text: "Software" }
+        SectionHeader { text: "Software" }
         Repeater {
             model: root._software
             delegate: InfoRow {
@@ -124,7 +114,7 @@ VerticalFadeFlickable {
         }
 
         // ── Energia ───────────────────────────────────────────────────────
-        Header { text: "Energia" }
+        SectionHeader { text: "Energia" }
         RowLayout {
             Layout.fillWidth: true
             Layout.topMargin: Tokens.spacing.extraSmall

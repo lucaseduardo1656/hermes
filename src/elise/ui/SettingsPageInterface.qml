@@ -41,7 +41,7 @@ VerticalFadeFlickable {
             first: true
             text: "Tema escuro"
             checked: System.darkTheme
-            onToggled: System.darkTheme = checked
+            onToggled: (checked) => System.darkTheme = checked
         }
         NavRow {
             label: "Cor de destaque"
@@ -85,7 +85,7 @@ VerticalFadeFlickable {
             first: true; last: true
             text: "Animações"
             checked: Settings.appearance.animationsEnabled
-            onToggled: Settings.appearance.setAnimationsEnabled(checked)
+            onToggled: (checked) => Settings.appearance.setAnimationsEnabled(checked)
         }
     }
 }

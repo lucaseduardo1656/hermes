@@ -33,12 +33,12 @@ VerticalFadeFlickable {
             first: true
             text: "Faróis automáticos"
             checked: root._autoHead
-            onToggled: root._autoHead = checked
+            onToggled: (checked) => root._autoHead = checked
         }
         ToggleRow {
             text: "Luz ambiente interna"
             checked: root._ambient
-            onToggled: root._ambient = checked
+            onToggled: (checked) => root._ambient = checked
         }
         NavRow {
             last: true
@@ -52,13 +52,13 @@ VerticalFadeFlickable {
             first: true
             text: "Travamento ao iniciar"
             checked: root._lockStart
-            onToggled: root._lockStart = checked
+            onToggled: (checked) => root._lockStart = checked
         }
         ToggleRow {
             last: true
             text: "Destravar ao desligar"
             checked: root._unlockOff
-            onToggled: root._unlockOff = checked
+            onToggled: (checked) => root._unlockOff = checked
         }
 
         // ── Assistência de direção ──────────────────────────────────────────
@@ -67,12 +67,12 @@ VerticalFadeFlickable {
             first: true
             text: "Aviso de faixa"
             checked: root._laneWarn
-            onToggled: root._laneWarn = checked
+            onToggled: (checked) => root._laneWarn = checked
         }
         ToggleRow {
             text: "Frenagem automática"
             checked: root._autoBrake
-            onToggled: root._autoBrake = checked
+            onToggled: (checked) => root._autoBrake = checked
         }
         NavRow {
             last: true
@@ -86,12 +86,46 @@ VerticalFadeFlickable {
             first: true
             text: "Modo eco"
             checked: root._eco
-            onToggled: root._eco = checked
+            onToggled: (checked) => root._eco = checked
         }
         NavRow {
             last: true
             label: "Limite de partida"
             status: "12.0 V"
+        }
+
+        // ── Bússola ─────────────────────────────────────────────────────────
+        // Magnetometer on the BN-880. A car is a lump of steel with its own
+        // permanent field, so the sensor reads a fixed offset that averaging
+        // cannot remove — until it is calibrated against a full turn,
+        // Compass.valid stays false and the map falls back to GPS course.
+        SectionHeader { text: "Bússola" }
+        InfoRow {
+            first: true
+            label: "Sensor"
+            value: !Compass.available ? "Não detectado"
+                   : Compass.calibrated ? "Calibrada"
+                   : "Sem calibração"
+            subtext: !Compass.available
+                       ? "QMC5883L não encontrado no barramento I2C"
+                       : Compass.valid
+                           ? "QMC5883L · " + Math.round(Compass.heading) + "°"
+                           : "QMC5883L · aguardando calibração"
+        }
+        NavRow {
+            last: true
+            enabled: Compass.available
+            chevron: !Compass.calibrating
+            label: Compass.calibrating
+                     ? "Dê uma volta completa — toque para concluir"
+                     : "Calibrar bússola"
+            status: Compass.calibrating
+                      ? Math.round(Compass.calibrationProgress * 100) + "%"
+                      : (Compass.calibrated ? "Refazer" : "")
+            onClicked: {
+                if (Compass.calibrating) Compass.finishCalibration()
+                else                     Compass.startCalibration()
+            }
         }
     }
 }

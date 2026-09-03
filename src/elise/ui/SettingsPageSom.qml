@@ -82,7 +82,7 @@ VerticalFadeFlickable {
             Layout.fillWidth: true
             text: "Muted"
             checked: Settings.audio.muted
-            onToggled: Settings.audio.setMuted(checked)
+            onToggled: (checked) => Settings.audio.setMuted(checked)
         }
         DeviceRow {
             icon: "qrc:/icons/speaker.svg"
@@ -105,7 +105,7 @@ VerticalFadeFlickable {
             Layout.fillWidth: true
             text: "Muted"
             checked: root._inputMuted
-            onToggled: root._inputMuted = checked
+            onToggled: (checked) => root._inputMuted = checked
         }
         DeviceRow {
             icon: "qrc:/icons/mic-fill.svg"
