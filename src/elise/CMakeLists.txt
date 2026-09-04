@@ -123,6 +123,7 @@ qt_add_qml_module(elise
         ui/MapBridge.qml
         ui/SettingsPageMapasOffline.qml
         ui/CompassRose.qml
+        ui/CompassCalibrationModal.qml
         ui/ActionSheetView.qml
         ui/TrackList.qml
         ui/TrackCarousel.qml

@@ -115,23 +115,18 @@ VerticalFadeFlickable {
         NavRow {
             last: true
             enabled: Compass.available
-            chevron: !Compass.calibrating
-            // While sweeping, say whether the turn is far enough yet. Tapping
-            // "concluir" too early no longer ends the sweep — it would produce
-            // a confident but wrong heading — so the label has to explain that
-            // rather than leave the tap looking broken.
-            label: !Compass.calibrating
-                     ? "Calibrar bússola"
-                     : (Compass.calibrationUsable()
-                          ? "Volta suficiente — toque para concluir"
-                          : "Gire devagar uma volta completa")
-            status: Compass.calibrating
-                      ? Math.round(Compass.calibrationProgress * 100) + "%"
-                      : (Compass.calibrated ? "Refazer" : "")
+            label: "Calibrar bússola"
+            status: Compass.calibrated ? "Calibrada" : "Não calibrada"
             onClicked: {
-                if (Compass.calibrating) Compass.finishCalibration()
-                else                     Compass.startCalibration()
+                Compass.startCalibration()
+                _calibModal.open = true
             }
         }
+
+    }
+
+    CompassCalibrationModal {
+        id: _calibModal
+        onDismissed: if (Compass.calibrating) Compass.clearCalibration()
     }
 }

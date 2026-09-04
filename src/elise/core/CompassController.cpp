@@ -27,6 +27,8 @@ constexpr double kSmoothAlpha = 0.25;  // vector low-pass; car heading is slow
 constexpr int    kBinCount    = 12;
 constexpr int    kMinSectors  = 9;      // of kBinCount, before a sweep counts
 constexpr double kMinSpan     = 200.0;  // raw counts; below this is noise
+constexpr double kMinBinRadius = 120.0; // a sample nearer the centre than
+                                        // this is noise, not a bearing
 constexpr int    kProbeMs     = 5000;   // retry cadence while absent
 constexpr int    kMaxReadFailures = 20; // ~1 s of dead reads before re-probing
 
@@ -140,13 +142,25 @@ void CompassController::poll() {
             m_minX = qMin(m_minX, rawX); m_maxX = qMax(m_maxX, rawX);
             m_minY = qMin(m_minY, rawY); m_maxY = qMax(m_maxY, rawY);
         }
-        // Track which sectors of the circle we have actually swept, so the UI
-        // can say "keep turning" instead of accepting a half-arc that would
-        // centre the ellipse on the wrong point.
+        // Sector coverage, but only for samples that are actually off-centre.
+        //
+        // The angle here is of the deviation from the running centre, and for a
+        // stationary sensor that deviation is noise: a few counts pointing in a
+        // random direction every sample. Binned unguarded it sweeps all twelve
+        // sectors within seconds of standing still, which is exactly why
+        // calibration used to reach 100% without the module being turned at
+        // all. Earth's field swings this by thousands of counts when the sensor
+        // actually rotates, so requiring a real radius separates a sweep from
+        // sitting on a desk.
         const double cx = (m_minX + m_maxX) / 2.0;
         const double cy = (m_minY + m_maxY) / 2.0;
-        const double a  = norm360(qRadiansToDegrees(std::atan2(rawY - cy, rawX - cx)));
-        m_bins |= static_cast<quint16>(1u << static_cast<int>(a / (360.0 / kBinCount)));
+        const double dx = rawX - cx, dy = rawY - cy;
+        const double r  = std::hypot(dx, dy);
+        if (r >= kMinBinRadius) {
+            const double a = norm360(qRadiansToDegrees(std::atan2(-dy, dx)));
+            m_bins |= static_cast<quint16>(1u << static_cast<int>(a / (360.0 / kBinCount)));
+            m_calBearing = a;
+        }
         emit calibrationChanged();
     }
 
@@ -159,14 +173,20 @@ void CompassController::poll() {
         return;
     }
 
-    const double s = y / m_field, c = x / m_field;
+    // Y is negated: on this part the sensor's axes run opposite to the compass
+    // convention, so atan2(y, x) made the reading fall as the module turned
+    // clockwise. A mounting offset cannot fix that — an inverted compass turns
+    // the map the wrong way at every corner, which is worse than one that is
+    // merely rotated.
+    const double s = -y / m_field, c = x / m_field;
     if (!m_haveSm) { m_smSin = s; m_smCos = c; m_haveSm = true; }
     else {
         m_smSin += kSmoothAlpha * (s - m_smSin);
         m_smCos += kSmoothAlpha * (c - m_smCos);
     }
 
-    m_heading = norm360(qRadiansToDegrees(std::atan2(m_smSin, m_smCos)) + m_declination);
+    m_heading = norm360(qRadiansToDegrees(std::atan2(m_smSin, m_smCos))
+                        + m_declination + m_mountOffset);
     m_valid   = m_calibrated;      // an uncalibrated reading is a number, not a heading
     emit headingChanged();
 }
@@ -185,6 +205,16 @@ void CompassController::startCalibration() {
     m_bins        = 0;
     emit calibrationChanged();
 }
+
+int CompassController::calibrationSectors() const {
+    int seen = 0;
+    for (int i = 0; i < kBinCount; ++i)
+        if (m_bins & (1u << i)) ++seen;
+    return seen;
+}
+
+int CompassController::calibrationSectorsNeeded() const { return kMinSectors; }
+int CompassController::calibrationSectorCount() const { return kBinCount; }
 
 double CompassController::calibrationProgress() const {
     if (!m_calibrating) return m_calibrated ? 1.0 : 0.0;
@@ -237,6 +267,19 @@ void CompassController::finishCalibration() {
     emit headingChanged();
 }
 
+// The raw reading is the angle between the sensor's X axis and magnetic
+// north — it knows nothing about which way the module was screwed down. Aim
+// the module at a bearing you trust and this records the difference, so from
+// then on the reading is the direction the *vehicle* faces.
+void CompassController::setNorthReference(double actualBearing) {
+    const double raw = norm360(m_heading - m_mountOffset);
+    m_mountOffset = norm360(actualBearing - raw);
+    QSettings().setValue("compass/mountOffset", m_mountOffset);
+    m_heading = norm360(raw + m_mountOffset);
+    emit declinationChanged();
+    emit headingChanged();
+}
+
 void CompassController::clearCalibration() {
     m_calibrated = m_calibrating = m_haveBounds = false;
     m_offX = m_offY = 0; m_sclX = m_sclY = 1; m_bins = 0;
@@ -270,6 +313,7 @@ static double declinationDefault() {
 void CompassController::loadCalibration() {
     QSettings s;
     m_declination = s.value("compass/declination", declinationDefault()).toDouble();
+    m_mountOffset = s.value("compass/mountOffset", 0.0).toDouble();
     m_calibrated  = s.value("compass/calibrated", false).toBool();
     if (m_calibrated) {
         m_offX = s.value("compass/offX", 0.0).toDouble();
