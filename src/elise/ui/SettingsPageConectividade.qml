@@ -57,7 +57,7 @@ VerticalFadeFlickable {
 
         ToggleRow {
             first: true
-            text: "Wi-Fi"
+            label: "Wi-Fi"
             labelFont: Tokens.font.body.medium
             checked: Settings.network.wifiPowered
             onToggled: (checked) => Settings.network.setWifiPowered(checked)
@@ -142,13 +142,13 @@ VerticalFadeFlickable {
                         // the tappable area was 22x22 — a quarter of the usual
                         // minimum, for the control that opens "forget network".
                         // Missing it in a moving car is the expensive kind of miss.
-                        implicitWidth: Theme.btnMedium
-                        implicitHeight: Theme.btnMedium
+                        implicitWidth: Tokens.control.medium
+                        implicitHeight: Tokens.control.medium
 
                         LoadingIndicator {
                             anchors.centerIn: parent
                             visible: net.connecting
-                            implicitSize: Theme.iconM
+                            implicitSize: Tokens.icon.medium
                         }
                         MaterialIcon {
                             anchors.centerIn: parent

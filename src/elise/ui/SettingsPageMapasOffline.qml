@@ -33,18 +33,18 @@ VerticalFadeFlickable {
             first: true
             chevron: false
             label: "Tamanho atual"
-            status: root._humanBytes(Settings.offlineMaps.cacheBytes)
+            value: root._humanBytes(Settings.offlineMaps.cacheBytes)
             onClicked: Settings.offlineMaps.refresh()
         }
         NavRow {
             label: "Atualizar"
-            status: "Recontar arquivos do cache"
+            value: "Recontar arquivos do cache"
             onClicked: Settings.offlineMaps.refresh()
         }
         NavRow {
             last: true
             label: "Limpar cache"
-            status: "Apaga todos os tiles baixados"
+            value: "Apaga todos os tiles baixados"
             onClicked: ActionSheet.show({
                 title: "Limpar cache?",
                 items: [{
@@ -60,7 +60,7 @@ VerticalFadeFlickable {
             first: true
             last: Settings.offlineMaps.regions.length === 0
             label: "Salvar área visível"
-            status: "Pré-carrega a vista atual + 1 zoom abaixo e acima"
+            value: "Pré-carrega a vista atual + 1 zoom abaixo e acima"
             onClicked: {
                 if (!MapBridge.current) return
                 Keyboard.show({
@@ -87,7 +87,7 @@ VerticalFadeFlickable {
                 required property int index
                 last: index === Settings.offlineMaps.regions.length - 1
                 label: modelData.name
-                status: "z " + modelData.minZoom + "–" + modelData.maxZoom
+                value: "z " + modelData.minZoom + "–" + modelData.maxZoom
                         + "  ·  " + modelData.north.toFixed(2) + "/"
                         + modelData.west.toFixed(2)
                 onClicked: ActionSheet.show({

@@ -46,13 +46,13 @@ VerticalFadeFlickable {
         SectionHeader { first: true; text: "Aparência" }
         ToggleRow {
             first: true
-            text: "Tema escuro"
+            label: "Tema escuro"
             checked: System.darkTheme
             onToggled: (checked) => System.darkTheme = checked
         }
         NavRow {
             label: "Linguagem visual"
-            status: root._designLabel()
+            value: root._designLabel()
             onClicked: ActionSheet.show({
                 title: "Linguagem visual",
                 items: System.designOptions.map(o => ({
@@ -63,7 +63,7 @@ VerticalFadeFlickable {
         }
         NavRow {
             label: "Cor de destaque"
-            status: root._accentLabel()
+            value: root._accentLabel()
             onClicked: ActionSheet.show({
                 title: "Cor de destaque",
                 items: System.accentOptions.map(o => ({
@@ -74,12 +74,12 @@ VerticalFadeFlickable {
         }
         NavRow {
             label: "Tamanho da fonte"
-            status: "Padrão"
+            value: "Padrão"
         }
         NavRow {
             last: true
             label: "Densidade do layout"
-            status: "Confortável"
+            value: "Confortável"
         }
 
         // ── Mapa ────────────────────────────────────────────────────────────
@@ -87,7 +87,7 @@ VerticalFadeFlickable {
         NavRow {
             first: true; last: true
             label: "Estilo do mapa"
-            status: root._mapStyleLabel()
+            value: root._mapStyleLabel()
             onClicked: ActionSheet.show({
                 title: "Estilo do mapa",
                 items: Settings.appearance.mapStyleOptions.map(o => ({
@@ -101,7 +101,7 @@ VerticalFadeFlickable {
         SectionHeader { text: "Movimento" }
         ToggleRow {
             first: true; last: true
-            text: "Animações"
+            label: "Animações"
             checked: Settings.appearance.animationsEnabled
             onToggled: (checked) => Settings.appearance.setAnimationsEnabled(checked)
         }

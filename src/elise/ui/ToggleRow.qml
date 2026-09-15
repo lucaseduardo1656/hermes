@@ -11,8 +11,8 @@ import Elise
 ConnectedRect {
     id: root
 
-    property string text
-    property string subtext
+    property string label
+    property string description
     property bool checked
     property font labelFont: Tokens.font.body.small
     signal toggled(checked: bool)
@@ -45,14 +45,14 @@ ConnectedRect {
 
             StyledText {
                 Layout.fillWidth: true
-                text: root.text
+                text: root.label
                 font: root.labelFont
                 elide: Text.ElideRight
             }
             StyledText {
                 Layout.fillWidth: true
-                visible: root.subtext !== ""
-                text: root.subtext
+                visible: root.description !== ""
+                text: root.description
                 color: Colours.palette.m3outline
                 font: Tokens.font.label.small
                 elide: Text.ElideRight

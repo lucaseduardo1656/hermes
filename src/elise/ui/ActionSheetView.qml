@@ -20,12 +20,12 @@ Item {
             horizontalCenter: parent.horizontalCenter
             verticalCenter:   parent.verticalCenter
         }
-        width:  Math.min(parent.width - Theme.spaceXXL * 2, 480)
-        height: _col.implicitHeight + Theme.spaceL * 2
-        radius: Theme.radiusL
+        width:  Math.min(parent.width - Tokens.spacing.extraLarge * 2, 480)
+        height: _col.implicitHeight + Tokens.spacing.large * 2
+        radius: Tokens.rounding.large
         color:  Colours.palette.m3surfaceContainer
         border.color: Colours.palette.m3outlineVariant
-        border.width: Theme.borderHairline
+        border.width: Tokens.border.hairline
 
         MouseArea { anchors.fill: parent; onClicked: {} }
 
@@ -33,7 +33,7 @@ Item {
             id: _col
             anchors {
                 left: parent.left; right: parent.right; top: parent.top
-                margins: Theme.spaceL
+                margins: Tokens.spacing.large
             }
             spacing: 0
 
@@ -46,7 +46,7 @@ Item {
                 // whole token instead, so it follows the design language.
                 font: Tokens.font.label.medium
                 visible: ActionSheet.title !== ""
-                bottomPadding: Theme.spaceM
+                bottomPadding: Tokens.spacing.medium
             }
 
             Repeater {
@@ -58,15 +58,15 @@ Item {
 
                     Rectangle {
                         anchors { left: parent.left; right: parent.right; top: parent.top }
-                        height: Theme.borderHairline
+                        height: Tokens.border.hairline
                         color:  Colours.palette.m3outlineVariant
                         visible: index > 0
                     }
 
                     StyledText {
                         anchors {
-                            left: parent.left; leftMargin: Theme.spaceM
-                            right: parent.right; rightMargin: Theme.spaceM
+                            left: parent.left; leftMargin: Tokens.spacing.medium
+                            right: parent.right; rightMargin: Tokens.spacing.medium
                             verticalCenter: parent.verticalCenter
                         }
                         text:  modelData.label

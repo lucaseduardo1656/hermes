@@ -19,6 +19,14 @@ import Elise
 //   1200  Settings menu (full-screen, drag-to-dismiss)
 Window {
     id: root
+
+    // Component geometry, held here rather than in a shared design
+    // singleton: these describe this component, not the design system.
+    readonly property int _navOverlayH: 90   // total slot in window
+    // Mirrors the player's own height rather than a shared constant, so
+    // the map inset can never drift out of step with the bar it avoids.
+    readonly property real _playerCollapsedH: _player ? _player.collapsedH : 88
+    readonly property int _playerSideInset: 12   // gap from screen edge
     width: 1024; height: 600
     visible: true
     title: "Elise"
@@ -83,9 +91,9 @@ Window {
                       && !Keyboard.active
             styleUrl:    _mapLoader._styleUrl
             gestureBottomExclude: root._playerVisible && root.playerState === "collapsed"
-                                    ? Theme.playerCollapsedH * 2 : 0
+                                    ? root._playerCollapsedH * 2 : 0
             bottomOffset: root._playerVisible && root.playerState === "collapsed"
-                            ? Theme.playerCollapsedH : 0
+                            ? root._playerCollapsedH : 0
             onSwipeUpFromBottom: root.playerState = "half"
 
             // Trip feedback. Both of these used to be silent: arriving simply
@@ -108,10 +116,10 @@ Window {
     Column {
         id: _topStack
         anchors {
-            top:  parent.top;  topMargin:  Theme.spaceL
-            left: parent.left; leftMargin: Theme.spaceL
+            top:  parent.top;  topMargin:  Tokens.spacing.large
+            left: parent.left; leftMargin: Tokens.spacing.large
         }
-        spacing: Theme.spaceS
+        spacing: Tokens.spacing.small
         z: 700
         // Hidden while the POI card occupies the left column, so the search /
         // nav banner / route preview never stack under it.
@@ -126,7 +134,7 @@ Window {
         NavigationOverlay {
             id: _navOverlay
             width: 320
-            height: Theme.navOverlayH
+            height: root._navOverlayH
             visible: Nav.active
         }
 
@@ -136,9 +144,9 @@ Window {
         Rectangle {
             id: _routePreview
             width: 320
-            height: _previewCol.implicitHeight + Theme.spaceL * 2
+            height: _previewCol.implicitHeight + Tokens.spacing.large * 2
             visible: _map && _map.hasDestination && _map.routeDistanceM > 0 && !_map.navStarted
-            radius: Theme.radiusL
+            radius: Tokens.rounding.large
             color: Colours.palette.m3surfaceContainerHigh
             border.color: Colours.palette.m3outlineVariant
             border.width: 1
@@ -158,8 +166,8 @@ Window {
             Column {
                 id: _previewCol
                 anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter
-                          leftMargin: Theme.spaceL; rightMargin: Theme.spaceL }
-                spacing: Theme.spaceM
+                          leftMargin: Tokens.spacing.large; rightMargin: Tokens.spacing.large }
+                spacing: Tokens.spacing.medium
 
                 Row {
                     width: parent.width
@@ -169,11 +177,11 @@ Window {
                         StyledText {
                             text: Math.round(_routePreview._durMin) + " min"
                             color: Colours.palette.m3onSurface
-                            font.pixelSize: Theme.fontTitle; font.weight: Font.Bold
+                            font.pixelSize: Tokens.fontSize.title; font.weight: Font.Bold
                         }
                         StyledText {
                             text: _routePreview._distStr + "  ·  chegada " + _routePreview._eta
-                            color: Colours.palette.m3onSurfaceVariant; font.pixelSize: Theme.fontLabel
+                            color: Colours.palette.m3onSurfaceVariant; font.pixelSize: Tokens.fontSize.label
                         }
                     }
                     Item { id: _etaCol; width: 0; height: 1 }
@@ -181,7 +189,7 @@ Window {
 
                 Row {
                     width: parent.width
-                    spacing: Theme.spaceS
+                    spacing: Tokens.spacing.small
 
                     IconTextButton {
                         width: parent.width - _cancelBtn.width - parent.spacing
@@ -209,17 +217,17 @@ Window {
     // Hidden while the player is expanded so it never overlaps.
     Column {
         anchors {
-            top:   parent.top;   topMargin:   Theme.spaceL
-            right: parent.right; rightMargin: Theme.spaceL
+            top:   parent.top;   topMargin:   Tokens.spacing.large
+            right: parent.right; rightMargin: Tokens.spacing.large
         }
-        spacing: Theme.spaceS
+        spacing: Tokens.spacing.small
         z: 700
         visible: root.playerState !== "expanded" && !root._poiPanelOpen
 
         // Clock chip — the at-a-glance time + date.
         Rectangle {
             anchors.right: parent.right
-            width:  _clockRow.implicitWidth + Theme.spaceL * 2
+            width:  _clockRow.implicitWidth + Tokens.spacing.large * 2
             height: 44
             radius: Tokens.rounding.full
             color: Colours.palette.m3surfaceContainerHigh
@@ -235,14 +243,14 @@ Window {
             Row {
                 id: _clockRow
                 anchors.centerIn: parent
-                spacing: Theme.spaceS
+                spacing: Tokens.spacing.small
 
                 StyledText {
                     anchors.verticalCenter: parent.verticalCenter
                     text: Qt.formatTime(parent.parent._now,
                             Settings.appearance.timeFormat === "12h" ? "h:mm AP" : "HH:mm")
                     color: Colours.palette.m3onSurface
-                    font.pixelSize: Theme.fontLarge
+                    font.pixelSize: Tokens.fontSize.large
                     font.weight: Font.Bold
                 }
                 Rectangle {
@@ -274,11 +282,11 @@ Window {
     Column {
         id: _fabStack
         anchors {
-            right:  parent.right; rightMargin: Theme.spaceL
+            right:  parent.right; rightMargin: Tokens.spacing.large
             bottom: root._playerVisible ? _player.top : parent.bottom
-            bottomMargin: Theme.spaceL
+            bottomMargin: Tokens.spacing.large
         }
-        spacing: Theme.spaceL
+        spacing: Tokens.spacing.large
         z: 600
         visible: root.playerState !== "expanded"
 
@@ -315,10 +323,10 @@ Window {
         anchors {
             bottom: parent.bottom; left: parent.left; right: parent.right
             // Side gaps shrink to 0 when fully expanded so it goes edge-to-edge.
-            leftMargin:  root.playerState === "expanded" ? 0 : Theme.playerSideInset
-            rightMargin: root.playerState === "expanded" ? 0 : Theme.playerSideInset
-            Behavior on leftMargin  { NumberAnimation { duration: Theme.durNormal; easing.type: Easing.InOutCubic } }
-            Behavior on rightMargin { NumberAnimation { duration: Theme.durNormal; easing.type: Easing.InOutCubic } }
+            leftMargin:  root.playerState === "expanded" ? 0 : root._playerSideInset
+            rightMargin: root.playerState === "expanded" ? 0 : root._playerSideInset
+            Behavior on leftMargin  { NumberAnimation { duration: Tokens.anim.durations.normal; easing.type: Easing.InOutCubic } }
+            Behavior on rightMargin { NumberAnimation { duration: Tokens.anim.durations.normal; easing.type: Easing.InOutCubic } }
         }
         z: root.playerState === "expanded" ? 900 : 700
 

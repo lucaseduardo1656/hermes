@@ -14,7 +14,7 @@ Item {
     property bool   primary: false
     signal clicked()
 
-    readonly property int size: Theme.btnMedium
+    readonly property int size: Tokens.control.medium
 
     width:  size
     height: size
@@ -28,7 +28,7 @@ Item {
                  : (_area.pressed ? Colours.palette.m3surfaceContainerHigh : Colours.palette.m3surfaceContainer)
         border.color: root.primary ? "transparent" : Colours.palette.m3outlineVariant
         border.width: 1
-        Behavior on color { ColorAnimation { duration: Theme.durFast } }
+        Behavior on color { ColorAnimation { duration: Tokens.anim.durations.fast } }
     }
 
     MaterialIcon {

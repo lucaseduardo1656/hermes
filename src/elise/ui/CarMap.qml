@@ -137,69 +137,6 @@ Item {
     // Long-press dropped pin (Google-style "drop a pin").
     property var _droppedPin: null         // QtPositioning.coordinate or null
 
-    function _poiColor(cat) {
-        switch (cat) {
-        case "fuel":        return "#F57C00"
-        case "charging":    return "#2E7D32"
-        case "food":        return "#C2185B"
-        case "supermarket": return "#1565C0"
-        case "shopping":    return "#6A1B9A"
-        case "bank":        return "#00695C"
-        case "hospital":    return "#D32F2F"
-        case "pharmacy":    return "#00897B"
-        case "lodging":     return "#5D4037"
-        case "worship":     return "#7B5E57"
-        case "park":        return "#388E3C"
-        case "education":   return "#F9A825"
-        case "attraction":  return "#E64A19"
-        case "beauty":      return "#AD1457"
-        case "gym":         return "#283593"
-        case "automotive":  return "#455A64"
-        default:            return "#607D8B"   // generic place
-        }
-    }
-    function _poiIcon(cat) {
-        switch (cat) {
-        case "fuel":        return "qrc:/icons/fuel.svg"
-        case "charging":    return "qrc:/icons/charging.svg"
-        case "food":        return "qrc:/icons/food.svg"
-        case "supermarket": return "qrc:/icons/supermarket.svg"
-        case "shopping":    return "qrc:/icons/shopping.svg"
-        case "bank":        return "qrc:/icons/bank.svg"
-        case "hospital":    return "qrc:/icons/hospital.svg"
-        case "pharmacy":    return "qrc:/icons/pharmacy.svg"
-        case "lodging":     return "qrc:/icons/lodging.svg"
-        case "worship":     return "qrc:/icons/church.svg"
-        case "park":        return "qrc:/icons/park.svg"
-        case "education":   return "qrc:/icons/school.svg"
-        case "attraction":  return "qrc:/icons/attraction.svg"
-        case "beauty":      return "qrc:/icons/beauty.svg"
-        case "gym":         return "qrc:/icons/gym.svg"
-        case "automotive":  return "qrc:/icons/car.svg"
-        default:            return "qrc:/icons/place.svg"
-        }
-    }
-    function _poiCatLabel(cat) {
-        switch (cat) {
-        case "fuel":        return "Posto"
-        case "charging":    return "Carregador"
-        case "food":        return "Alimentação"
-        case "supermarket": return "Mercado"
-        case "shopping":    return "Loja"
-        case "bank":        return "Banco"
-        case "hospital":    return "Saúde"
-        case "pharmacy":    return "Farmácia"
-        case "lodging":     return "Hospedagem"
-        case "worship":     return "Templo"
-        case "park":        return "Parque"
-        case "education":   return "Educação"
-        case "attraction":  return "Atração"
-        case "beauty":      return "Beleza"
-        case "gym":         return "Academia"
-        case "automotive":  return "Automotivo"
-        default:            return "Local"
-        }
-    }
     // Human label from the fine Overture/OSM category (falls back to bucket).
     readonly property var _subLabels: ({
         "restaurant":"Restaurante","bar":"Bar","pub":"Bar","cafe":"Café",
@@ -224,14 +161,6 @@ Item {
         "stadium":"Estádio","zoo":"Zoológico","theme_park":"Parque temático",
         "landmark_and_historical_building":"Ponto histórico"
     })
-    function _poiLabel(poi) {
-        const s = poi.subcat
-        if (s && s.length) {
-            if (_subLabels[s]) return _subLabels[s]
-            return s.replace(/_/g, " ").replace(/\b\w/g, function(c){ return c.toUpperCase() })
-        }
-        return _poiCatLabel(poi.category)
-    }
 
     signal swipeUpFromBottom()
     property var  destination: null         // QtPositioning.coordinate or null
@@ -1418,7 +1347,7 @@ Item {
                     width: _poiMarker._isDot ? 12 : (_poiMarker._sel ? 36 : 28)
                     height: width
                     radius: width / 2
-                    color: root._poiColor(_poiMarker.modelData.category)
+                    color: Poi.color(_poiMarker.modelData.category)
                     border.color: "white"
                     border.width: _poiMarker._isDot ? 1.5 : (_poiMarker._sel ? 3 : 2)
                     Behavior on width { NumberAnimation { duration: 120 } }
@@ -1429,7 +1358,7 @@ Item {
                         // Empty source for dots so no icon is decoded for a
                         // marker that never shows one.
                         source: _poiMarker._isDot
-                                  ? "" : root._poiIcon(_poiMarker.modelData.category)
+                                  ? "" : Poi.icon(_poiMarker.modelData.category)
                         visible: !_poiMarker._isDot
                         sourceSize.width: 32; sourceSize.height: 32
                         fillMode: Image.PreserveAspectFit; smooth: true
@@ -1468,8 +1397,8 @@ Item {
         id: _speedHud
         anchors {
             left: parent.left; bottom: parent.bottom
-            leftMargin: Theme.spaceL
-            bottomMargin: Theme.spaceL + root.bottomOffset
+            leftMargin: Tokens.spacing.large
+            bottomMargin: Tokens.spacing.large + root.bottomOffset
         }
         width: 64; height: 64; radius: 32
         color: RoadInfo.overLimit ? "#D32F2F" : Colours.palette.m3surfaceContainerHigh
@@ -1503,7 +1432,7 @@ Item {
         visible: GPS.valid && RoadInfo.speedLimit > 0
         anchors {
             left: _speedHud.right; verticalCenter: _speedHud.verticalCenter
-            leftMargin: Theme.spaceS
+            leftMargin: Tokens.spacing.small
         }
         width: 60; height: 60; radius: 30
         color: "white"
@@ -1535,12 +1464,12 @@ Item {
         z: 950
         anchors {
             left: parent.left; top: parent.top; bottom: parent.bottom
-            leftMargin: Theme.spaceL
-            topMargin: Theme.spaceL
-            bottomMargin: Theme.spaceL + root.bottomOffset
+            leftMargin: Tokens.spacing.large
+            topMargin: Tokens.spacing.large
+            bottomMargin: Tokens.spacing.large + root.bottomOffset
         }
         width: 380
-        radius: Theme.radiusL
+        radius: Tokens.rounding.large
         color: Colours.palette.m3surfaceContainerHigh
         border.color: Colours.palette.m3outlineVariant; border.width: 1
 
@@ -1549,7 +1478,7 @@ Item {
         Behavior on opacity { Anim { type: Anim.DefaultEffects } }
 
         readonly property var  poi: root._selectedPoi || _lastPoi || ({})
-        readonly property color catColor: root._poiColor(poi.category)
+        readonly property color catColor: Poi.color(poi.category)
         readonly property real distM: root._selectedPoi && GPS.valid
             ? QtPositioning.coordinate(poi.lat, poi.lon).distanceTo(GPS.coordinate) : -1
         readonly property string distStr: distM < 0 ? ""
@@ -1561,12 +1490,12 @@ Item {
         onPoiChanged: fav = root._selectedPoi
                         ? RoadInfo.isFavorite(poi.lat, poi.lon) : false
 
-        transform: Translate { x: _poiCard._open ? 0 : -(_poiCard.width + Theme.spaceL * 2)
+        transform: Translate { x: _poiCard._open ? 0 : -(_poiCard.width + Tokens.spacing.large * 2)
             Behavior on x { Anim { easing: Tokens.anim.emphasizedDecel } } }
 
         Flickable {
             anchors.fill: parent
-            anchors.margins: Theme.spaceL
+            anchors.margins: Tokens.spacing.large
             contentHeight: _poiCol.height
             clip: true
             boundsBehavior: Flickable.StopAtBounds
@@ -1574,7 +1503,7 @@ Item {
             Column {
                 id: _poiCol
                 width: parent.width
-                spacing: Theme.spaceL
+                spacing: Tokens.spacing.large
 
                 // Header: name + close. Name elides to two lines (Tesla-style);
                 // anchored to the top so a long title never overflows upward and
@@ -1585,9 +1514,9 @@ Item {
                     StyledText {
                         id: _poiName
                         anchors { left: parent.left; right: _panelClose.left
-                                  rightMargin: Theme.spaceS; top: parent.top }
+                                  rightMargin: Tokens.spacing.small; top: parent.top }
                         text: _poiCard.poi.name && _poiCard.poi.name.length
-                                ? _poiCard.poi.name : root._poiCatLabel(_poiCard.poi.category)
+                                ? _poiCard.poi.name : Poi.catLabel(_poiCard.poi.category)
                         color: Colours.palette.m3onSurface
                         font: Tokens.font.title.large
                         wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight
@@ -1604,15 +1533,15 @@ Item {
 
                 // Category + distance sub-line
                 Row {
-                    spacing: Theme.spaceS
+                    spacing: Tokens.spacing.small
                     SvgIcon {
                         anchors.verticalCenter: parent.verticalCenter
                         size: 16; color: _poiCard.catColor
-                        source: root._poiIcon(_poiCard.poi.category)
+                        source: Poi.icon(_poiCard.poi.category)
                     }
                     StyledText {
                         anchors.verticalCenter: parent.verticalCenter
-                        text: root._poiLabel(_poiCard.poi)
+                        text: Poi.label(_poiCard.poi)
                               + (_poiCard.distStr ? "   ·   " + _poiCard.distStr : "")
                         color: Colours.palette.m3onSurfaceVariant
                         font: Tokens.font.body.small
@@ -1623,7 +1552,7 @@ Item {
                 //    real ButtonBase components (ripple + radius morph). ────────
                 RowLayout {
                     width: parent.width
-                    spacing: Theme.spaceS
+                    spacing: Tokens.spacing.small
 
                     // All action buttons share one height; the round quick
                     // actions are square at that height so they line up with the
@@ -1640,7 +1569,7 @@ Item {
                         onClicked: {
                             root.setDestination(
                                 QtPositioning.coordinate(_poiCard.poi.lat, _poiCard.poi.lon),
-                                _poiCard.poi.name || root._poiCatLabel(_poiCard.poi.category))
+                                _poiCard.poi.name || Poi.catLabel(_poiCard.poi.category))
                             root._selectedPoi = null
                         }
                     }
@@ -1667,7 +1596,7 @@ Item {
                         checked: _poiCard.fav
                         onClicked: {
                             RoadInfo.toggleFavorite(_poiCard.poi.lat, _poiCard.poi.lon,
-                                _poiCard.poi.name || root._poiCatLabel(_poiCard.poi.category))
+                                _poiCard.poi.name || Poi.catLabel(_poiCard.poi.category))
                             _poiCard.fav = !_poiCard.fav
                         }
                     }
@@ -1681,13 +1610,13 @@ Item {
                 Row {
                     width: parent.width
                     visible: _poiCard.hasAddr
-                    spacing: Theme.spaceM
+                    spacing: Tokens.spacing.medium
                     MaterialIcon {
                         symbol: "location_on"; fontStyle: Tokens.font.icon.small
                         color: Colours.palette.m3onSurfaceVariant
                     }
                     StyledText {
-                        width: parent.width - Theme.iconS - Theme.spaceM
+                        width: parent.width - Tokens.icon.small - Tokens.spacing.medium
                         text: "" + (_poiCard.poi.address || "")
                         color: Colours.palette.m3onSurface
                         font: Tokens.font.body.small
@@ -1699,7 +1628,7 @@ Item {
                 Row {
                     width: parent.width
                     visible: _poiCard.hasPhone
-                    spacing: Theme.spaceM
+                    spacing: Tokens.spacing.medium
                     MaterialIcon {
                         symbol: "call"; fontStyle: Tokens.font.icon.small
                         color: Colours.palette.m3onSurfaceVariant
@@ -1721,7 +1650,7 @@ Item {
         anchors {
             horizontalCenter: parent.horizontalCenter
             bottom: parent.bottom
-            bottomMargin: Theme.spaceL + root.bottomOffset
+            bottomMargin: Tokens.spacing.large + root.bottomOffset
         }
         width: _camRow.width + 28; height: 48; radius: 24
         color: "#222"
@@ -1765,8 +1694,8 @@ Item {
         anchors {
             left: parent.left
             bottom: parent.bottom
-            leftMargin: Theme.spaceL
-            bottomMargin: Theme.spaceL + root.bottomOffset + 72
+            leftMargin: Tokens.spacing.large
+            bottomMargin: Tokens.spacing.large + root.bottomOffset + 72
         }
         width: 196; height: 64; radius: 32
         color: Colours.palette.m3surfaceContainerHigh
@@ -1817,11 +1746,11 @@ Item {
         anchors {
             horizontalCenter: parent.horizontalCenter
             bottom: parent.bottom
-            bottomMargin: Theme.spaceL + root.bottomOffset
+            bottomMargin: Tokens.spacing.large + root.bottomOffset
         }
-        width: _locCol.width + Theme.spaceL * 2
-        height: _locCol.height + Theme.spaceS * 2
-        radius: Theme.radiusM
+        width: _locCol.width + Tokens.spacing.large * 2
+        height: _locCol.height + Tokens.spacing.small * 2
+        radius: Tokens.rounding.medium
         color: Colours.palette.m3surfaceContainerHigh
         opacity: 0.94
         border.color: Colours.palette.m3outlineVariant; border.width: 1

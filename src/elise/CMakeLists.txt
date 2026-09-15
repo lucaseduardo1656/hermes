@@ -57,9 +57,6 @@ qt_add_executable(elise
     core/orbs/ThinkingOrb.cpp
 )
 
-set_source_files_properties(ui/Theme.qml PROPERTIES
-    QT_QML_SINGLETON_TYPE TRUE
-)
 set_source_files_properties(ui/Keyboard.qml PROPERTIES
     QT_QML_SINGLETON_TYPE TRUE
 )
@@ -82,6 +79,9 @@ set_source_files_properties(ui/MaterialSymbols.qml PROPERTIES
     QT_QML_SINGLETON_TYPE TRUE
 )
 set_source_files_properties(ui/Icons.qml PROPERTIES
+    QT_QML_SINGLETON_TYPE TRUE
+)
+set_source_files_properties(ui/Poi.qml PROPERTIES
     QT_QML_SINGLETON_TYPE TRUE
 )
 set_source_files_properties(ui/Notifs.qml PROPERTIES
@@ -110,8 +110,8 @@ qt_add_qml_module(elise
         ui/NotificationLayer.qml
         ui/GlobalInputBlocker.qml
         ui/SvgIcon.qml
-        ui/Theme.qml
         ui/Fab.qml
+        ui/DragPill.qml
         ui/Menu.qml
         ui/SettingsMenu.qml
         ui/SettingsSidebarItem.qml
@@ -174,6 +174,7 @@ qt_add_qml_module(elise
         ui/NavRow.qml
         ui/ItemList.qml
         ui/Icons.qml
+        ui/Poi.qml
         ui/Notifs.qml
         ui/LoadingIndicator.qml
 )

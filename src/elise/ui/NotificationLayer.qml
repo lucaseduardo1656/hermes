@@ -29,10 +29,10 @@ Item {
         id: _list
         anchors {
             top: parent.top; right: parent.right
-            topMargin: Theme.spaceL; rightMargin: Theme.spaceL
+            topMargin: Tokens.spacing.large; rightMargin: Tokens.spacing.large
         }
-        width: Math.min(380, parent.width - Theme.space3XL)
-        height: Math.min(parent.height - Theme.space3XL, contentHeight)
+        width: Math.min(380, parent.width - Tokens.spacing.extraLargeIncreased)
+        height: Math.min(parent.height - Tokens.spacing.extraLargeIncreased, contentHeight)
         spacing: Tokens.spacing.medium
         interactive: false
         model: Notifs.model

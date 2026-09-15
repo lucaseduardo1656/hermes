@@ -26,17 +26,17 @@ VerticalFadeFlickable {
         NavRow {
             first: true
             label: "Status de login"
-            status: "Não autenticado"
+            value: "Não autenticado"
         }
         ToggleRow {
-            text: "Sincronização"
+            label: "Sincronização"
             checked: root._sync
             onToggled: (checked) => root._sync = checked
         }
         NavRow {
             last: true
             label: "Segurança"
-            status: "Senha, autenticação em duas etapas"
+            value: "Senha, autenticação em duas etapas"
         }
 
         // ── Contas conectadas ───────────────────────────────────────────────
@@ -44,16 +44,16 @@ VerticalFadeFlickable {
         NavRow {
             first: true
             label: "Spotify"
-            status: "Desconectado"
+            value: "Desconectado"
         }
         NavRow {
             label: "YouTube Music"
-            status: "Desconectado"
+            value: "Desconectado"
         }
         NavRow {
             last: true
             label: "Google"
-            status: "Desconectado"
+            value: "Desconectado"
         }
     }
 }

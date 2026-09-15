@@ -67,7 +67,7 @@ Item {
 
                 ToggleRow {
                     first: true
-                    text: "Bluetooth"
+                    label: "Bluetooth"
                     labelFont: Tokens.font.body.medium
                     checked: Settings.bluetooth.powered
                     onToggled: (checked) => Settings.bluetooth.setPowered(checked)
@@ -143,12 +143,12 @@ Item {
                                 Layout.alignment: Qt.AlignVCenter
                                 // Touch target, not icon size — was 22x22 for the
                                 // control that opens "forget device".
-                                implicitWidth: Theme.btnMedium
-                                implicitHeight: Theme.btnMedium
+                                implicitWidth: Tokens.control.medium
+                                implicitHeight: Tokens.control.medium
                                 LoadingIndicator {
                                     anchors.centerIn: parent
                                     visible: dev.loading
-                                    implicitSize: Theme.iconM
+                                    implicitSize: Tokens.icon.medium
                                 }
                                 MaterialIcon {
                                     anchors.centerIn: parent
@@ -204,8 +204,8 @@ Item {
                 ToggleRow {
                     Layout.topMargin: Tokens.spacing.large - parent.spacing
                     first: true; last: true
-                    text: "Visível para outros"
-                    subtext: "Permite que dispositivos próximos encontrem este"
+                    label: "Visível para outros"
+                    description: "Permite que dispositivos próximos encontrem este"
                     enabled: Settings.bluetooth.powered
                     opacity: Settings.bluetooth.powered ? 1 : 0.5
                     checked: Settings.bluetooth.discoverable
@@ -311,7 +311,7 @@ Item {
                             LoadingIndicator {
                                 Layout.alignment: Qt.AlignVCenter
                                 visible: nd.pairing
-                                implicitSize: Theme.iconM
+                                implicitSize: Tokens.icon.medium
                             }
                         }
                     }

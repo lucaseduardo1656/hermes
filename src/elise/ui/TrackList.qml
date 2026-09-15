@@ -20,13 +20,13 @@ Item {
     Column {
         id: _col
         width: parent.width
-        spacing: Theme.spaceM
+        spacing: Tokens.spacing.medium
 
         Text {
             width: parent.width
             text:  root.heading
             color: System.textPrimary
-            font.pixelSize:    Theme.fontLabel
+            font.pixelSize:    Tokens.fontSize.label
             font.weight:       Font.Medium
             font.letterSpacing: 1
         }
@@ -43,23 +43,23 @@ Item {
 
                 Rectangle {
                     anchors.fill: parent
-                    radius: Theme.radiusM
+                    radius: Tokens.rounding.medium
                     color:  _tap.pressed ? System.pressOverlay
                           : isCurrent     ? System.surface2
                           : "transparent"
-                    Behavior on color { ColorAnimation { duration: Theme.durFast } }
+                    Behavior on color { ColorAnimation { duration: Tokens.anim.durations.fast } }
                 }
 
                 Row {
                     anchors {
-                        left: parent.left;  leftMargin:  Theme.spaceM
-                        right: _dur.left;   rightMargin: Theme.spaceM
+                        left: parent.left;  leftMargin:  Tokens.spacing.medium
+                        right: _dur.left;   rightMargin: Tokens.spacing.medium
                         verticalCenter: parent.verticalCenter
                     }
-                    spacing: Theme.spaceM
+                    spacing: Tokens.spacing.medium
 
                     Rectangle {
-                        width:  48; height: 48; radius: Theme.radiusS
+                        width:  48; height: 48; radius: Tokens.rounding.small
                         color:  System.surface2
                         anchors.verticalCenter: parent.verticalCenter
 
@@ -74,21 +74,21 @@ Item {
                             anchors.centerIn: parent
                             source: "qrc:/icons/music-note.svg"
                             color:  System.textMuted
-                            size:   Theme.iconS
+                            size:   Tokens.icon.small
                             visible: (modelData.artwork || "") === ""
                         }
                     }
 
                     Column {
                         anchors.verticalCenter: parent.verticalCenter
-                        width: parent.width - 48 - Theme.spaceM
+                        width: parent.width - 48 - Tokens.spacing.medium
                         spacing: 2
 
                         Text {
                             width: parent.width
                             text:  modelData.title || "—"
                             color: isCurrent ? System.accent : System.textPrimary
-                            font.pixelSize: Theme.fontBody
+                            font.pixelSize: Tokens.fontSize.body
                             font.weight:    Font.Medium
                             elide: Text.ElideRight
                         }
@@ -96,7 +96,7 @@ Item {
                             width: parent.width
                             text:  modelData.artist || ""
                             color: System.textMuted
-                            font.pixelSize: Theme.fontCaption
+                            font.pixelSize: Tokens.fontSize.caption
                             elide: Text.ElideRight
                         }
                     }
@@ -105,12 +105,12 @@ Item {
                 Text {
                     id: _dur
                     anchors {
-                        right: parent.right; rightMargin: Theme.spaceM
+                        right: parent.right; rightMargin: Tokens.spacing.medium
                         verticalCenter: parent.verticalCenter
                     }
                     text:  _fmtMs(modelData.duration_ms || 0)
                     color: System.textMuted
-                    font.pixelSize: Theme.fontCaption
+                    font.pixelSize: Tokens.fontSize.caption
                 }
 
                 MouseArea {

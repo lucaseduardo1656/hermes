@@ -44,7 +44,7 @@ VerticalFadeFlickable {
                 SvgIcon {
                     anchors.centerIn: parent
                     source: dev.icon
-                    color: System.accent; size: Theme.iconS
+                    color: System.accent; size: Tokens.icon.small
                 }
             }
             StyledText {
@@ -56,7 +56,7 @@ VerticalFadeFlickable {
             SvgIcon {
                 Layout.alignment: Qt.AlignVCenter
                 source: "qrc:/icons/check.svg"
-                color: System.accent; size: Theme.iconS
+                color: System.accent; size: Tokens.icon.small
             }
         }
     }
@@ -80,7 +80,7 @@ VerticalFadeFlickable {
         }
         ToggleRow {
             Layout.fillWidth: true
-            text: "Muted"
+            label: "Muted"
             checked: Settings.audio.muted
             onToggled: (checked) => Settings.audio.setMuted(checked)
         }
@@ -103,7 +103,7 @@ VerticalFadeFlickable {
         }
         ToggleRow {
             Layout.fillWidth: true
-            text: "Muted"
+            label: "Muted"
             checked: root._inputMuted
             onToggled: (checked) => root._inputMuted = checked
         }
@@ -134,7 +134,7 @@ VerticalFadeFlickable {
                     SvgIcon {
                         anchors.centerIn: parent
                         source: "qrc:/icons/sliders.svg"
-                        color: Colours.palette.m3onSurfaceVariant; size: Theme.iconS
+                        color: Colours.palette.m3onSurfaceVariant; size: Tokens.icon.small
                     }
                 }
                 ColumnLayout {
@@ -157,7 +157,7 @@ VerticalFadeFlickable {
                 SvgIcon {
                     Layout.alignment: Qt.AlignVCenter
                     source: "qrc:/icons/chevron-right.svg"
-                    color: Colours.palette.m3onSurfaceVariant; size: Theme.iconS
+                    color: Colours.palette.m3onSurfaceVariant; size: Tokens.icon.small
                 }
             }
         }

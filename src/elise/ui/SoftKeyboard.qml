@@ -173,8 +173,8 @@ Item {
         x: (parent.width - width) / 2
         // Sit centred in the space above the tray, but never clip off the top
         // on the short 600-px panel.
-        y: Math.max(Theme.spaceM, (parent.height - _tray.height - height) / 2)
-        width:  Math.min(parent.width - Theme.spaceXXL * 2, 400)
+        y: Math.max(Tokens.spacing.medium, (parent.height - _tray.height - height) / 2)
+        width:  Math.min(parent.width - Tokens.spacing.extraLarge * 2, 400)
         height: _cardCol.implicitHeight + Tokens.padding.extraLarge * 2
         radius: Tokens.rounding.large
         color:  Colours.palette.m3surfaceContainer
@@ -237,7 +237,7 @@ Item {
                         right: _eye.left;  rightMargin: Tokens.spacing.small
                         verticalCenter: parent.verticalCenter
                     }
-                    height: Theme.fontTitle + 4
+                    height: Tokens.fontSize.title + 4
                     clip: true
 
                     StyledText {
@@ -265,7 +265,7 @@ Item {
                             anchors.verticalCenter: parent.verticalCenter
                         }
                         Rectangle {
-                            width: 2; height: Theme.fontTitle + 2; color: Colours.palette.m3primary
+                            width: 2; height: Tokens.fontSize.title + 2; color: Colours.palette.m3primary
                             anchors.verticalCenter: parent.verticalCenter
                             SequentialAnimation on opacity {
                                 loops: Animation.Infinite; running: Keyboard.active
@@ -325,15 +325,15 @@ Item {
     Rectangle {
         id: _tray
         anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
-        height: _trayRow.height + Theme.spaceL * 2
+        height: _trayRow.height + Tokens.spacing.large * 2
         color: root._panelBg
 
         MouseArea { anchors.fill: parent; onClicked: {} }   // block dim dismissal
 
         Row {
             id: _trayRow
-            anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: Theme.spaceL }
-            spacing: Theme.spaceXL
+            anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: Tokens.spacing.large }
+            spacing: Tokens.spacing.largeIncreased
 
             // ── QWERTY block ──────────────────────────────────────────────
             Column {

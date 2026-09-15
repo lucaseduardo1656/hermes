@@ -37,7 +37,7 @@ Item {
     y: _dragging ? _liveY : (open ? 0 : parent.height)
     Behavior on y {
         enabled: !root._dragging
-        NumberAnimation { duration: Theme.durSlow; easing.type: Easing.InOutCubic }
+        NumberAnimation { duration: Tokens.anim.durations.slow; easing.type: Easing.InOutCubic }
     }
 
     width:  parent.width
@@ -67,16 +67,12 @@ Item {
     Item {
         id: _dragZone
         anchors { top: parent.top; left: parent.left; right: parent.right }
-        height: Theme.spaceXXL    // ~24 px hit target
+        height: Tokens.spacing.extraLarge    // ~24 px hit target
         z: 10
 
-        Rectangle {
-            anchors { top: parent.top; topMargin: Theme.spaceS
+        DragPill {
+            anchors { top: parent.top; topMargin: Tokens.spacing.small
                       horizontalCenter: parent.horizontalCenter }
-            width:  Theme.dragPillW
-            height: Theme.dragPillH
-            radius: Theme.dragPillR
-            color:  System.border
         }
 
         DragHandler {

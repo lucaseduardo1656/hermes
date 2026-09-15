@@ -34,7 +34,7 @@ ConnectedRect {
             visible: root.iconSource !== ""
             source: root.iconSource
             color: Colours.palette.m3onSurfaceVariant
-            size: Theme.iconS
+            size: Tokens.icon.small
             Layout.alignment: Qt.AlignVCenter
         }
 

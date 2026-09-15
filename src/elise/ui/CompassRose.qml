@@ -14,8 +14,8 @@ Item {
     property real bearing: 0
     signal resetRequested()
 
-    width:  Theme.btnMedium
-    height: Theme.btnMedium
+    width:  Tokens.control.medium
+    height: Tokens.control.medium
 
     Rectangle {
         anchors.fill: parent
@@ -23,7 +23,7 @@ Item {
         color:  _area.pressed ? Colours.palette.m3surfaceContainerHigh : Colours.palette.m3surfaceContainer
         border.color: Colours.palette.m3outlineVariant
         border.width: 1
-        Behavior on color { ColorAnimation { duration: Theme.durFast } }
+        Behavior on color { ColorAnimation { duration: Tokens.anim.durations.fast } }
     }
 
     // The dial — rotates inverse to the map bearing so the N pointer

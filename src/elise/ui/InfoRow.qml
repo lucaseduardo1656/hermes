@@ -8,7 +8,7 @@ ConnectedRect {
     id: root
 
     property alias label: label.text
-    property string subtext
+    property string description
     property alias value: value.text
 
     Layout.fillWidth: true
@@ -37,8 +37,8 @@ ConnectedRect {
 
             StyledText {
                 Layout.fillWidth: true
-                visible: root.subtext
-                text: root.subtext
+                visible: root.description
+                text: root.description
                 color: Colours.palette.m3outline
                 font: Tokens.font.label.small
                 elide: Text.ElideRight

@@ -12,7 +12,7 @@ Item {
 
     property url    icon
     property string label
-    property string sublabel: ""
+    property string description: ""
     property bool   active: false
     property bool   first: false
     property bool   last:  false
@@ -63,7 +63,7 @@ Item {
                     anchors.centerIn: parent
                     source: root.icon
                     color: root.active ? Colours.palette.m3onPrimary : Colours.palette.m3onSecondaryContainer
-                    size: Theme.iconS
+                    size: Tokens.icon.small
                 }
             }
 
@@ -80,8 +80,8 @@ Item {
 
                 StyledText {
                     Layout.fillWidth: true
-                    visible: root.sublabel !== ""
-                    text: root.sublabel
+                    visible: root.description !== ""
+                    text: root.description
                     color: Colours.palette.m3onSurfaceVariant
                     font: Tokens.font.label.small
                     elide: Text.ElideRight

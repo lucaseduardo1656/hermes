@@ -38,7 +38,7 @@ Item {
 
     implicitHeight: _field.height + (_panelOpen ? Tokens.spacing.small + _panel.height : 0)
     Behavior on implicitHeight {
-        NumberAnimation { duration: Theme.durFast; easing.type: Easing.OutQuad }
+        NumberAnimation { duration: Tokens.anim.durations.fast; easing.type: Easing.OutQuad }
     }
 
     // ── Helpers ─────────────────────────────────────────────────────────
@@ -109,17 +109,17 @@ Item {
     Rectangle {
         id: _field
         anchors { left: parent.left; right: parent.right; top: parent.top }
-        height: root._navigating ? 60 : Theme.btnLarge
+        height: root._navigating ? 60 : Tokens.control.large
         radius: Tokens.rounding.full
         color: Colours.palette.m3surfaceContainerHigh
         border.color: root._editing ? Colours.palette.m3primary : Colours.palette.m3outlineVariant
         border.width: 1
-        Behavior on height { NumberAnimation { duration: Theme.durFast; easing.type: Easing.OutQuad } }
+        Behavior on height { NumberAnimation { duration: Tokens.anim.durations.fast; easing.type: Easing.OutQuad } }
         Behavior on border.color { CAnim {} }
 
         MaterialIcon {
             id: _leadIcon
-            anchors { left: parent.left; leftMargin: Theme.spaceL; verticalCenter: parent.verticalCenter }
+            anchors { left: parent.left; leftMargin: Tokens.spacing.large; verticalCenter: parent.verticalCenter }
             symbol: root._navigating ? "navigation" : "search"
             color:  root._navigating ? Colours.palette.m3primary : Colours.palette.m3onSurfaceVariant
             fontStyle: Tokens.font.icon.small
@@ -158,7 +158,7 @@ Item {
             id: _clearChip
             visible: (root.map && root.map.hasDestination) || root.query !== ""
             anchors { right: parent.right; rightMargin: Tokens.spacing.extraSmall; verticalCenter: parent.verticalCenter }
-            width: Theme.btnSmall; height: Theme.btnSmall; radius: width / 2
+            width: Tokens.control.small; height: Tokens.control.small; radius: width / 2
             color: _clearArea.pressed ? Colours.palette.m3surfaceContainerHighest : "transparent"
             MaterialIcon { anchors.centerIn: parent; symbol: "close"
                            color: Colours.palette.m3onSurfaceVariant; fontStyle: Tokens.font.icon.small }
@@ -175,7 +175,7 @@ Item {
         MouseArea {
             anchors {
                 fill: parent
-                rightMargin: _clearChip.visible ? Theme.btnSmall + Tokens.spacing.extraSmall * 2 : 0
+                rightMargin: _clearChip.visible ? Tokens.control.small + Tokens.spacing.extraSmall * 2 : 0
             }
             onClicked: root._openKeyboard()
         }
@@ -360,7 +360,7 @@ Item {
                 width: parent.width
                 // Capped so the panel still clears the docked keyboard on the
                 // short 600-px screen; the list scrolls for more.
-                height: Math.min(contentHeight, Theme.btnMedium * 3)
+                height: Math.min(contentHeight, Tokens.control.medium * 3)
                 visible: root._items.length > 0
                 model: root._items
                 clip: true
@@ -379,9 +379,9 @@ Item {
 
                     icon: root._typing ? "search"
                         : root.tab === "favoritos" ? "star" : "schedule"
-                    title: _isResult ? modelData.address
+                    label: _isResult ? modelData.address
                          : (modelData.name && modelData.name.length ? modelData.name : modelData.address)
-                    subtitle: _isResult ? "" : (modelData.address || "")
+                    description: _isResult ? "" : (modelData.address || "")
                     onClicked: root._pick(_coord, title, subtitle)
 
                     StyledText {

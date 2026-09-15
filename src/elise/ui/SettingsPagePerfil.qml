@@ -41,7 +41,7 @@ VerticalFadeFlickable {
                     SvgIcon {
                         anchors.centerIn: parent
                         source: "qrc:/icons/user.svg"
-                        color: Colours.palette.m3onSurfaceVariant; size: Theme.iconL
+                        color: Colours.palette.m3onSurfaceVariant; size: Tokens.icon.large
                     }
                 }
                 ColumnLayout {
@@ -69,14 +69,14 @@ VerticalFadeFlickable {
         NavRow {
             first: true
             label: "Trocar perfil"
-            status: "Alternar entre perfis salvos"
+            value: "Alternar entre perfis salvos"
         }
         NavRow {
             label: "Preferências pessoais"
         }
         ToggleRow {
             last: true
-            text: "Sincronização na nuvem"
+            label: "Sincronização na nuvem"
             checked: root._cloudSync
             onToggled: (checked) => root._cloudSync = checked
         }
@@ -86,7 +86,7 @@ VerticalFadeFlickable {
         NavRow {
             first: true; last: true
             label: "Sair"
-            status: "Encerra a sessão deste perfil"
+            value: "Encerra a sessão deste perfil"
         }
     }
 }

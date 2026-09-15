@@ -19,13 +19,25 @@ import Elise
 Item {
     id: root
 
+    // Component geometry, held here rather than in a shared design
+    // singleton: these describe this component, not the design system.
+    readonly property int _halfH: 180   // info-row height
+    readonly property int _collapsedArt: 40   // thumbnail in collapsed bar
+    readonly property int _expandedArt: 76   // artwork in expanded view
+    readonly property int _progressRowH: 14   // hit-target around the bar
+    readonly property int _progressBarH: 3
+    readonly property real _progressBarR: 1.5
+    readonly property int _progressTickMs: 500   // width animation cadence
+    readonly property int _searchFieldW: 260
+    readonly property int _tabH: 32
+
     // ── Public API ────────────────────────────────────────────────────────────
     property string playerState: "collapsed"     // "collapsed" | "half" | "expanded"
     signal stateChangeRequested(string newState)
 
     // ── Geometry ──────────────────────────────────────────────────────────────
-    readonly property real collapsedH: Theme.playerCollapsedH
-    readonly property real halfH:      Theme.playerHalfH
+    readonly property real collapsedH: 88   // bottom bar height
+    readonly property real halfH:      root._halfH
     readonly property real expandedH:  parent.height
 
     function _stateToH(s) {
@@ -49,7 +61,7 @@ Item {
     height: _dragging ? _liveH : _snapH
     Behavior on height {
         enabled: !root._dragging
-        NumberAnimation { duration: Theme.durSlow; easing.type: Easing.InOutCubic }
+        NumberAnimation { duration: Tokens.anim.durations.slow; easing.type: Easing.InOutCubic }
     }
 
     // ── Drag gesture ──────────────────────────────────────────────────────────
@@ -100,21 +112,17 @@ Item {
         color: System.surface
 
         // Top corners only — when expanded, the card is edge-to-edge so corners square off.
-        topLeftRadius:  playerState === "expanded" ? 0 : Theme.radiusXL
-        topRightRadius: playerState === "expanded" ? 0 : Theme.radiusXL
-        Behavior on topLeftRadius  { NumberAnimation { duration: Theme.durSlow; easing.type: Easing.InOutCubic } }
-        Behavior on topRightRadius { NumberAnimation { duration: Theme.durSlow; easing.type: Easing.InOutCubic } }
+        topLeftRadius:  playerState === "expanded" ? 0 : Tokens.rounding.largeIncreased
+        topRightRadius: playerState === "expanded" ? 0 : Tokens.rounding.largeIncreased
+        Behavior on topLeftRadius  { NumberAnimation { duration: Tokens.anim.durations.slow; easing.type: Easing.InOutCubic } }
+        Behavior on topRightRadius { NumberAnimation { duration: Tokens.anim.durations.slow; easing.type: Easing.InOutCubic } }
 
         // Drag-handle pill (cosmetic indicator at top of card)
-        Rectangle {
+        DragPill {
             anchors { top: parent.top; horizontalCenter: parent.horizontalCenter
-                      topMargin: Theme.spaceS }
-            width:  Theme.dragPillW
-            height: Theme.dragPillH
-            radius: Theme.dragPillR
-            color:  System.border
+                      topMargin: Tokens.spacing.small }
             opacity: root.playerState !== "expanded" ? 1.0 : 0.0
-            Behavior on opacity { NumberAnimation { duration: Theme.durFast } }
+            Behavior on opacity { NumberAnimation { duration: Tokens.anim.durations.fast } }
         }
     }
 
@@ -125,7 +133,7 @@ Item {
         height: root.collapsedH
         opacity: root.playerState === "collapsed" ? 1.0 : 0.0
         visible: opacity > 0
-        Behavior on opacity { NumberAnimation { duration: Theme.durFast } }
+        Behavior on opacity { NumberAnimation { duration: Tokens.anim.durations.fast } }
 
         // Tap zone (declared first → lowest z). Button MouseAreas inside the Row
         // sit above and capture taps on themselves; everything else falls through here.
@@ -140,14 +148,14 @@ Item {
         }
 
         Row {
-            anchors { fill: parent; leftMargin: Theme.spaceL; rightMargin: Theme.spaceM }
-            spacing: Theme.spaceM
+            anchors { fill: parent; leftMargin: Tokens.spacing.large; rightMargin: Tokens.spacing.medium }
+            spacing: Tokens.spacing.medium
 
             // Artwork thumbnail
             Rectangle {
-                width:  Theme.playerCollapsedArt
-                height: Theme.playerCollapsedArt
-                radius: Theme.radiusS
+                width:  root._collapsedArt
+                height: root._collapsedArt
+                radius: Tokens.rounding.small
                 anchors.verticalCenter: parent.verticalCenter
                 color:  System.surface2
                 layer.enabled: true
@@ -162,7 +170,7 @@ Item {
                     anchors.centerIn: parent
                     source: "qrc:/icons/music-note.svg"
                     color:  System.textMuted
-                    size:   Theme.iconS
+                    size:   Tokens.icon.small
                     visible: Player.trackArtwork === ""
                 }
             }
@@ -172,36 +180,36 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 text:  Player.trackTitle || "—"
                 color: System.textPrimary
-                font.pixelSize: Theme.fontBody
+                font.pixelSize: Tokens.fontSize.body
                 font.weight:    Font.Medium
                 elide:          Text.ElideRight
                 width: parent.width
-                       - Theme.playerCollapsedArt
-                       - Theme.spaceM
-                       - (Theme.btnSmall * 3 + Theme.spaceM * 3)
+                       - root._collapsedArt
+                       - Tokens.spacing.medium
+                       - (Tokens.control.small * 3 + Tokens.spacing.medium * 3)
             }
 
             IconBtn {
                 anchors.verticalCenter: parent.verticalCenter
                 icon: "qrc:/icons/skip-back.svg"
-                size: Theme.iconS
+                size: Tokens.icon.small
                 onTapped: Player.previous()
             }
 
             // Play / pause (gold accent square)
             Rectangle {
                 anchors.verticalCenter: parent.verticalCenter
-                width:  Theme.btnSmall
-                height: Theme.btnSmall
-                radius: Theme.radiusS
+                width:  Tokens.control.small
+                height: Tokens.control.small
+                radius: Tokens.rounding.small
                 color: _playArea.pressed ? System.accentDim : System.accent
-                Behavior on color { ColorAnimation { duration: Theme.durFast } }
+                Behavior on color { ColorAnimation { duration: Tokens.anim.durations.fast } }
 
                 SvgIcon {
                     anchors.centerIn: parent
                     source: Player.playing ? "qrc:/icons/pause.svg" : "qrc:/icons/play.svg"
                     color:  "#000000"
-                    size:   Theme.iconS
+                    size:   Tokens.icon.small
                 }
                 MouseArea { id: _playArea; anchors.fill: parent; onClicked: Player.togglePlay() }
             }
@@ -209,13 +217,13 @@ Item {
             IconBtn {
                 anchors.verticalCenter: parent.verticalCenter
                 icon: "qrc:/icons/skip-forward.svg"
-                size: Theme.iconS
+                size: Tokens.icon.small
                 onTapped: Player.next()
             }
             IconBtn {
                 anchors.verticalCenter: parent.verticalCenter
                 icon: "qrc:/icons/close.svg"
-                size: Theme.iconS
+                size: Tokens.icon.small
                 // Clear the player — empties the queue + blanks the
                 // track + stops mpv. Main.qml auto-hides the bar when
                 // trackTitle goes empty.
@@ -230,7 +238,7 @@ Item {
         anchors.fill: parent
         opacity: root.playerState !== "collapsed" ? 1.0 : 0.0
         visible: opacity > 0
-        Behavior on opacity { NumberAnimation { duration: Theme.durNormal } }
+        Behavior on opacity { NumberAnimation { duration: Tokens.anim.durations.normal } }
 
         property string activeTab: "Streaming"
         readonly property bool fullExpanded: root.playerState === "expanded"
@@ -264,18 +272,18 @@ Item {
         Column {
             anchors {
                 fill: parent
-                topMargin:    Theme.spaceXXL
-                bottomMargin: Theme.spaceXXL
-                leftMargin:   Theme.space3XL
-                rightMargin:  Theme.space3XL
+                topMargin:    Tokens.spacing.extraLarge
+                bottomMargin: Tokens.spacing.extraLarge
+                leftMargin:   Tokens.spacing.extraLargeIncreased
+                rightMargin:  Tokens.spacing.extraLargeIncreased
             }
-            spacing: Theme.spaceXXL
+            spacing: Tokens.spacing.extraLarge
 
             // ── Top row: artwork + info + transport controls ──────────────────
             Item {
                 id: _expTopRow
                 width: parent.width
-                height: Theme.playerExpandedArt
+                height: root._expandedArt
 
                 // Tap zone — covers artwork + info area only (left of controls).
                 // Step-up: half → expanded. Child MouseAreas (scrub) win over this one.
@@ -330,9 +338,9 @@ Item {
                 // Artwork
                 Rectangle {
                     id: _expArt
-                    width:  Theme.playerExpandedArt
-                    height: Theme.playerExpandedArt
-                    radius: Theme.radiusL
+                    width:  root._expandedArt
+                    height: root._expandedArt
+                    radius: Tokens.rounding.large
                     color:  System.surface2
                     layer.enabled: true
 
@@ -346,7 +354,7 @@ Item {
                         anchors.centerIn: parent
                         source: "qrc:/icons/music-note.svg"
                         color:  System.textMuted
-                        size:   Theme.iconXL
+                        size:   Tokens.icon.extraLarge
                         visible: Player.trackArtwork === ""
                     }
                 }
@@ -355,40 +363,40 @@ Item {
                 Row {
                     id: _expControls
                     anchors { right: parent.right; verticalCenter: parent.verticalCenter }
-                    spacing: Theme.spaceL
+                    spacing: Tokens.spacing.large
 
                     IconBtn {
                         icon: "qrc:/icons/skip-back.svg"
-                        size: Theme.iconS
+                        size: Tokens.icon.small
                         onTapped: Player.previous()
                     }
 
                     // Play / pause — gold accent square (matches collapsed bar play button)
                     Rectangle {
                         anchors.verticalCenter: parent.verticalCenter
-                        width:  Theme.btnSmall
-                        height: Theme.btnSmall
-                        radius: Theme.radiusS
+                        width:  Tokens.control.small
+                        height: Tokens.control.small
+                        radius: Tokens.rounding.small
                         color:  _expPlay.pressed ? System.accentDim : System.accent
-                        Behavior on color { ColorAnimation { duration: Theme.durFast } }
+                        Behavior on color { ColorAnimation { duration: Tokens.anim.durations.fast } }
 
                         SvgIcon {
                             anchors.centerIn: parent
                             source: Player.playing ? "qrc:/icons/pause.svg" : "qrc:/icons/play.svg"
                             color:  "#000000"
-                            size:   Theme.iconS
+                            size:   Tokens.icon.small
                         }
                         MouseArea { id: _expPlay; anchors.fill: parent; onClicked: Player.togglePlay() }
                     }
 
                     IconBtn {
                         icon: "qrc:/icons/skip-forward.svg"
-                        size: Theme.iconS
+                        size: Tokens.icon.small
                         onTapped: Player.next()
                     }
                     IconBtn {
                         icon:  "qrc:/icons/heart.svg"
-                        size:  Theme.iconS
+                        size:  Tokens.icon.small
                         color: Player.liked ? System.accent : System.textSecondary
                         onTapped: Player.toggleFavorite()
                     }
@@ -398,13 +406,13 @@ Item {
                     // cache without restarting anything.
                     IconBtn {
                         icon: "qrc:/icons/refresh.svg"
-                        size: Theme.iconS
+                        size: Tokens.icon.small
                         visible: _expandedView.fullExpanded
                         onTapped: Player.loadHome()
                     }
                     IconBtn {
                         icon: "qrc:/icons/chevron-down.svg"
-                        size: Theme.iconS
+                        size: Tokens.icon.small
                         // Step-down: expanded → half → collapsed
                         onTapped: root.stateChangeRequested(
                             root.playerState === "expanded" ? "half" : "collapsed")
@@ -414,29 +422,29 @@ Item {
                 // Info column between artwork and controls
                 Column {
                     anchors {
-                        left:    _expArt.right;        leftMargin:  Theme.spaceXL
-                        right:   _expControls.left;    rightMargin: Theme.spaceXL
+                        left:    _expArt.right;        leftMargin:  Tokens.spacing.largeIncreased
+                        right:   _expControls.left;    rightMargin: Tokens.spacing.largeIncreased
                         verticalCenter: parent.verticalCenter
                     }
-                    spacing: Theme.spaceXS
+                    spacing: Tokens.spacing.extraSmall
 
                     Text {
                         text:  Player.trackTitle || "—"
                         color: System.textPrimary
-                        font.pixelSize: Theme.fontDisplay
+                        font.pixelSize: Tokens.fontSize.display
                         font.weight:    Font.Medium
                         elide: Text.ElideRight; width: parent.width
                     }
                     Text {
                         text:  Player.trackArtist || ""
                         color: System.textSecondary
-                        font.pixelSize: Theme.fontBody
+                        font.pixelSize: Tokens.fontSize.body
                         elide: Text.ElideRight; width: parent.width
                     }
                     Text {
                         text:  Player.trackAlbum || ""
                         color: System.textMuted
-                        font.pixelSize: Theme.fontCaption
+                        font.pixelSize: Tokens.fontSize.caption
                         elide: Text.ElideRight; width: parent.width
                         visible: Player.trackAlbum !== ""
                     }
@@ -444,7 +452,7 @@ Item {
                     // Progress bar with remaining-time label aligned to the right
                     Item {
                         width: parent.width
-                        height: Theme.progressRowH
+                        height: root._progressRowH
 
                         Text {
                             id: _expRemaining
@@ -454,16 +462,16 @@ Item {
                                 return rem > 0 ? "-" + _formatMs(rem) : ""
                             }
                             color: System.textMuted
-                            font.pixelSize: Theme.fontCaption
+                            font.pixelSize: Tokens.fontSize.caption
                         }
                         Rectangle {
                             anchors {
                                 left:  parent.left
-                                right: _expRemaining.left; rightMargin: Theme.spaceM
+                                right: _expRemaining.left; rightMargin: Tokens.spacing.medium
                                 verticalCenter: parent.verticalCenter
                             }
-                            height: Theme.progressBarH
-                            radius: Theme.progressBarR
+                            height: root._progressBarH
+                            radius: root._progressBarR
                             color:  System.surface2
 
                             Rectangle {
@@ -471,13 +479,13 @@ Item {
                                 height: parent.height
                                 radius: parent.radius
                                 color:  System.accent
-                                Behavior on width { NumberAnimation { duration: Theme.progressTickMs } }
+                                Behavior on width { NumberAnimation { duration: root._progressTickMs } }
                             }
                             // Larger hit area than visual bar
                             MouseArea {
                                 anchors { fill: parent
-                                          topMargin:    -Theme.progressRowH
-                                          bottomMargin: -Theme.progressRowH }
+                                          topMargin:    -root._progressRowH
+                                          bottomMargin: -root._progressRowH }
                                 onPressed:         (m) => Player.seekTo(Math.max(0, Math.min(1, m.x / width)))
                                 onPositionChanged: (m) => { if (pressed) Player.seekTo(Math.max(0, Math.min(1, m.x / width))) }
                             }
@@ -489,27 +497,27 @@ Item {
             // ── Search field + source tabs ────────────────────────────────────
             Item {
                 width: parent.width
-                height: visible ? Theme.btnMedium : 0
+                height: visible ? Tokens.control.medium : 0
                 visible: _expandedView.fullExpanded
 
                 Rectangle {
                     id: _searchField
-                    width:  Theme.searchFieldW
-                    height: Theme.btnMedium
-                    radius: Theme.radiusM
+                    width:  root._searchFieldW
+                    height: Tokens.control.medium
+                    radius: Tokens.rounding.medium
                     color:  _searchArea.pressed ? System.pressOverlay : "transparent"
                     border.color: System.border
                     border.width: 1
 
                     Row {
-                        anchors { fill: parent; leftMargin: Theme.spaceL; rightMargin: Theme.spaceL }
-                        spacing: Theme.spaceS
+                        anchors { fill: parent; leftMargin: Tokens.spacing.large; rightMargin: Tokens.spacing.large }
+                        spacing: Tokens.spacing.small
 
                         SvgIcon {
                             anchors.verticalCenter: parent.verticalCenter
                             source: "qrc:/icons/search.svg"
                             color:  System.textMuted
-                            size:   Theme.iconXS
+                            size:   Tokens.icon.extraSmall
                         }
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
@@ -517,7 +525,7 @@ Item {
                                                                   : "Buscar música"
                             color: _expandedView.lastQuery !== "" ? System.textPrimary
                                                                   : System.textMuted
-                            font.pixelSize: Theme.fontLabel
+                            font.pixelSize: Tokens.fontSize.label
                         }
                     }
 
@@ -559,11 +567,11 @@ Item {
                 // Tabs aligned to the right
                 Row {
                     anchors {
-                        left:  _searchField.right; leftMargin: Theme.space3XL
+                        left:  _searchField.right; leftMargin: Tokens.spacing.extraLargeIncreased
                         right: parent.right
                         verticalCenter: parent.verticalCenter
                     }
-                    spacing: Theme.space3XL
+                    spacing: Tokens.spacing.extraLargeIncreased
 
                     Repeater {
                         model: [ "Streaming", "USB" ]
@@ -571,14 +579,14 @@ Item {
                             required property string modelData
                             readonly property bool isActive: _expandedView.activeTab === modelData
 
-                            width: _tabLbl.width; height: Theme.tabH
+                            width: _tabLbl.width; height: root._tabH
 
                             Text {
                                 id: _tabLbl
                                 anchors.centerIn: parent
                                 text:  modelData
                                 color: isActive ? System.textPrimary : System.textSecondary
-                                font.pixelSize: Theme.fontLarge
+                                font.pixelSize: Tokens.fontSize.large
                                 font.weight:    isActive ? Font.DemiBold : Font.Normal
                             }
                             MouseArea {
@@ -601,7 +609,7 @@ Item {
                 id: _browseArea
                 width:   parent.width
                 height: _expandedView.fullExpanded
-                          ? (parent.height - y - Theme.spaceXXL)
+                          ? (parent.height - y - Tokens.spacing.extraLarge)
                           : 0
                 visible: _expandedView.fullExpanded
                 clip:    true
@@ -628,7 +636,7 @@ Item {
                 // seconds and the carousels appear as soon as data lands.
                 Column {
                     anchors.centerIn: parent
-                    spacing: Theme.spaceL
+                    spacing: Tokens.spacing.large
                     visible: _expandedView.searchResults.length === 0
                           && _expandedView.homeSections.length === 0
                           && Player.queue.length === 0
@@ -638,20 +646,20 @@ Item {
                         text: Player.daemonReady ? "Carregando músicas…"
                                                  : "Sem conexão com o servidor"
                         color: System.textMuted
-                        font.pixelSize: Theme.fontBody
+                        font.pixelSize: Tokens.fontSize.body
                     }
                     Rectangle {
                         anchors.horizontalCenter: parent.horizontalCenter
                         width:  140
-                        height: Theme.btnMedium
-                        radius: Theme.radiusM
+                        height: Tokens.control.medium
+                        radius: Tokens.rounding.medium
                         color:  _retryArea.pressed ? System.accentDim : System.accent
 
                         Text {
                             anchors.centerIn: parent
                             text:  "Recarregar"
                             color: "#000000"
-                            font.pixelSize: Theme.fontBody
+                            font.pixelSize: Tokens.fontSize.body
                             font.weight:    Font.Medium
                         }
                         MouseArea {
@@ -684,7 +692,7 @@ Item {
                     Column {
                         id: _feedCol
                         width: parent.width
-                        spacing: Theme.spaceXXL
+                        spacing: Tokens.spacing.extraLarge
 
                         // Próximas músicas — current queue, highlighting
                         // the playing track. Hidden when queue is empty.
@@ -728,18 +736,18 @@ Item {
     // Square tappable icon button with subtle pressed-state background.
     component IconBtn: Item {
         property url   icon
-        property real  size:  Theme.iconM
+        property real  size:  Tokens.icon.medium
         property color color: System.textSecondary
         signal tapped()
 
-        width:  Theme.btnMedium
-        height: Theme.btnMedium
+        width:  Tokens.control.medium
+        height: Tokens.control.medium
 
         Rectangle {
             anchors.fill: parent
-            radius: Theme.radiusM
+            radius: Tokens.rounding.medium
             color:  _ia.pressed ? System.pressOverlay : "transparent"
-            Behavior on color { ColorAnimation { duration: Theme.durFast } }
+            Behavior on color { ColorAnimation { duration: Tokens.anim.durations.fast } }
         }
         SvgIcon {
             anchors.centerIn: parent

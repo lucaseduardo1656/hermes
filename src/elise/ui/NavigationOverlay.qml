@@ -6,6 +6,11 @@ import Elise
 Item {
     id: root
 
+    // Component geometry, held here rather than in a shared design
+    // singleton: these describe this component, not the design system.
+    readonly property int _cardH: 64   // visible card inside the slot
+    readonly property int _badge: 40   // direction-icon badge size
+
     property string instruction: Nav.instruction
     property string distance:    Nav.distance
     property string direction:   Nav.direction
@@ -19,8 +24,8 @@ Item {
         // inside a Column with a fixed-width sibling row). Height
         // grows with the instruction text when it wraps.
         anchors.fill: parent
-        height: Math.max(Theme.navCardH, _row.implicitHeight + Theme.spaceL)
-        radius: Theme.radiusL
+        height: Math.max(root._cardH, _row.implicitHeight + Tokens.spacing.large)
+        radius: Tokens.rounding.large
         color:  Colours.palette.m3surfaceContainer
 
         // 1px hairline border on top of the card surface
@@ -37,15 +42,15 @@ Item {
             anchors {
                 left: parent.left; right: parent.right
                 verticalCenter: parent.verticalCenter
-                leftMargin: Theme.spaceM; rightMargin: Theme.spaceM
+                leftMargin: Tokens.spacing.medium; rightMargin: Tokens.spacing.medium
             }
-            spacing: Theme.spaceM
+            spacing: Tokens.spacing.medium
 
             Rectangle {
                 anchors.verticalCenter: parent.verticalCenter
-                width:  Theme.navBadge
-                height: Theme.navBadge
-                radius: Theme.radiusM
+                width:  root._badge
+                height: root._badge
+                radius: Tokens.rounding.medium
                 color:  Qt.alpha(Colours.palette.m3primary, 0.15)
                 MaterialIcon {
                     anchors.centerIn: parent
@@ -59,13 +64,13 @@ Item {
 
             Column {
                 anchors.verticalCenter: parent.verticalCenter
-                width: parent.width - Theme.navBadge - Theme.spaceM
+                width: parent.width - root._badge - Tokens.spacing.medium
                 spacing: 3
 
                 StyledText {
                     text:  root.instruction
                     color: Colours.palette.m3onSurface
-                    font.pixelSize: Theme.fontBody
+                    font.pixelSize: Tokens.fontSize.body
                     font.weight:    Font.Medium
                     width: parent.width
                     wrapMode: Text.WordWrap
@@ -75,12 +80,12 @@ Item {
                 StyledText {
                     text:  root.distance
                     color: Colours.palette.m3primary
-                    font.pixelSize: Theme.fontSmall
+                    font.pixelSize: Tokens.fontSize.small
                     font.weight:    Font.Medium
                 }
             }
         }
 
-        Behavior on opacity { NumberAnimation { duration: Theme.durNormal; easing.type: Easing.OutCubic } }
+        Behavior on opacity { NumberAnimation { duration: Tokens.anim.durations.normal; easing.type: Easing.OutCubic } }
     }
 }

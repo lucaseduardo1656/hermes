@@ -12,7 +12,7 @@ ConnectedRect {
 
     property string icon                 // MaterialIcon symbol; empty = no icon
     property alias label: label.text
-    property alias status: status.text
+    property alias value: status.text
     property bool chevron: true
 
     // Disabled rows looked identical to enabled ones — "Calibrar bússola"

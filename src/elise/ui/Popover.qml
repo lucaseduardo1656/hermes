@@ -18,7 +18,7 @@ Item {
     // Drives the show/hide animation.
     property bool open: false
     // Inner padding around the content.
-    property real padding: Theme.spaceL
+    property real padding: Tokens.spacing.large
     // Where the entrance scale grows from (point the popover is anchored to).
     property int originCorner: Item.Top
 

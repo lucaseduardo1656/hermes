@@ -31,32 +31,32 @@ VerticalFadeFlickable {
         SectionHeader { first: true; text: "Iluminação" }
         ToggleRow {
             first: true
-            text: "Faróis automáticos"
+            label: "Faróis automáticos"
             checked: root._autoHead
             onToggled: (checked) => root._autoHead = checked
         }
         ToggleRow {
-            text: "Luz ambiente interna"
+            label: "Luz ambiente interna"
             checked: root._ambient
             onToggled: (checked) => root._ambient = checked
         }
         NavRow {
             last: true
             label: "Intensidade"
-            status: "Médio"
+            value: "Médio"
         }
 
         // ── Travas ──────────────────────────────────────────────────────────
         SectionHeader { text: "Travas" }
         ToggleRow {
             first: true
-            text: "Travamento ao iniciar"
+            label: "Travamento ao iniciar"
             checked: root._lockStart
             onToggled: (checked) => root._lockStart = checked
         }
         ToggleRow {
             last: true
-            text: "Destravar ao desligar"
+            label: "Destravar ao desligar"
             checked: root._unlockOff
             onToggled: (checked) => root._unlockOff = checked
         }
@@ -65,33 +65,33 @@ VerticalFadeFlickable {
         SectionHeader { text: "Assistência de direção" }
         ToggleRow {
             first: true
-            text: "Aviso de faixa"
+            label: "Aviso de faixa"
             checked: root._laneWarn
             onToggled: (checked) => root._laneWarn = checked
         }
         ToggleRow {
-            text: "Frenagem automática"
+            label: "Frenagem automática"
             checked: root._autoBrake
             onToggled: (checked) => root._autoBrake = checked
         }
         NavRow {
             last: true
             label: "Sensibilidade"
-            status: "Padrão"
+            value: "Padrão"
         }
 
         // ── Economia de energia ─────────────────────────────────────────────
         SectionHeader { text: "Economia de energia" }
         ToggleRow {
             first: true
-            text: "Modo eco"
+            label: "Modo eco"
             checked: root._eco
             onToggled: (checked) => root._eco = checked
         }
         NavRow {
             last: true
             label: "Limite de partida"
-            status: "12.0 V"
+            value: "12.0 V"
         }
 
         // ── Bússola ─────────────────────────────────────────────────────────
@@ -106,7 +106,7 @@ VerticalFadeFlickable {
             value: !Compass.available ? "Não detectado"
                    : Compass.calibrated ? "Calibrada"
                    : "Sem calibração"
-            subtext: !Compass.available
+            description: !Compass.available
                        ? "QMC5883L não encontrado no barramento I2C"
                        : Compass.valid
                            ? "QMC5883L · " + Math.round(Compass.heading) + "°"
@@ -116,7 +116,7 @@ VerticalFadeFlickable {
             last: true
             enabled: Compass.available
             label: "Calibrar bússola"
-            status: Compass.calibrated ? "Calibrada" : "Não calibrada"
+            value: Compass.calibrated ? "Calibrada" : "Não calibrada"
             onClicked: {
                 Compass.startCalibration()
                 _calibModal.open = true

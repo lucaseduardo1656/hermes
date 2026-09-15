@@ -25,10 +25,10 @@ Item {
         id: _profile
         anchors {
             verticalCenter: parent.verticalCenter
-            left:  parent.left;  leftMargin:  Theme.spaceL
-            right: _connectivity.left; rightMargin: Theme.spaceM
+            left:  parent.left;  leftMargin:  Tokens.spacing.large
+            right: _connectivity.left; rightMargin: Tokens.spacing.medium
         }
-        spacing: Theme.spaceM
+        spacing: Tokens.spacing.medium
 
         Rectangle {
             id: _avatar
@@ -39,19 +39,19 @@ Item {
                 anchors.centerIn: parent
                 source: "qrc:/icons/user.svg"
                 color:  System.textSecondary
-                size:   Theme.iconS
+                size:   Tokens.icon.small
             }
         }
 
         Row {
             anchors.verticalCenter: parent.verticalCenter
-            spacing: Theme.spaceXS
+            spacing: Tokens.spacing.extraSmall
 
             Text {
                 anchors.verticalCenter: parent.verticalCenter
                 text:  root.userName
                 color: System.textPrimary
-                font.pixelSize: Theme.fontLabel
+                font.pixelSize: Tokens.fontSize.label
                 font.weight:    Font.Medium
                 elide: Text.ElideRight
             }
@@ -59,7 +59,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 source: "qrc:/icons/chevron-down.svg"
                 color:  System.textSecondary
-                size:   Theme.iconXS
+                size:   Tokens.icon.extraSmall
             }
         }
     }
@@ -74,24 +74,24 @@ Item {
         id: _connectivity
         anchors {
             verticalCenter: parent.verticalCenter
-            right: parent.right; rightMargin: Theme.spaceL
+            right: parent.right; rightMargin: Tokens.spacing.large
         }
-        width:  Theme.iconM
-        height: Theme.iconM
+        width:  Tokens.icon.medium
+        height: Tokens.icon.medium
 
         SvgIcon {
             anchors.centerIn: parent
             source: "qrc:/icons/wifi.svg"
             color:  root.connOnline ? System.accent : System.textMuted
-            size:   Theme.iconS
-            Behavior on color { ColorAnimation { duration: Theme.durFast } }
+            size:   Tokens.icon.small
+            Behavior on color { ColorAnimation { duration: Tokens.anim.durations.fast } }
         }
     }
 
     // ── Bottom hairline divider ──────────────────────────────────────────────
     Rectangle {
         anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
-        height: Theme.borderHairline
+        height: Tokens.border.hairline
         color:  System.border
     }
 }

@@ -10,22 +10,26 @@ import Elise
 Item {
     id: root
 
+    // Component geometry, held here rather than in a shared design
+    // singleton: these describe this component, not the design system.
+    readonly property int _cardW: 140   // home-feed card width
+
     property string heading: ""
     property var    tracks: []
     property int    currentIndex: -1
-    property real   cardW: Theme.carouselCardW
+    property real   cardW: root._cardW
     property real   cardH: cardW + 48   // artwork + 2 lines of text
 
     signal trackTapped(int index)
 
-    implicitHeight: _heading.height + _list.height + Theme.spaceM
+    implicitHeight: _heading.height + _list.height + Tokens.spacing.medium
 
     Text {
         id: _heading
         anchors { left: parent.left; right: parent.right }
         text: root.heading
         color: System.textPrimary
-        font.pixelSize:     Theme.fontLabel
+        font.pixelSize:     Tokens.fontSize.label
         font.weight:        Font.Medium
         font.letterSpacing: 1
     }
@@ -34,12 +38,12 @@ Item {
         id: _list
         anchors {
             left: parent.left; right: parent.right
-            top: _heading.bottom; topMargin: Theme.spaceM
+            top: _heading.bottom; topMargin: Tokens.spacing.medium
         }
         height: root.cardH
         model: root.tracks
         orientation: ListView.Horizontal
-        spacing: Theme.spaceM
+        spacing: Tokens.spacing.medium
         clip: true
         boundsBehavior: Flickable.StopAtBounds
         flickDeceleration: 2500
@@ -54,16 +58,16 @@ Item {
 
             Column {
                 anchors.fill: parent
-                spacing: Theme.spaceS
+                spacing: Tokens.spacing.small
 
                 Rectangle {
                     width:  root.cardW
                     height: root.cardW
-                    radius: Theme.radiusM
+                    radius: Tokens.rounding.medium
                     color:  isCurrent ? System.surface2
                           : _tap.pressed ? System.pressOverlay
                           : System.surface2
-                    Behavior on color { ColorAnimation { duration: Theme.durFast } }
+                    Behavior on color { ColorAnimation { duration: Tokens.anim.durations.fast } }
 
                     Image {
                         anchors.fill: parent
@@ -76,7 +80,7 @@ Item {
                         anchors.centerIn: parent
                         source: "qrc:/icons/music-note.svg"
                         color:  System.textMuted
-                        size:   Theme.iconL
+                        size:   Tokens.icon.large
                         visible: (modelData.artwork || "") === ""
                     }
                 }
@@ -85,7 +89,7 @@ Item {
                     width: root.cardW
                     text:  modelData.title || "—"
                     color: isCurrent ? System.accent : System.textPrimary
-                    font.pixelSize: Theme.fontBody
+                    font.pixelSize: Tokens.fontSize.body
                     font.weight:    Font.Medium
                     elide: Text.ElideRight
                 }
@@ -93,7 +97,7 @@ Item {
                     width: root.cardW
                     text:  modelData.artist || ""
                     color: System.textMuted
-                    font.pixelSize: Theme.fontCaption
+                    font.pixelSize: Tokens.fontSize.caption
                     elide: Text.ElideRight
                 }
             }

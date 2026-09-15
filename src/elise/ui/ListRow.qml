@@ -15,8 +15,8 @@ StateLayer {
 
     property string icon
     property url    iconSource
-    property string title
-    property string subtitle
+    property string label
+    property string description
     property color  badgeColor:   Colours.palette.m3secondaryContainer
     property color  badgeOnColor: Colours.palette.m3onSecondaryContainer
 
@@ -52,7 +52,7 @@ StateLayer {
                 visible: root.iconSource !== ""
                 source: root.iconSource
                 color: root.badgeOnColor
-                size: Theme.iconS
+                size: Tokens.icon.small
             }
         }
 
@@ -63,15 +63,15 @@ StateLayer {
 
             StyledText {
                 Layout.fillWidth: true
-                text: root.title
+                text: root.label
                 color: Colours.palette.m3onSurface
                 font: Tokens.font.body.small
                 elide: Text.ElideRight
             }
             StyledText {
                 Layout.fillWidth: true
-                visible: root.subtitle !== ""
-                text: root.subtitle
+                visible: root.description !== ""
+                text: root.description
                 color: Colours.palette.m3outline
                 font: Tokens.font.label.small
                 elide: Text.ElideRight

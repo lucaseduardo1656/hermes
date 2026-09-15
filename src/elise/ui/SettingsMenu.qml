@@ -10,6 +10,10 @@ import Elise
 Menu {
     id: root
 
+    // Component geometry, held here rather than in a shared design
+    // singleton: these describe this component, not the design system.
+    readonly property int _sidebarW: 280   // left navigation width
+
     property string activePage: "interface"
     property string _query: ""
 
@@ -47,15 +51,15 @@ Menu {
     Item {
         id: _sidebar
         anchors { top: parent.top; bottom: parent.bottom; left: parent.left
-                  topMargin: Theme.spaceXXL; bottomMargin: Theme.spaceL
-                  leftMargin: Theme.spaceL }
-        width: Theme.settingsSidebarW
+                  topMargin: Tokens.spacing.extraLarge; bottomMargin: Tokens.spacing.large
+                  leftMargin: Tokens.spacing.large }
+        width: root._sidebarW
 
         // Search field
         Rectangle {
             id: _search
             anchors { top: parent.top; left: parent.left; right: parent.right }
-            height: Theme.btnLarge
+            height: Tokens.control.large
             radius: Tokens.rounding.full
             color: Colours.palette.m3surfaceContainerLowest
             border.color: root._searching ? Colours.palette.m3primary : Colours.palette.m3outlineVariant
@@ -64,13 +68,13 @@ Menu {
 
             SvgIcon {
                 id: _searchIcon
-                anchors { left: parent.left; leftMargin: Theme.spaceL
+                anchors { left: parent.left; leftMargin: Tokens.spacing.large
                           verticalCenter: parent.verticalCenter }
-                source: "qrc:/icons/search.svg"; color: Colours.palette.m3onSurfaceVariant; size: Theme.iconS
+                source: "qrc:/icons/search.svg"; color: Colours.palette.m3onSurfaceVariant; size: Tokens.icon.small
             }
             StyledText {
-                anchors { left: _searchIcon.right; leftMargin: Theme.spaceM
-                          right: _clearS.left; rightMargin: Theme.spaceS
+                anchors { left: _searchIcon.right; leftMargin: Tokens.spacing.medium
+                          right: _clearS.left; rightMargin: Tokens.spacing.small
                           verticalCenter: parent.verticalCenter }
                 text: root._query !== "" ? root._query : "Buscar configuração"
                 color: root._query !== "" ? Colours.palette.m3onSurface : Colours.palette.m3onSurfaceVariant
@@ -79,19 +83,19 @@ Menu {
             }
             Rectangle {
                 id: _clearS
-                anchors { right: parent.right; rightMargin: Theme.spaceS
+                anchors { right: parent.right; rightMargin: Tokens.spacing.small
                           verticalCenter: parent.verticalCenter }
                 visible: root._query !== ""
-                width: Theme.btnSmall; height: Theme.btnSmall; radius: width / 2
+                width: Tokens.control.small; height: Tokens.control.small; radius: width / 2
                 color: _csArea.pressed ? System.pressOverlay : "transparent"
                 SvgIcon { anchors.centerIn: parent; source: "qrc:/icons/close.svg"
-                          color: System.textSecondary; size: Theme.iconXS }
+                          color: System.textSecondary; size: Tokens.icon.extraSmall }
                 MouseArea { id: _csArea; anchors.fill: parent
                             onClicked: root._query = "" }
             }
             MouseArea {
                 anchors.fill: parent
-                anchors.rightMargin: _clearS.visible ? Theme.btnSmall + Theme.spaceS * 2 : 0
+                anchors.rightMargin: _clearS.visible ? Tokens.control.small + Tokens.spacing.small * 2 : 0
                 onClicked: Keyboard.show({
                     title: "Buscar configuração", bare: true, initial: root._query,
                     onSubmit: function(t) { root._query = t }
@@ -106,9 +110,9 @@ Menu {
         // Scrollable card list — Caelestia VerticalFadeFlickable (edge fade).
         VerticalFadeFlickable {
             id: _sidebarFlick
-            anchors { top: _search.bottom; topMargin: Theme.spaceM
+            anchors { top: _search.bottom; topMargin: Tokens.spacing.medium
                       left: parent.left; right: parent.right; bottom: parent.bottom
-                      rightMargin: Theme.spaceS }
+                      rightMargin: Tokens.spacing.small }
             contentHeight: _list.height
             clip: true
             topMargin: Tokens.padding.medium
@@ -136,7 +140,7 @@ Menu {
                                 height:   visible ? 64 : 0
                                 icon:     modelData.icon
                                 label:    modelData.label
-                                sublabel: modelData.sub
+                                description: modelData.sub
                                 active:   root.activePage === modelData.key
                                 first:    index === 0
                                 last:     index === _n - 1
@@ -157,8 +161,8 @@ Menu {
         id: _rightPane
         anchors { top: parent.top; bottom: parent.bottom
                   left: _sidebar.right; right: parent.right
-                  leftMargin: Theme.spaceXL; topMargin: Theme.spaceXXL
-                  rightMargin: Theme.spaceXXL; bottomMargin: Theme.spaceL }
+                  leftMargin: Tokens.spacing.largeIncreased; topMargin: Tokens.spacing.extraLarge
+                  rightMargin: Tokens.spacing.extraLarge; bottomMargin: Tokens.spacing.large }
 
         // Back arrow — shown only when the active page exposes a sub-view
         // (page.canGoBack). Uses SvgIcon: the Material Symbols glyph font does
@@ -167,11 +171,11 @@ Menu {
         Rectangle {
             id: _backBtn
             anchors { verticalCenter: _pageTitle.verticalCenter; left: parent.left }
-            width: Theme.btnMedium; height: Theme.btnMedium; radius: width / 2
+            width: Tokens.control.medium; height: Tokens.control.medium; radius: width / 2
             visible: _pageLoader.item && _pageLoader.item.canGoBack === true
             color: _backArea.pressed ? System.surface2 : "transparent"
             SvgIcon { anchors.centerIn: parent; source: "qrc:/icons/chevron-left.svg"
-                      color: System.textPrimary; size: Theme.iconM }
+                      color: System.textPrimary; size: Tokens.icon.medium }
             MouseArea { id: _backArea; anchors.fill: parent
                         onClicked: if (_pageLoader.item) _pageLoader.item.goBack() }
         }
@@ -180,25 +184,25 @@ Menu {
             id: _pageTitle
             anchors { top: parent.top
                       left: _backBtn.visible ? _backBtn.right : parent.left
-                      leftMargin: _backBtn.visible ? Theme.spaceM : 0
+                      leftMargin: _backBtn.visible ? Tokens.spacing.medium : 0
                       right: _closeSpacer.left }
             // Page may override the header title for its sub-views (navTitle);
             // otherwise the section label is used.
             text: (_pageLoader.item && _pageLoader.item.navTitle)
                     ? _pageLoader.item.navTitle : root._activeLabel()
             color: System.textPrimary
-            // Was Theme.fontTitle + 8 — arithmetic on a token defeats the
+            // Was Tokens.fontSize.title + 8 — arithmetic on a token defeats the
             // point of having one, and pinned this heading to the legacy scale.
             font: Qt.font({ family:    Tokens.font.title.large.family,
                             pointSize: Tokens.font.title.large.pointSize,
                             weight:    Font.Bold })
             elide: Text.ElideRight
         }
-        Item { id: _closeSpacer; anchors.right: parent.right; width: Theme.btnMedium; height: 1 }
+        Item { id: _closeSpacer; anchors.right: parent.right; width: Tokens.control.medium; height: 1 }
 
         Loader {
             id: _pageLoader
-            anchors { top: _pageTitle.bottom; topMargin: Theme.spaceL
+            anchors { top: _pageTitle.bottom; topMargin: Tokens.spacing.large
                       left: parent.left; right: parent.right; bottom: parent.bottom }
             sourceComponent: _pageFor(root.activePage)
         }

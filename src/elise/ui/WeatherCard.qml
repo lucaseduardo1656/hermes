@@ -20,12 +20,12 @@ Item {
     implicitHeight: _chip.height
     visible: Weather.valid
     opacity: Weather.valid ? 1 : 0
-    Behavior on opacity { NumberAnimation { duration: Theme.durNormal } }
+    Behavior on opacity { NumberAnimation { duration: Tokens.anim.durations.normal } }
 
     // ── Resting chip ────────────────────────────────────────────────────
     Rectangle {
         id: _chip
-        width: _row.implicitWidth + Theme.spaceM * 2
+        width: _row.implicitWidth + Tokens.spacing.medium * 2
         height: 44
         radius: Tokens.rounding.full
         color: Colours.palette.m3surfaceContainerHigh
@@ -35,7 +35,7 @@ Item {
         Row {
             id: _row
             anchors.centerIn: parent
-            spacing: Theme.spaceS
+            spacing: Tokens.spacing.small
 
             MaterialIcon {
                 anchors.verticalCenter: parent.verticalCenter
@@ -48,7 +48,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 text: root._t(Weather.temperature)
                 color: Colours.palette.m3onSurface
-                font.pixelSize: Theme.fontLarge
+                font.pixelSize: Tokens.fontSize.large
                 font.weight: Font.Bold
             }
         }
@@ -60,11 +60,11 @@ Item {
     Popover {
         open: root.expanded
         originCorner: Item.TopRight
-        anchors { top: _chip.bottom; topMargin: Theme.spaceS; right: _chip.right }
+        anchors { top: _chip.bottom; topMargin: Tokens.spacing.small; right: _chip.right }
 
         Column {
             width: 188
-            spacing: Theme.spaceXS
+            spacing: Tokens.spacing.extraSmall
 
             StyledText {
                 width: parent.width
@@ -83,8 +83,8 @@ Item {
             }
             Row {
                 width: parent.width
-                spacing: Theme.spaceL
-                topPadding: Theme.spaceXS
+                spacing: Tokens.spacing.large
+                topPadding: Tokens.spacing.extraSmall
                 StyledText {
                     text: "Sensação " + root._t(Weather.feelsLike)
                     color: Colours.palette.m3onSurfaceVariant
