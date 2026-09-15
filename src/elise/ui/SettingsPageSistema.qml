@@ -65,10 +65,15 @@ VerticalFadeFlickable {
                 width: parent.width - Tokens.padding.largeIncreased * 2
                 spacing: Tokens.spacing.small
 
-                SvgIcon {
+                // The project mark: thinking-orbs' "composing" state, drawn
+                // natively by core/orbs. Monochrome on purpose — that is the
+                // look; ThinkingOrb.color can tint it if that ever changes.
+                ThinkingOrb {
                     Layout.alignment: Qt.AlignHCenter
-                    source: "qrc:/icons/elise-logo.svg"
-                    color: System.accent; size: 72
+                    Layout.preferredWidth: 96
+                    Layout.preferredHeight: 96
+                    state: ThinkingOrb.Composing
+                    dark: System.darkTheme
                 }
                 StyledText {
                     Layout.alignment: Qt.AlignHCenter

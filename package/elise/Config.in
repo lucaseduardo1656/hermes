@@ -2,5 +2,6 @@ config BR2_PACKAGE_ELISE
 	bool "elise"
 	depends on BR2_PACKAGE_QT6
 	depends on BR2_PACKAGE_QT6DECLARATIVE
+	select BR2_PACKAGE_QT6SHADERTOOLS
 	help
 	  Elise car system application (Qt6/QML).

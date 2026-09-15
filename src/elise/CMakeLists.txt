@@ -4,7 +4,7 @@ project(elise VERSION 0.1 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-find_package(Qt6 REQUIRED COMPONENTS Core Gui Qml Quick Svg Network Multimedia Location Positioning Sql)
+find_package(Qt6 REQUIRED COMPONENTS Core Gui Qml Quick Svg Network Multimedia Location Positioning Sql ShaderTools)
 
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(SDBUS_CPP REQUIRED IMPORTED_TARGET sdbus-c++)
@@ -51,6 +51,10 @@ qt_add_executable(elise
     core/components/WavyLine.cpp
     core/components/LinearIndicatorManager.h
     core/components/LinearIndicatorManager.cpp
+    core/orbs/OrbEngine.h
+    core/orbs/OrbEngine.cpp
+    core/orbs/ThinkingOrb.h
+    core/orbs/ThinkingOrb.cpp
 )
 
 set_source_files_properties(ui/Theme.qml PROPERTIES
@@ -276,6 +280,44 @@ endif()
 # under core/components) resolves.
 target_include_directories(elise PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/core/components
+    ${CMAKE_CURRENT_SOURCE_DIR}/core/orbs
 )
+
+# ThinkingOrb draws through its own scene-graph material. qsb compiles these
+# once at build time into every shading language the RHI might pick (GLSL ES
+# for the Pi, desktop GLSL for a dev run); they land at :/orbs/shaders/*.qsb.
+qt_add_shaders(elise "elise_orb_shaders"
+    PREFIX "/orbs"
+    BASE "core/orbs"
+    FILES
+        core/orbs/shaders/orb.vert
+        core/orbs/shaders/orb.frag
+)
+
+# Golden-vector test for the orb engine against upstream's own output. Host
+# only — it needs the JSON from the source tree and has no business on the
+# image.
+if(NOT CMAKE_CROSSCOMPILING)
+    enable_testing()
+    add_executable(orbs_golden tests/orbs_golden.cpp core/orbs/OrbEngine.cpp)
+    target_link_libraries(orbs_golden PRIVATE Qt6::Core)
+    target_compile_definitions(orbs_golden PRIVATE
+        ORBS_GOLDEN_PATH="${CMAKE_CURRENT_SOURCE_DIR}/third_party/thinking-orbs/orbs-golden.json")
+    add_test(NAME orbs_golden COMMAND orbs_golden)
+
+    # Pixel parity of the scene-graph renderer against Chromium's canvas; see
+    # the header of tests/orbs_parity.cpp for where the references come from.
+    add_executable(orbs_parity tests/orbs_parity.cpp
+        core/orbs/OrbEngine.cpp core/orbs/ThinkingOrb.cpp core/orbs/ThinkingOrb.h)
+    target_include_directories(orbs_parity PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/core/orbs)
+    target_link_libraries(orbs_parity PRIVATE Qt6::Quick Qt6::Qml)
+    qt_add_shaders(orbs_parity "orbs_parity_shaders"
+        PREFIX "/orbs"
+        BASE "core/orbs"
+        FILES
+            core/orbs/shaders/orb.vert
+            core/orbs/shaders/orb.frag
+    )
+endif()
 
 install(TARGETS elise DESTINATION /usr/bin)

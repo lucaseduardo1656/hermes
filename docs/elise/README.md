@@ -9,6 +9,7 @@ Qt 6 / QML car infotainment frontend running on Raspberry Pi 5 under cage.
 - [theming.md](theming.md) — Theme tokens (spacing/radii/fonts/icons) and System colors
 - [interactions.md](interactions.md) — gestures, state transitions, hit-testing model
 - [build-deploy.md](build-deploy.md) — cross-compile and deploy to the Pi
+- [thinking-orb.md](thinking-orb.md) — the animated logo: native port of thinking-orbs, golden + pixel verified
 
 ## Source layout
 
