@@ -28,7 +28,7 @@ Item {
         id: _heading
         anchors { left: parent.left; right: parent.right }
         text: root.heading
-        color: System.textPrimary
+        color: Colours.palette.m3onSurface
         font.pixelSize:     Tokens.fontSize.label
         font.weight:        Font.Medium
         font.letterSpacing: 1
@@ -64,9 +64,9 @@ Item {
                     width:  root.cardW
                     height: root.cardW
                     radius: Tokens.rounding.medium
-                    color:  isCurrent ? System.surface2
-                          : _tap.pressed ? System.pressOverlay
-                          : System.surface2
+                    color:  isCurrent ? Colours.palette.m3surfaceContainerHigh
+                          : _tap.pressed ? Colours.palette.pressedOverlay
+                          : Colours.palette.m3surfaceContainerHigh
                     Behavior on color { ColorAnimation { duration: Tokens.anim.durations.fast } }
 
                     Image {
@@ -79,7 +79,7 @@ Item {
                     SvgIcon {
                         anchors.centerIn: parent
                         source: "qrc:/icons/music-note.svg"
-                        color:  System.textMuted
+                        color:  Colours.palette.m3outline
                         size:   Tokens.icon.large
                         visible: (modelData.artwork || "") === ""
                     }
@@ -88,7 +88,7 @@ Item {
                 Text {
                     width: root.cardW
                     text:  modelData.title || "—"
-                    color: isCurrent ? System.accent : System.textPrimary
+                    color: isCurrent ? Colours.palette.m3primary : Colours.palette.m3onSurface
                     font.pixelSize: Tokens.fontSize.body
                     font.weight:    Font.Medium
                     elide: Text.ElideRight
@@ -96,7 +96,7 @@ Item {
                 Text {
                     width: root.cardW
                     text:  modelData.artist || ""
-                    color: System.textMuted
+                    color: Colours.palette.m3outline
                     font.pixelSize: Tokens.fontSize.caption
                     elide: Text.ElideRight
                 }

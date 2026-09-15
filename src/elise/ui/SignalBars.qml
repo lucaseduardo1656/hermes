@@ -7,7 +7,7 @@ Item {
     id: root
     property int  strength: 0
     property bool active:   false      // muted (gray) when not the active connection
-    property color tint: active ? System.accent : System.textPrimary
+    property color tint: active ? Colours.palette.m3primary : Colours.palette.m3onSurface
     implicitWidth:  18
     implicitHeight: 14
 

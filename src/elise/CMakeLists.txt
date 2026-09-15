@@ -320,6 +320,14 @@ if(NOT CMAKE_CROSSCOMPILING)
         ORBS_GOLDEN_PATH="${CMAKE_CURRENT_SOURCE_DIR}/third_party/thinking-orbs/orbs-golden.json")
     add_test(NAME orbs_golden COMMAND orbs_golden)
 
+    # Every colour and font size must come from the tokens, or a rebrand stops
+    # reaching the component that bypassed them. See tests/ui_tokens.py.
+    find_package(Python3 COMPONENTS Interpreter)
+    if(Python3_Interpreter_FOUND)
+        add_test(NAME ui_tokens COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/tests/ui_tokens.py
+                                        ${CMAKE_CURRENT_SOURCE_DIR}/ui)
+    endif()
+
     # Pixel parity of the scene-graph renderer against Chromium's canvas; see
     # the header of tests/orbs_parity.cpp for where the references come from.
     add_executable(orbs_parity tests/orbs_parity.cpp

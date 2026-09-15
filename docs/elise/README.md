@@ -6,7 +6,7 @@ Qt 6 / QML car infotainment frontend running on Raspberry Pi 5 under cage.
 
 - [architecture.md](architecture.md) — overview, controllers, state model, z-order
 - [components.md](components.md) — every QML component and its public API
-- [theming.md](theming.md) — Theme tokens (spacing/radii/fonts/icons) and System colors
+- [theming.md](theming.md) — Tokens and Colours: structure, palette roles, and the rules the build enforces
 - [interactions.md](interactions.md) — gestures, state transitions, hit-testing model
 - [build-deploy.md](build-deploy.md) — cross-compile and deploy to the Pi
 - [desktop-dev.md](desktop-dev.md) — run the UI on a workstation, no Pi in the loop

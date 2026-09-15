@@ -93,6 +93,7 @@ QtObject {
     // does not silently rescale text from px to pt — that is a visual change,
     // and it belongs in its own pass with someone looking at the screen.
     readonly property QtObject fontSize: QtObject {
+        readonly property int micro:   9
         readonly property int tiny:    10
         readonly property int caption: 11
         readonly property int small:   12

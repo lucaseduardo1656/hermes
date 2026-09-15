@@ -21,6 +21,11 @@ Item {
     property bool _symbols: false
     property bool _revealPwd: false
 
+    // Keycap type sizes. Component geometry, like the key sizes themselves,
+    // rather than a design token: they are set against the key, not the UI.
+    readonly property int _keyFontPx:       23
+    readonly property int _actionKeyFontPx: 18
+
     Connections {
         target: Keyboard
         function onActiveChanged() {
@@ -119,7 +124,7 @@ Item {
         property bool   pill:      false
         property bool   active:    false
         property real   cells:     1
-        property real   fontPx:    23
+        property real   fontPx:    root._keyFontPx
         property bool   enabledKey: true
         property bool   _held:     false
         signal tap()
@@ -159,7 +164,7 @@ Item {
             anchors.centerIn: parent
             visible: key.icon !== ""
             source: key.icon
-            color:  key.active ? "#000000" : root._txt
+            color:  key.active ? Colours.palette.m3onPrimary : root._txt
             size:   24
         }
         MouseArea {
@@ -182,7 +187,7 @@ Item {
     // ── Dim layer (tap outside dismisses; hidden in bare mode) ───────────
     Rectangle {
         anchors.fill: parent
-        color: "#80000000"
+        color: Qt.alpha(Colours.palette.m3scrim, 0.5)
         visible: !Keyboard.bare
         MouseArea { anchors.fill: parent; onClicked: Keyboard.dismiss() }
     }
@@ -389,7 +394,7 @@ Item {
                         }
                         Key {
                             visible: index === 1
-                            label: "Enter"; fontPx: 18
+                            label: "Enter"; fontPx: root._actionKeyFontPx
                             pill: true; cells: 2.0
                             onTap: Keyboard.submit()
                         }
@@ -428,7 +433,7 @@ Item {
                         }
                     }
                     Key { label: ""; pill: true; cells: 4.6; onTap: Keyboard.append(" ") }
-                    Key { label: "?#&"; fontPx: 18; pill: true; cells: 1.4; active: root._symbols
+                    Key { label: "?#&"; fontPx: root._actionKeyFontPx; pill: true; cells: 1.4; active: root._symbols
                           onTap: root._symbols = !root._symbols }
                     Key { icon: "qrc:/icons/chevron-left.svg";  pill: true; onTap: Keyboard.cursorLeft() }
                     Key { icon: "qrc:/icons/chevron-right.svg"; pill: true; onTap: Keyboard.cursorRight() }
@@ -473,7 +478,7 @@ Item {
             y: root._popupY - height - 8
             width: _vRow.width + 12; height: root._keyH + 12
             radius: 12
-            color: "#FFFFFF"
+            color: Colours.palette.m3surfaceContainerHighest
             border.color: root._pill; border.width: 1
 
             Row {
@@ -488,7 +493,7 @@ Item {
                         color: _vArea.pressed ? root._capDn : "transparent"
                         Text {
                             anchors.centerIn: parent; text: modelData
-                            color: root._txt; font.pixelSize: 23; font.weight: Font.Medium
+                            color: root._txt; font.pixelSize: root._keyFontPx; font.weight: Font.Medium
                         }
                         MouseArea {
                             id: _vArea; anchors.fill: parent

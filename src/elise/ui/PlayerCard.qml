@@ -109,7 +109,7 @@ Item {
     Rectangle {
         id: cardBg
         anchors.fill: parent
-        color: System.surface
+        color: Colours.palette.m3surface
 
         // Top corners only — when expanded, the card is edge-to-edge so corners square off.
         topLeftRadius:  playerState === "expanded" ? 0 : Tokens.rounding.largeIncreased
@@ -157,7 +157,7 @@ Item {
                 height: root._collapsedArt
                 radius: Tokens.rounding.small
                 anchors.verticalCenter: parent.verticalCenter
-                color:  System.surface2
+                color:  Colours.palette.m3surfaceContainerHigh
                 layer.enabled: true
 
                 Image {
@@ -169,7 +169,7 @@ Item {
                 SvgIcon {
                     anchors.centerIn: parent
                     source: "qrc:/icons/music-note.svg"
-                    color:  System.textMuted
+                    color:  Colours.palette.m3outline
                     size:   Tokens.icon.small
                     visible: Player.trackArtwork === ""
                 }
@@ -179,7 +179,7 @@ Item {
             Text {
                 anchors.verticalCenter: parent.verticalCenter
                 text:  Player.trackTitle || "—"
-                color: System.textPrimary
+                color: Colours.palette.m3onSurface
                 font.pixelSize: Tokens.fontSize.body
                 font.weight:    Font.Medium
                 elide:          Text.ElideRight
@@ -202,13 +202,13 @@ Item {
                 width:  Tokens.control.small
                 height: Tokens.control.small
                 radius: Tokens.rounding.small
-                color: _playArea.pressed ? System.accentDim : System.accent
+                color: _playArea.pressed ? Colours.palette.primaryPressed : Colours.palette.m3primary
                 Behavior on color { ColorAnimation { duration: Tokens.anim.durations.fast } }
 
                 SvgIcon {
                     anchors.centerIn: parent
                     source: Player.playing ? "qrc:/icons/pause.svg" : "qrc:/icons/play.svg"
-                    color:  "#000000"
+                    color:  Colours.palette.m3onPrimary
                     size:   Tokens.icon.small
                 }
                 MouseArea { id: _playArea; anchors.fill: parent; onClicked: Player.togglePlay() }
@@ -341,7 +341,7 @@ Item {
                     width:  root._expandedArt
                     height: root._expandedArt
                     radius: Tokens.rounding.large
-                    color:  System.surface2
+                    color:  Colours.palette.m3surfaceContainerHigh
                     layer.enabled: true
 
                     Image {
@@ -353,7 +353,7 @@ Item {
                     SvgIcon {
                         anchors.centerIn: parent
                         source: "qrc:/icons/music-note.svg"
-                        color:  System.textMuted
+                        color:  Colours.palette.m3outline
                         size:   Tokens.icon.extraLarge
                         visible: Player.trackArtwork === ""
                     }
@@ -377,13 +377,13 @@ Item {
                         width:  Tokens.control.small
                         height: Tokens.control.small
                         radius: Tokens.rounding.small
-                        color:  _expPlay.pressed ? System.accentDim : System.accent
+                        color:  _expPlay.pressed ? Colours.palette.primaryPressed : Colours.palette.m3primary
                         Behavior on color { ColorAnimation { duration: Tokens.anim.durations.fast } }
 
                         SvgIcon {
                             anchors.centerIn: parent
                             source: Player.playing ? "qrc:/icons/pause.svg" : "qrc:/icons/play.svg"
-                            color:  "#000000"
+                            color:  Colours.palette.m3onPrimary
                             size:   Tokens.icon.small
                         }
                         MouseArea { id: _expPlay; anchors.fill: parent; onClicked: Player.togglePlay() }
@@ -397,7 +397,7 @@ Item {
                     IconBtn {
                         icon:  "qrc:/icons/heart.svg"
                         size:  Tokens.icon.small
-                        color: Player.liked ? System.accent : System.textSecondary
+                        color: Player.liked ? Colours.palette.m3primary : Colours.palette.m3onSurfaceVariant
                         onTapped: Player.toggleFavorite()
                     }
                     // Manual refresh — re-fetches the home feed from the
@@ -430,20 +430,20 @@ Item {
 
                     Text {
                         text:  Player.trackTitle || "—"
-                        color: System.textPrimary
+                        color: Colours.palette.m3onSurface
                         font.pixelSize: Tokens.fontSize.display
                         font.weight:    Font.Medium
                         elide: Text.ElideRight; width: parent.width
                     }
                     Text {
                         text:  Player.trackArtist || ""
-                        color: System.textSecondary
+                        color: Colours.palette.m3onSurfaceVariant
                         font.pixelSize: Tokens.fontSize.body
                         elide: Text.ElideRight; width: parent.width
                     }
                     Text {
                         text:  Player.trackAlbum || ""
-                        color: System.textMuted
+                        color: Colours.palette.m3outline
                         font.pixelSize: Tokens.fontSize.caption
                         elide: Text.ElideRight; width: parent.width
                         visible: Player.trackAlbum !== ""
@@ -461,7 +461,7 @@ Item {
                                 const rem = Math.max(0, (Player.durationMs || 0) - (Player.positionMs || 0))
                                 return rem > 0 ? "-" + _formatMs(rem) : ""
                             }
-                            color: System.textMuted
+                            color: Colours.palette.m3outline
                             font.pixelSize: Tokens.fontSize.caption
                         }
                         Rectangle {
@@ -472,13 +472,13 @@ Item {
                             }
                             height: root._progressBarH
                             radius: root._progressBarR
-                            color:  System.surface2
+                            color:  Colours.palette.m3surfaceContainerHigh
 
                             Rectangle {
                                 width:  parent.width * Player.progress
                                 height: parent.height
                                 radius: parent.radius
-                                color:  System.accent
+                                color:  Colours.palette.m3primary
                                 Behavior on width { NumberAnimation { duration: root._progressTickMs } }
                             }
                             // Larger hit area than visual bar
@@ -505,8 +505,8 @@ Item {
                     width:  root._searchFieldW
                     height: Tokens.control.medium
                     radius: Tokens.rounding.medium
-                    color:  _searchArea.pressed ? System.pressOverlay : "transparent"
-                    border.color: System.border
+                    color:  _searchArea.pressed ? Colours.palette.pressedOverlay : "transparent"
+                    border.color: Colours.palette.m3outlineVariant
                     border.width: 1
 
                     Row {
@@ -516,15 +516,15 @@ Item {
                         SvgIcon {
                             anchors.verticalCenter: parent.verticalCenter
                             source: "qrc:/icons/search.svg"
-                            color:  System.textMuted
+                            color:  Colours.palette.m3outline
                             size:   Tokens.icon.extraSmall
                         }
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
                             text:  _expandedView.lastQuery !== "" ? _expandedView.lastQuery
                                                                   : "Buscar música"
-                            color: _expandedView.lastQuery !== "" ? System.textPrimary
-                                                                  : System.textMuted
+                            color: _expandedView.lastQuery !== "" ? Colours.palette.m3onSurface
+                                                                  : Colours.palette.m3outline
                             font.pixelSize: Tokens.fontSize.label
                         }
                     }
@@ -585,7 +585,7 @@ Item {
                                 id: _tabLbl
                                 anchors.centerIn: parent
                                 text:  modelData
-                                color: isActive ? System.textPrimary : System.textSecondary
+                                color: isActive ? Colours.palette.m3onSurface : Colours.palette.m3onSurfaceVariant
                                 font.pixelSize: Tokens.fontSize.large
                                 font.weight:    isActive ? Font.DemiBold : Font.Normal
                             }
@@ -645,7 +645,7 @@ Item {
                         anchors.horizontalCenter: parent.horizontalCenter
                         text: Player.daemonReady ? "Carregando músicas…"
                                                  : "Sem conexão com o servidor"
-                        color: System.textMuted
+                        color: Colours.palette.m3outline
                         font.pixelSize: Tokens.fontSize.body
                     }
                     Rectangle {
@@ -653,12 +653,12 @@ Item {
                         width:  140
                         height: Tokens.control.medium
                         radius: Tokens.rounding.medium
-                        color:  _retryArea.pressed ? System.accentDim : System.accent
+                        color:  _retryArea.pressed ? Colours.palette.primaryPressed : Colours.palette.m3primary
 
                         Text {
                             anchors.centerIn: parent
                             text:  "Recarregar"
-                            color: "#000000"
+                            color: Colours.palette.m3onPrimary
                             font.pixelSize: Tokens.fontSize.body
                             font.weight:    Font.Medium
                         }
@@ -737,7 +737,7 @@ Item {
     component IconBtn: Item {
         property url   icon
         property real  size:  Tokens.icon.medium
-        property color color: System.textSecondary
+        property color color: Colours.palette.m3onSurfaceVariant
         signal tapped()
 
         width:  Tokens.control.medium
@@ -746,7 +746,7 @@ Item {
         Rectangle {
             anchors.fill: parent
             radius: Tokens.rounding.medium
-            color:  _ia.pressed ? System.pressOverlay : "transparent"
+            color:  _ia.pressed ? Colours.palette.pressedOverlay : "transparent"
             Behavior on color { ColorAnimation { duration: Tokens.anim.durations.fast } }
         }
         SvgIcon {

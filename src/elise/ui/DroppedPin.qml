@@ -8,14 +8,14 @@ Item {
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.top: parent.top; anchors.topMargin: 20
         width: 12; height: 12; rotation: 45
-        color: "#D32F2F"; border.color: "white"; border.width: 2; z: -1
+        color: Colours.map.pin; border.color: Colours.map.markerOutline; border.width: 2; z: -1
     }
     Rectangle {       // head
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.top: parent.top
         width: 30; height: 30; radius: 15
-        color: "#D32F2F"; border.color: "white"; border.width: 2
+        color: Colours.map.pin; border.color: Colours.map.markerOutline; border.width: 2
         Rectangle { anchors.centerIn: parent; width: 10; height: 10
-                    radius: 5; color: "white" }
+                    radius: 5; color: Colours.map.markerOutline }
     }
 }

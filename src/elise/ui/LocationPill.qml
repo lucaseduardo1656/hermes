@@ -24,7 +24,7 @@ Rectangle {
             anchors.horizontalCenter: parent.horizontalCenter
             text: root.street
             color: Colours.palette.m3onSurface
-            font.pixelSize: 15; font.weight: Font.Bold
+            font.pixelSize: Tokens.fontSize.medium; font.weight: Font.Bold
             elide: Text.ElideRight
             width: Math.min(implicitWidth, 360)
         }
@@ -32,7 +32,7 @@ Rectangle {
             anchors.horizontalCenter: parent.horizontalCenter
             visible: root.area !== ""
             text: root.area
-            color: Colours.palette.m3onSurfaceVariant; font.pixelSize: 12
+            color: Colours.palette.m3onSurfaceVariant; font.pixelSize: Tokens.fontSize.small
             elide: Text.ElideRight
             width: Math.min(implicitWidth, 360)
         }

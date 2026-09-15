@@ -4,9 +4,9 @@ import Elise
 // Map data attribution, as the OpenStreetMap licence requires.
 Text {
     text: "© OpenStreetMap"
-    color: "#FFFFFF"
+    color: Colours.map.attribution
     opacity: 0.7
-    font.pixelSize: 10
+    font.pixelSize: Tokens.fontSize.tiny
     style: Text.Outline
-    styleColor: "#000000"
+    styleColor: Colours.map.attributionHalo
 }

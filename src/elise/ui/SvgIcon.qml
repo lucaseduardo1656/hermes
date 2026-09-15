@@ -1,11 +1,12 @@
 import QtQuick
+import Elise
 import QtQuick.Effects
 
 Item {
     id: root
 
     property url   source
-    property color color:  System.textPrimary
+    property color color:  Colours.palette.m3onSurface
     property real  size:   24
 
     implicitWidth:  size

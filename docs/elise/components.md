@@ -5,28 +5,12 @@ QML module. Import with `import Elise`.
 
 ---
 
-## Theme (singleton)
+## Tokens and Colours (singletons)
 
-`Theme.qml` — design tokens. Access via `Theme.<token>` from any QML file.
-
-Categories:
-
-- **Spacing** (4-pt grid): `spaceXS`, `spaceS`, `spaceM`, `spaceL`, `spaceXL`,
-  `spaceXXL`, `space3XL`
-- **Radii**: `radiusS`, `radiusM`, `radiusL`, `radiusXL`
-- **Fonts**: `fontTiny`, `fontCaption`, `fontSmall`, `fontBody`, `fontLabel`,
-  `fontMedium`, `fontLarge`, `fontTitle`, `fontDisplay`
-- **Icons**: `iconXS`, `iconS`, `iconM`, `iconL`, `iconXL`
-- **Durations**: `durFast`, `durNormal`, `durSlow`, `durSlower`
-- **Tappable sizes**: `btnSmall`, `btnMedium`, `btnLarge`, `btnXLarge`
-- **Player geometry**: `playerCollapsedH`, `playerHalfH`, `playerSideInset`,
-  `playerCollapsedArt`, `playerExpandedArt`, `playerGridArt`
-- **Drag pill**: `dragPillW`, `dragPillH`, `dragPillR`
-- **Menu**: `menuHeaderH`
-- **Misc**: `dragSnapVelocity`, `borderHairline`
-
-Colors are NOT in Theme — they live in `System` (C++). See
-[theming.md](theming.md).
+`Tokens.qml` holds spacing, rounding, type, icon and touch sizes, and motion.
+`Colours.qml` is the only colour API: `Colours.palette` (Material 3 roles) and
+`Colours.map` (world colours — road signs, pins). Structure, rules, and the
+test that enforces them: [theming.md](theming.md).
 
 ---
 
@@ -55,8 +39,8 @@ Three-state collapsible media player anchored to the bottom of the screen.
 **Signals**: `stateChangeRequested(newState: string)`
 
 **States**:
-- `collapsed` (`Theme.playerCollapsedH`): artwork + title + transport
-- `half` (`Theme.playerHalfH`): top section of expanded layout (info row only)
+- `collapsed` (88 px, `collapsedH`): artwork + title + transport
+- `half` (180 px, `halfH`): top section of expanded layout (info row only)
 - `expanded` (full screen): info row + tabs + browse grids
 
 **Drag**: a root-level `DragHandler` lets the user swipe the card up/down.
@@ -113,7 +97,7 @@ tint a white-fill SVG to any color at runtime.
 
 **Props**:
 - `source: url` — SVG file (e.g. `"qrc:/icons/play.svg"`)
-- `color: color` — target tint (default `System.textPrimary`)
+- `color: color` — target tint (default `Colours.palette.m3onSurface`)
 - `size: real` — applied to both width and height (default 24)
 
 All shipped icons must be `fill="white"` (not stroke) for colorization to
@@ -123,13 +107,14 @@ work.
 
 ## Fab
 
-Circular floating action button. Default-styled in `System.accent` with a
-hairline shadow ring. Used for primary entry points (e.g. opening Settings).
+Circular floating action button for map actions. Tonal by default — a
+surface-container circle, matching `CompassRose` — and accent-filled with
+`primary: true`.
 
 **Props**:
-- `icon: url`
-- `color: color` (default `System.accent`)
-- `size: int` (default `Theme.btnMedium`)
+- `symbol: string` — Material Symbols name (e.g. `"settings"`)
+- `primary: bool` — accent fill instead of tonal (default `false`)
+- `size: int` — read-only, `Tokens.control.medium`
 
 **Signals**: `clicked()`
 
@@ -137,23 +122,21 @@ hairline shadow ring. Used for primary entry points (e.g. opening Settings).
 
 ## Menu
 
-Reusable full-screen menu surface. Animates in from the bottom and supports
-drag-down-to-dismiss from the header.
+Reusable full-screen menu surface. Animates in from the bottom and is
+dismissed by dragging its top region down.
 
 **Props**:
-- `title: string` — shown centered in the header
 - `open: bool` — toggle to show/hide
-- default property `content` — slot any QML inside; it fills the area below
-  the header
+- default property `content` — anything placed inside fills the whole surface
 
-**Signals**: `closed()` — emitted on chevron-down or successful drag dismissal
+**Signals**: `closed()` — emitted by `close()` or a successful drag dismissal
 
 **Behavior**:
-- Closed → menu sits at `y = parent.height` (off-screen below)
-- Open → menu animates to `y = 0`
-- Drag down on the header beyond 30 % of viewport height → dismiss; else snap
-  back open
-- Header height: `Theme.menuHeaderH`
+- Closed → sits at `y = parent.height` (off-screen below); open → animates to
+  `y = 0`
+- No header bar and no close button: pages get every pixel from the top. A
+  `DragPill` marks the drag strip; pulling it down by more than 30 % of the
+  viewport dismisses, less snaps back open
 
 ---
 
@@ -166,3 +149,28 @@ Concrete actions wire here later.
 SettingsMenu { id: _settings; z: 1200 }
 // elsewhere: _settings.open = true
 ```
+
+---
+
+## Map overlays and markers
+
+Split out of `CarMap` so each can be restyled on its own. They take their data
+as properties, so they render without a GPS fix; `CarMap` binds them to `GPS`
+and `RoadInfo`.
+
+| Component | Props | Signals |
+|---|---|---|
+| `SpeedHud` | `speedKph: real`, `overLimit: bool` | |
+| `SpeedLimitSign` | `limit: int` | |
+| `SpeedCameraAlert` | `active: bool` (pulse), `distance: real` (m), `limit: int` | |
+| `LocationPill` | `street: string`, `area: string` | |
+| `MarkerStylePicker` | `selectedStyle: int` (0 dot, 1 pulse, 2 arrow) | `styleChosen(style)` |
+| `PoiCard` | `selectedPoi: var` (null closes) | `closeRequested()`, `navigateRequested(coordinate, name)` |
+| `MapAttribution` | | |
+| `LocationMarker` | `markerStyle: int`, `headingValid: bool`, `headingAngle: real` (screen space), `accuracyPx: real` | `tapped()` |
+| `PoiMarker` | `category: string`, `isDot: bool`, `selected: bool` | `tapped()` |
+| `DroppedPin`, `DestinationPin`, `SpeedCameraMarker` | | |
+
+`PoiCard` is the exception that still reads `GPS` (distance) and `RoadInfo`
+(favourites) directly. World colours — the sign's red ring, pins, the camera
+amber — come from `Colours.map`, not from the palette.

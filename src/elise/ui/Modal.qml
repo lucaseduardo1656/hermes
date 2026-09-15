@@ -29,7 +29,7 @@ Item {
     // Dim backdrop.
     Rectangle {
         anchors.fill: parent
-        color: "#80000000"
+        color: Qt.alpha(Colours.palette.m3scrim, 0.5)
         opacity: root.open ? 1 : 0
         Behavior on opacity { Anim { type: Anim.DefaultEffects } }
         MouseArea { anchors.fill: parent; enabled: root.open

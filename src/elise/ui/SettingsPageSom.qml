@@ -40,11 +40,11 @@ VerticalFadeFlickable {
             Rectangle {
                 Layout.alignment: Qt.AlignVCenter
                 width: 38; height: 38; radius: width / 2
-                color: Qt.rgba(System.accent.r, System.accent.g, System.accent.b, 0.22)
+                color: Qt.rgba(Colours.palette.m3primary.r, Colours.palette.m3primary.g, Colours.palette.m3primary.b, 0.22)
                 SvgIcon {
                     anchors.centerIn: parent
                     source: dev.icon
-                    color: System.accent; size: Tokens.icon.small
+                    color: Colours.palette.m3primary; size: Tokens.icon.small
                 }
             }
             StyledText {
@@ -56,7 +56,7 @@ VerticalFadeFlickable {
             SvgIcon {
                 Layout.alignment: Qt.AlignVCenter
                 source: "qrc:/icons/check.svg"
-                color: System.accent; size: Tokens.icon.small
+                color: Colours.palette.m3primary; size: Tokens.icon.small
             }
         }
     }

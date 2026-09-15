@@ -95,22 +95,6 @@ void SystemController::setAccentKey(const QString &k)
     }
 }
 
-QColor SystemController::accent() const
-{
-    for (const auto &a : kAccents)
-        if (m_accentKey == QLatin1String(a.key))
-            return QColor(QString::fromLatin1(a.base));
-    return QColor(QString::fromLatin1(kAccents[0].base));
-}
-
-QColor SystemController::accentDim() const
-{
-    for (const auto &a : kAccents)
-        if (m_accentKey == QLatin1String(a.key))
-            return QColor(QString::fromLatin1(a.dim));
-    return QColor(QString::fromLatin1(kAccents[0].dim));
-}
-
 QVariantList SystemController::accentOptions() const
 {
     QVariantList out;
@@ -119,6 +103,9 @@ QVariantList SystemController::accentOptions() const
         m.insert(QStringLiteral("key"),   QString::fromLatin1(a.key));
         m.insert(QStringLiteral("label"), QString::fromLatin1(a.label));
         m.insert(QStringLiteral("color"), QString::fromLatin1(a.base));
+        // The pressed tone each preset picks by hand; Colours exposes it as
+        // palette.primaryPressed.
+        m.insert(QStringLiteral("dim"),   QString::fromLatin1(a.dim));
         out.append(m);
     }
     return out;

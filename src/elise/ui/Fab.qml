@@ -24,7 +24,7 @@ Item {
         anchors.fill: parent
         radius: width / 2
         color: root.primary
-                 ? (_area.pressed ? Colours.palette.m3inversePrimary : Colours.palette.m3primary)
+                 ? (_area.pressed ? Colours.palette.primaryPressed : Colours.palette.m3primary)
                  : (_area.pressed ? Colours.palette.m3surfaceContainerHigh : Colours.palette.m3surfaceContainer)
         border.color: root.primary ? "transparent" : Colours.palette.m3outlineVariant
         border.width: 1

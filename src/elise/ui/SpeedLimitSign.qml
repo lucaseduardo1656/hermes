@@ -8,17 +8,21 @@ Rectangle {
     id: root
     property int limit: 0
 
+    // Sized to fit the ring, as a road sign is: three digits get less room.
+    readonly property int _twoDigitPx: 26
+    readonly property int _threeDigitPx: 22
+
     width: 60; height: 60; radius: 30
-    color: "white"
-    border.color: "#D32F2F"; border.width: 6
+    color: Colours.map.signFace
+    border.color: Colours.map.signRing; border.width: 6
 
     Behavior on opacity { NumberAnimation { duration: 200 } }
 
     Text {
         anchors.centerIn: parent
         text: root.limit
-        color: "#111111"
-        font.pixelSize: root.limit >= 100 ? 22 : 26
+        color: Colours.map.signText
+        font.pixelSize: root.limit >= 100 ? root._threeDigitPx : root._twoDigitPx
         font.weight: Font.Black
     }
 }

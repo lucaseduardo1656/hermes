@@ -10,9 +10,12 @@ Rectangle {
     property real distance: 0
     property int limit: 0
 
+    // Read at a glance while driving, so larger than any body text.
+    readonly property int _labelPx: 17
+
     width: _camRow.width + 28; height: 48; radius: 24
-    color: "#222"
-    border.color: "#FFC107"; border.width: 2
+    color: Colours.map.cameraFace
+    border.color: Colours.map.cameraAccent; border.width: 2
     opacity: 0.96
 
     // Pulse to draw the eye
@@ -28,7 +31,7 @@ Rectangle {
         anchors.centerIn: parent; spacing: 8
         SvgIcon {
             anchors.verticalCenter: parent.verticalCenter
-            size: 22; color: "#FFC107"
+            size: 22; color: Colours.map.cameraAccent
             source: "qrc:/icons/speed-camera.svg"
         }
         Text {
@@ -40,7 +43,7 @@ Rectangle {
                          ? s + " · " + root.limit
                          : s
             }
-            color: "white"; font.pixelSize: 17; font.weight: Font.Bold
+            color: Colours.map.cameraText; font.pixelSize: root._labelPx; font.weight: Font.Bold
         }
     }
 }

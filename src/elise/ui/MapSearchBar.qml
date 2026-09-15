@@ -140,7 +140,7 @@ Item {
                         ? (RoadInfo.pendingPlace === "home" ? "DEFININDO CASA" : "DEFININDO TRABALHO")
                         : "NAVEGANDO"
                 color: Colours.palette.m3primary
-                font.pixelSize: 10; font.weight: Font.Bold; font.letterSpacing: 1.2
+                font.pixelSize: Tokens.fontSize.tiny; font.weight: Font.Bold; font.letterSpacing: 1.2
             }
             StyledText {
                 width: parent.width

@@ -14,7 +14,7 @@ Rectangle {
     height: width
     radius: width / 2
     color: Poi.color(root.category)
-    border.color: "white"
+    border.color: Colours.map.markerOutline
     border.width: root.isDot ? 1.5 : (root.selected ? 3 : 2)
     Behavior on width { NumberAnimation { duration: 120 } }
 

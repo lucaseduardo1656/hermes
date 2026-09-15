@@ -83,7 +83,7 @@ Item {
             anchors.top: parent.top; anchors.topMargin: -3
             text: "N"
             color: Colours.palette.m3primary
-            font.pixelSize: 9
+            font.pixelSize: Tokens.fontSize.micro
             font.weight: Font.Bold
         }
     }

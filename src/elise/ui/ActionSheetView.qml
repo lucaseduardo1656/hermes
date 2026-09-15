@@ -10,7 +10,7 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        color: "#80000000"
+        color: Qt.alpha(Colours.palette.m3scrim, 0.5)
         MouseArea { anchors.fill: parent; onClicked: ActionSheet.dismiss() }
     }
 
@@ -54,7 +54,7 @@ Item {
                 Rectangle {
                     width: parent.width
                     height: 56
-                    color: _itemArea.pressed ? System.pressOverlay : "transparent"
+                    color: _itemArea.pressed ? Colours.palette.pressedOverlay : "transparent"
 
                     Rectangle {
                         anchors { left: parent.left; right: parent.right; top: parent.top }

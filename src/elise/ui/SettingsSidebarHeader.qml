@@ -34,11 +34,11 @@ Item {
             id: _avatar
             anchors.verticalCenter: parent.verticalCenter
             width: 40; height: 40; radius: 20
-            color: System.surface2
+            color: Colours.palette.m3surfaceContainerHigh
             SvgIcon {
                 anchors.centerIn: parent
                 source: "qrc:/icons/user.svg"
-                color:  System.textSecondary
+                color:  Colours.palette.m3onSurfaceVariant
                 size:   Tokens.icon.small
             }
         }
@@ -50,7 +50,7 @@ Item {
             Text {
                 anchors.verticalCenter: parent.verticalCenter
                 text:  root.userName
-                color: System.textPrimary
+                color: Colours.palette.m3onSurface
                 font.pixelSize: Tokens.fontSize.label
                 font.weight:    Font.Medium
                 elide: Text.ElideRight
@@ -58,7 +58,7 @@ Item {
             SvgIcon {
                 anchors.verticalCenter: parent.verticalCenter
                 source: "qrc:/icons/chevron-down.svg"
-                color:  System.textSecondary
+                color:  Colours.palette.m3onSurfaceVariant
                 size:   Tokens.icon.extraSmall
             }
         }
@@ -82,7 +82,7 @@ Item {
         SvgIcon {
             anchors.centerIn: parent
             source: "qrc:/icons/wifi.svg"
-            color:  root.connOnline ? System.accent : System.textMuted
+            color:  root.connOnline ? Colours.palette.m3primary : Colours.palette.m3outline
             size:   Tokens.icon.small
             Behavior on color { ColorAnimation { duration: Tokens.anim.durations.fast } }
         }
@@ -92,6 +92,6 @@ Item {
     Rectangle {
         anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
         height: Tokens.border.hairline
-        color:  System.border
+        color:  Colours.palette.m3outlineVariant
     }
 }

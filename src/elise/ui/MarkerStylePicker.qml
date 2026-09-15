@@ -7,6 +7,9 @@ Rectangle {
     property int selectedStyle: 0
     signal styleChosen(int style)
 
+    // The ●/◎/▲ glyphs are sized to their 52 px buttons.
+    readonly property int _glyphPx: 22
+
     width: 196; height: 64; radius: 32
     color: Colours.palette.m3surfaceContainerHigh
     opacity: 0.96
@@ -32,7 +35,7 @@ Rectangle {
                     anchors.centerIn: parent
                     text: modelData
                     color: root.selectedStyle === index ? Colours.palette.m3primary : Colours.palette.m3onSurfaceVariant
-                    font.pixelSize: 22
+                    font.pixelSize: root._glyphPx
                 }
                 MouseArea {
                     anchors.fill: parent

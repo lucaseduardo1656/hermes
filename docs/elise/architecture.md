@@ -6,11 +6,12 @@
 src/elise/
 ├─ main.cpp                  # Engine bootstrap, registers controllers
 ├─ core/                     # C++ controllers exposed to QML as context props
-│   ├─ SystemController.*    # Color tokens, dark/light mode
+│   ├─ SystemController.*    # Theme state: dark/light, accent, design
 │   ├─ PlayerController.*    # Music daemon HTTP client + QMediaPlayer
 │   └─ NavigationController.*# Turn-by-turn nav state
 ├─ ui/                       # QML module `Elise`
-│   ├─ Theme.qml             # SINGLETON: spacing/radius/font/icon tokens
+│   ├─ Tokens.qml            # SINGLETON: spacing/rounding/type/icon/motion tokens
+│   ├─ Colours.qml           # SINGLETON: the only colour API (theming.md)
 │   ├─ Main.qml              # Root window, owns playerState, lays out layers
 │   ├─ MapView.qml           # Background map (placeholder)
 │   ├─ PlayerCard.qml        # 3-state media player

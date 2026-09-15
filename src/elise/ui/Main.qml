@@ -30,7 +30,7 @@ Window {
     width: 1024; height: 600
     visible: true
     title: "Elise"
-    color: System.background
+    color: Colours.palette.m3background
 
     // Single source of truth for player state. PlayerCard is purely controlled.
     property string playerState: "collapsed"

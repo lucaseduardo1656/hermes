@@ -33,12 +33,12 @@ Item {
             rotation: root.headingValid ? root.headingAngle : 0
             visible: root.headingValid
             Shape { anchors.fill: parent
-                ShapePath { fillColor: "white"; strokeColor: "transparent"
+                ShapePath { fillColor: Colours.map.markerOutline; strokeColor: "transparent"
                     PathMove { x:32; y: 4 } PathLine { x:40; y:23 }
                     PathLine { x:32; y:18 } PathLine { x:24; y:23 }
                     PathLine { x:32; y: 4 } } }
         }
-        Rectangle { anchors.centerIn: parent; width:28; height:28; radius:14; color:"white" }
+        Rectangle { anchors.centerIn: parent; width:28; height:28; radius:14; color:Colours.map.markerOutline }
         Rectangle { anchors.centerIn: parent; width:22; height:22; radius:11; color:Colours.palette.m3primary }
     }
 
@@ -62,12 +62,12 @@ Item {
             rotation: root.headingValid ? root.headingAngle : 0
             visible: root.headingValid
             Shape { anchors.fill: parent
-                ShapePath { fillColor:"white"; strokeColor:"transparent"
+                ShapePath { fillColor:Colours.map.markerOutline; strokeColor:"transparent"
                     PathMove { x:32; y: 4 } PathLine { x:40; y:23 }
                     PathLine { x:32; y:18 } PathLine { x:24; y:23 }
                     PathLine { x:32; y: 4 } } }
         }
-        Rectangle { anchors.centerIn: parent; width:20; height:20; radius:10; color:"white" }
+        Rectangle { anchors.centerIn: parent; width:20; height:20; radius:10; color:Colours.map.markerOutline }
         Rectangle { anchors.centerIn: parent; width:14; height:14; radius: 7; color:Colours.palette.m3primary }
     }
 
@@ -93,7 +93,7 @@ Item {
             Shape {
                 anchors.fill: parent
                 ShapePath {
-                    fillColor: Colours.palette.m3primary; strokeColor:"white"; strokeWidth:2
+                    fillColor: Colours.palette.m3primary; strokeColor:Colours.map.markerOutline; strokeWidth:2
                     PathMove { x:32; y: 5 }
                     PathLine { x:50; y:52 }
                     PathLine { x:32; y:40 }
@@ -107,7 +107,7 @@ Item {
             visible: !root.headingValid
             width: 26; height: 26; radius: 13
             color: Colours.palette.m3primary
-            border.color: "white"; border.width: 2
+            border.color: Colours.map.markerOutline; border.width: 2
         }
     }
 

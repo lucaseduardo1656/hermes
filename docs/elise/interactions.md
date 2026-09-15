@@ -50,7 +50,7 @@ working without a global tap overlay.
   ```
 
   After choosing, `_snapH` is set and the height Behavior animates over
-  `Theme.durSlow` (260 ms, `Easing.InOutCubic`).
+  `Tokens.anim.durations.slow` (260 ms, `Easing.InOutCubic`).
 
 - **Tap vs. drag**: `DragHandler` has its own internal threshold and only
   fires when the pointer translates beyond it. A simple tap does *not*

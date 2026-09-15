@@ -87,9 +87,9 @@ Menu {
                           verticalCenter: parent.verticalCenter }
                 visible: root._query !== ""
                 width: Tokens.control.small; height: Tokens.control.small; radius: width / 2
-                color: _csArea.pressed ? System.pressOverlay : "transparent"
+                color: _csArea.pressed ? Colours.palette.pressedOverlay : "transparent"
                 SvgIcon { anchors.centerIn: parent; source: "qrc:/icons/close.svg"
-                          color: System.textSecondary; size: Tokens.icon.extraSmall }
+                          color: Colours.palette.m3onSurfaceVariant; size: Tokens.icon.extraSmall }
                 MouseArea { id: _csArea; anchors.fill: parent
                             onClicked: root._query = "" }
             }
@@ -173,9 +173,9 @@ Menu {
             anchors { verticalCenter: _pageTitle.verticalCenter; left: parent.left }
             width: Tokens.control.medium; height: Tokens.control.medium; radius: width / 2
             visible: _pageLoader.item && _pageLoader.item.canGoBack === true
-            color: _backArea.pressed ? System.surface2 : "transparent"
+            color: _backArea.pressed ? Colours.palette.m3surfaceContainerHigh : "transparent"
             SvgIcon { anchors.centerIn: parent; source: "qrc:/icons/chevron-left.svg"
-                      color: System.textPrimary; size: Tokens.icon.medium }
+                      color: Colours.palette.m3onSurface; size: Tokens.icon.medium }
             MouseArea { id: _backArea; anchors.fill: parent
                         onClicked: if (_pageLoader.item) _pageLoader.item.goBack() }
         }
@@ -190,7 +190,7 @@ Menu {
             // otherwise the section label is used.
             text: (_pageLoader.item && _pageLoader.item.navTitle)
                     ? _pageLoader.item.navTitle : root._activeLabel()
-            color: System.textPrimary
+            color: Colours.palette.m3onSurface
             // Was Tokens.fontSize.title + 8 — arithmetic on a token defeats the
             // point of having one, and pinned this heading to the legacy scale.
             font: Qt.font({ family:    Tokens.font.title.large.family,

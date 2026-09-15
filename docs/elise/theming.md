@@ -1,139 +1,112 @@
 # Theming
 
-Two layers:
+Two singletons, and nothing else:
 
-1. **`Theme.qml`** (QML singleton) — non-color tokens (sizes, durations, etc.)
-2. **`System`** (C++ controller, exposed as context property) — color tokens
-   that switch between dark and light themes at runtime
+| | Owns | Values live in |
+|---|---|---|
+| **`Tokens`** | spacing, padding, rounding, type, icon and touch sizes, motion | `src/elise/ui/Tokens.qml` |
+| **`Colours`** | every colour: the role palette, and the world colours | `src/elise/ui/Colours.qml` |
 
-## Color tokens (`System.<token>`)
+This page describes the structure and the rules. It deliberately does not
+copy the values — the previous version of this page listed a gold accent
+that no longer matched the code, which is exactly what copied numbers do.
+Read the two files for values.
 
-| Token            | Dark            | Light           | Usage                     |
-|------------------|-----------------|-----------------|---------------------------|
-| `background`     | #0A0A0A         | #F5F5F5         | Window base               |
-| `surface`        | #1C1C1C         | #FFFFFF         | Card backgrounds          |
-| `surface2`       | #2A2A2A         | #EBEBEB         | Secondary surfaces        |
-| `accent`         | #C6A75E         | #C6A75E         | Brand gold (constant)     |
-| `accentDim`      | #9A7F44         | #9A7F44         | Pressed accent            |
-| `textPrimary`    | #EAEAEA         | #111111         | Main text                 |
-| `textSecondary`  | #909090         | #555555         | Supporting text           |
-| `textMuted`      | #555555         | #999999         | Timestamps, metadata      |
-| `textDisabled`   | #333333         | #BBBBBB         | Inactive labels           |
-| `border`         | #2E2E2E         | #DDDDDD         | Dividers, card edges      |
-| `overlay`        | rgba(0,0,0,180) | rgba(0,0,0,80)  | Modal backdrops           |
-| `pressOverlay`   | rgba(255,255,255,18) | (same)     | Pressed-state tint        |
+`System` (the C++ `SystemController`) owns theme **state** only — `darkTheme`,
+`accentKey`, `designKey`, and the option lists behind them. It has no colour
+properties; it used to, components read them directly, and that was a second
+colour API beside the palette. `tests/ui_tokens.py` keeps it gone.
 
-Switch theme:
+## Colours
 
-```qml
-System.darkTheme = false   // light
-System.darkTheme = true    // dark (default)
-```
+### `Colours.palette` — the role palette
 
-All bindings to `System.<token>` update automatically via the `themeChanged`
-signal.
+Material 3 roles, derived from theme state so dark/light and the accent flip
+everything at once:
 
-## Non-color tokens (`Theme.<token>`)
+- **surfaces** — `m3background`, `m3surface`, `m3surfaceContainerLowest` …
+  `m3surfaceContainerHighest`, `m3surfaceVariant` (an elevation ladder toned
+  from surface toward the ink);
+- **ink** — `m3onSurface`, `m3onSurfaceVariant`, `m3outline`,
+  `m3outlineVariant`;
+- **accent** — `m3primary` and its containers, `m3secondary`, `m3tertiary`,
+  each with its `on…` colour;
+- **status** — `m3error` (+ container), `m3success`; `m3scrim`, `m3shadow`.
 
-### Spacing — 4-pt grid
+Two roles are not Material and are named so they are not mistaken for it:
 
-| Token       | Value |
-|-------------|-------|
-| `spaceXS`   | 4     |
-| `spaceS`    | 8     |
-| `spaceM`    | 12    |
-| `spaceL`    | 16    |
-| `spaceXL`   | 20    |
-| `spaceXXL`  | 24    |
-| `space3XL`  | 32    |
+- `primaryPressed` — the pressed tone each accent preset picks by hand;
+- `pressedOverlay` — the tint under a pressed row (`m3onSurface` at 7%).
 
-### Corner radii
+The source values the palette is built from sit in `Colours._base`, keyed on
+`System.darkTheme`; the accent comes from `System.accentOptions` by
+`System.accentKey`. Components never read `_base`.
 
-| Token       | Value |
-|-------------|-------|
-| `radiusS`   | 8     |
-| `radiusM`   | 12    |
-| `radiusL`   | 14    |
-| `radiusXL`  | 18    |
+The **Nothing** design (`System.designKey === "nothing"`) keeps surfaces
+neutral and spends the accent only on primary actions and alerts; it is
+implemented inside the palette, so no call site changes with it.
 
-### Font sizes (semantic)
+### `Colours.map` — colours that belong to the world
 
-| Token         | Value | Typical use                    |
-|---------------|-------|--------------------------------|
-| `fontTiny`    | 10    | Smallest meta                  |
-| `fontCaption` | 11    | Captions, timestamps           |
-| `fontSmall`   | 12    | Secondary body                 |
-| `fontBody`    | 13    | Body text                      |
-| `fontLabel`   | 14    | Form labels, list items        |
-| `fontMedium`  | 15    | Emphasized labels              |
-| `fontLarge`   | 16    | Tab labels                     |
-| `fontTitle`   | 18    | Card titles, menu titles       |
-| `fontDisplay` | 20    | Hero text (track title etc.)   |
+A speed-limit sign is white with a red ring whatever the accent is, and map
+pins sit on map tiles rather than on our surfaces. These are deliberately
+**not** derived from the palette, and a rebrand should leave them alone:
+marker outline and shadow, the dropped pin, the regulatory sign's face, ring
+and text, the speed-camera amber-on-black, and the attribution text and halo.
 
-### Icon sizes
+### Data colours
 
-| Token     | Value |
-|-----------|-------|
-| `iconXS`  | 14    |
-| `iconS`   | 18    |
-| `iconM`   | 22    |
-| `iconL`   | 26    |
-| `iconXL`  | 32    |
+POI category colours live in `Poi.qml` (`Poi.color(category)`). They are
+data — fuel is orange, a pharmacy teal — not UI chrome.
 
-### Animation durations (ms)
+## Tokens
 
-| Token        | Value | Use                           |
-|--------------|-------|-------------------------------|
-| `durFast`    | 150   | Pressed-state color flash     |
-| `durNormal`  | 220   | Most transitions              |
-| `durSlow`    | 260   | State changes (height etc.)   |
-| `durSlower`  | 300   | Toast fade-out                |
+- **`spacing`, `padding`, `rounding`** — named steps (`small`, `medium`,
+  `large`, `largeIncreased`, `extraLarge`, …).
+- **`font`** — role-based fonts: `body`, `label`, `title` (small / medium /
+  large) and `icon`. The Nothing design changes these (wide-tracked caps for
+  labels, bolder titles) in one place.
+- **`fontSize`** — a pixel scale (`micro` 9 … `display` 20) for call sites that
+  set `font.pixelSize`. Kept separate from `font` so migrating off the legacy
+  library did not silently rescale text from px to pt; moving those sites onto
+  role fonts is a visual change for its own pass.
+- **`icon`**, **`control`** (minimum touch sizes — `medium` is the floor for
+  anything tapped while driving), **`border.hairline`**.
+- **`anim`** — durations and easing curves. Every duration is gated on the
+  user's animation preference.
 
-### Tappable sizes
+## Rules
 
-| Token       | Value |
-|-------------|-------|
-| `btnSmall`  | 36    |
-| `btnMedium` | 44    |
-| `btnLarge`  | 56    |
-| `btnXLarge` | 64    |
+Enforced by `tests/ui_tokens.py` (run by `ctest`, and on its own with
+`python3 src/elise/tests/ui_tokens.py`):
 
-### Player card geometry
+- no `System.<colour>` anywhere — use `Colours.palette`;
+- no hex colour literal outside `Colours.qml` and `Poi.qml`, and no
+  `"white"`/`"black"` outside `Colours.qml` — use a role, or `Colours.map`
+  for world colours;
+- no numeric `font.pixelSize` outside `Tokens.qml`.
 
-| Token                | Value | Meaning                                       |
-|----------------------|-------|-----------------------------------------------|
-| `playerCollapsedH`   | 88    | Height of the bottom bar                      |
-| `playerHalfH`        | 180   | Height of the half-expanded info card         |
-| `playerSideInset`    | 12    | Left/right gap from screen when not expanded  |
-| `playerCollapsedArt` | 40    | Thumbnail in the collapsed bar                |
-| `playerExpandedArt`  | 76    | Artwork in the expanded view                  |
-| `playerGridArt`      | 110   | Album squares in browse grids                 |
+Not enforced, but the same principle:
 
-### Drag pill / menu / hairlines
+- **Component geometry is not a design token.** The player bar's height, a
+  keycap's type size, the speed readout sized against its 64 px disc — these
+  describe one component, so they are named `readonly property` constants in
+  that component. A token is a value shared across unrelated components that
+  defines a look.
+- Arithmetic on a token (`Tokens.spacing.large + 3`) usually means a token is
+  missing.
+- Accent is signal, not decoration: primary actions, progress, active state.
 
-| Token              | Value | Use                                  |
-|--------------------|-------|--------------------------------------|
-| `dragPillW`        | 36    | Width of cosmetic drag indicator     |
-| `dragPillH`        | 4     | Height of drag indicator             |
-| `dragPillR`        | 2     | Corner radius of drag indicator      |
-| `menuHeaderH`      | 64    | Height of `Menu` header bar          |
-| `borderHairline`   | 1     | 1-px border / divider                |
-| `dragSnapVelocity` | 600   | px/s threshold for fast snap (unused yet) |
+## Checking a restyle
 
-## Authoring rules
+Most of the map overlays never appear on a desk without GPS. They take their
+data as properties, so they can be rendered with fixed values; see
+`docs/elise/input-replay.md` for driving and grabbing the real app, which is
+how the move onto this palette was compared screen by screen.
 
-- **Never** hard-code spacing, radius, font, icon size, duration, or button
-  height in component QML. Use a Theme token. Add a token if none fits.
-- **Never** hard-code a color. Use `System.<token>`. Add a `Q_PROPERTY` to
-  `SystemController` if a new color is genuinely needed (and confirm it
-  works in both dark and light).
-- The brand accent gold (`System.accent`) is used sparingly: play/pause
-  background, progress bar fill, nav distance text, active nav direction
-  icon. Avoid for general UI surfaces.
+## SVG icons
 
-## SVG icon convention
-
-Icons under `src/elise/icons/` are monochrome `fill="white"` SVGs. `SvgIcon`
-applies `MultiEffect.colorization` to recolor them to any token at runtime.
-Stroke-based icons will not colorize correctly — convert to fills before
-adding.
+Icons under `src/elise/icons/` are monochrome `fill="white"` SVGs; `SvgIcon`
+recolours them at runtime with `MultiEffect.colorization` (default
+`Colours.palette.m3onSurface`). Stroke-based icons do not colourise — convert
+them to fills before adding.
