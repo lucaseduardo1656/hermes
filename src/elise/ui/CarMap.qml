@@ -137,30 +137,6 @@ Item {
     // Long-press dropped pin (Google-style "drop a pin").
     property var _droppedPin: null         // QtPositioning.coordinate or null
 
-    // Human label from the fine Overture/OSM category (falls back to bucket).
-    readonly property var _subLabels: ({
-        "restaurant":"Restaurante","bar":"Bar","pub":"Bar","cafe":"Café",
-        "coffee_shop":"Cafeteria","fast_food_restaurant":"Fast food","bakery":"Padaria",
-        "pizza_restaurant":"Pizzaria","ice_cream_shop":"Sorveteria","snack_bar":"Lanchonete",
-        "churrascaria":"Churrascaria","steakhouse":"Churrascaria",
-        "beauty_salon":"Salão de beleza","nail_salon":"Manicure","hair_salon":"Cabeleireiro",
-        "barber":"Barbearia","spa":"Spa",
-        "supermarket":"Supermercado","grocery_store":"Mercearia","convenience_store":"Conveniência",
-        "pharmacy":"Farmácia","drugstore":"Farmácia",
-        "hospital":"Hospital","clinic":"Clínica","doctor":"Médico","dentist":"Dentista",
-        "bank":"Banco","atm":"Caixa eletrônico",
-        "hotel":"Hotel","motel":"Motel","pousada":"Pousada",
-        "gas_station":"Posto de combustível","clothing_store":"Loja de roupas",
-        "shoe_store":"Calçados","furniture_store":"Móveis","hardware_store":"Material de construção",
-        "electronics_store":"Eletrônicos","pet_store":"Pet shop","bookstore":"Livraria",
-        "gym":"Academia","school":"Escola","church":"Igreja","place_of_worship":"Igreja",
-        "cathedral":"Catedral","chapel":"Capela","mosque":"Mesquita","temple":"Templo",
-        "park":"Parque","garden":"Jardim","playground":"Playground","beach":"Praia",
-        "museum":"Museu","viewpoint":"Mirante","monument":"Monumento","art_gallery":"Galeria",
-        "college_university":"Faculdade","university":"Universidade","library":"Biblioteca",
-        "stadium":"Estádio","zoo":"Zoológico","theme_park":"Parque temático",
-        "landmark_and_historical_building":"Ponto histórico"
-    })
 
     signal swipeUpFromBottom()
     property var  destination: null         // QtPositioning.coordinate or null
