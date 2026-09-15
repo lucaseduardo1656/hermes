@@ -321,6 +321,16 @@ if(NOT CMAKE_CROSSCOMPILING)
             core/orbs/shaders/orb.vert
             core/orbs/shaders/orb.frag
     )
+
+    # Scripted touch for reproducing input bugs on the desktop, loaded into an
+    # unmodified elise as a Qt generic plugin; see
+    # tools/input-replay/InputReplay.cpp. Never built for the image.
+    find_package(Qt6 REQUIRED COMPONENTS GuiPrivate)
+    qt_add_plugin(elise_input_replay SHARED PLUGIN_TYPE generic CLASS_NAME InputReplayPlugin)
+    target_sources(elise_input_replay PRIVATE tools/input-replay/InputReplay.cpp)
+    target_link_libraries(elise_input_replay PRIVATE Qt6::Gui Qt6::GuiPrivate Qt6::Quick)
+    set_target_properties(elise_input_replay PROPERTIES
+        LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/plugins/generic)
 endif()
 
 install(TARGETS elise DESTINATION /usr/bin)

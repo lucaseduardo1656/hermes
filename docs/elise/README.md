@@ -12,6 +12,7 @@ Qt 6 / QML car infotainment frontend running on Raspberry Pi 5 under cage.
 - [desktop-dev.md](desktop-dev.md) — run the UI on a workstation, no Pi in the loop
 - [dictation.md](dictation.md) — the keyboard's microphone key: offline speech to text
 - [thinking-orb.md](thinking-orb.md) — the animated logo: native port of thinking-orbs, golden + pixel verified
+- [input-replay.md](input-replay.md) — scripted touch for reproducing input bugs on the desktop
 
 ## Source layout
 

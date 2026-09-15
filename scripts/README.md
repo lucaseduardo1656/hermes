@@ -14,6 +14,7 @@ directly.
 |---|---|
 | `./scripts/dev.sh` | **UI loop on the desktop** — run the app on this machine at 1024x600 |
 | `./scripts/dev.sh --watch` | ... and restart on every QML edit (no rebuild) |
+| `./scripts/dev.sh --replay=s.json` | drive the app with scripted touch; exit status is the result |
 | `./scripts/build.sh host` | x86 host build — fast "does the QML compile" check |
 | `./scripts/build.sh arm` | aarch64 cross build → `/tmp/hermes-cross-build/elise` |
 | `./scripts/deploy.sh` | **dev loop**: cross-build → ship to Pi → restart → journal tail |

@@ -4,6 +4,7 @@
 #   ./scripts/dev.sh              # build, then run once
 #   ./scripts/dev.sh --watch      # ... and restart on any QML edit
 #   ./scripts/dev.sh --no-build   # skip the C++ build (QML-only iteration)
+#   ./scripts/dev.sh --replay=s.json  # drive it with scripted touch (tools/input-replay)
 #
 # The point is to iterate on the interface without a Pi in the loop. QML is read
 # from src/elise/ui through an import-path overlay rather than from the compiled
@@ -20,12 +21,13 @@ DEV_PID="$HOST_BUILD/.dev.pid"        # so a previous run can be stopped: kill $
 PANEL_W=${PANEL_W:-1024}               # WaveShare WS170120 — match it or layout lies
 PANEL_H=${PANEL_H:-600}
 
-do_build=1; do_watch=0
+do_build=1; do_watch=0; replay=""
 for a in "$@"; do
   case "$a" in
     --watch)    do_watch=1 ;;
     --no-build) do_build=0 ;;
-    -h|--help)  sed -n '2,12p' "$0"; exit 0 ;;
+    --replay=*) replay="${a#--replay=}" ;;
+    -h|--help)  sed -n '2,13p' "$0"; exit 0 ;;
     *)          die "unknown option: $a (see --help)" ;;
   esac
 done
@@ -80,6 +82,14 @@ build_env() {
   # so installing the package later silently takes over.
   if ! command -v whisper-cli >/dev/null 2>&1 && [ -x "$models/bin/whisper-cli" ]; then
     DEV_ENV+=("ELISE_WHISPER_BIN=$models/bin/whisper-cli")
+  fi
+
+  # Scripted input: a Qt generic plugin feeding touch through the window-system
+  # queue, for reproducing input bugs without a panel (tools/input-replay).
+  if [ -n "$replay" ]; then
+    [ -f "$replay" ] || die "no replay script at $replay"
+    DEV_ENV+=("QT_PLUGIN_PATH=$HOST_BUILD/plugins"
+              "QT_QPA_GENERIC_PLUGINS=elise-replay:$(realpath "$replay")")
   fi
 }
 
@@ -142,8 +152,13 @@ build_env
 start_elise
 
 if [ $do_watch -eq 0 ]; then
-  wait "$ELISE_PID" 2>/dev/null || true
-  exit 0
+  # Pass the app's exit status on: a replay script that ends in `quit` exits
+  # non-zero when an expectation failed, and that has to reach the caller.
+  status=0
+  wait "$ELISE_PID" 2>/dev/null || status=$?
+  ELISE_PID=""
+  rm -f "$DEV_PID"
+  exit $status
 fi
 
 ok "watching $ELISE_SRC/ui — edit any .qml and it restarts"

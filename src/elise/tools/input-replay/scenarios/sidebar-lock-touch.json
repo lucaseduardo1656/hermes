@@ -1,0 +1,552 @@
+[
+ {
+  "wait": 3000
+ },
+ {
+  "log": "open settings"
+ },
+ {
+  "tap": {
+   "item": "Fab",
+   "where": {
+    "symbol": "settings"
+   }
+  }
+ },
+ {
+  "wait": 1200
+ },
+ {
+  "expect": {
+   "item": "SettingsMenu",
+   "prop": "open",
+   "equals": true
+  }
+ },
+ {
+  "log": "P1 clean taps"
+ },
+ {
+  "tap": {
+   "item": "SettingsSidebarItem",
+   "where": {
+    "label": "Áudio"
+   }
+  }
+ },
+ {
+  "wait": 500
+ },
+ {
+  "expect": {
+   "item": "SettingsMenu",
+   "prop": "activePage",
+   "equals": "som"
+  }
+ },
+ {
+  "tap": {
+   "item": "SettingsSidebarItem",
+   "where": {
+    "label": "Conectividade"
+   }
+  }
+ },
+ {
+  "wait": 500
+ },
+ {
+  "expect": {
+   "item": "SettingsMenu",
+   "prop": "activePage",
+   "equals": "conectividade"
+  }
+ },
+ {
+  "tap": {
+   "item": "SettingsSidebarItem",
+   "where": {
+    "label": "Veículo"
+   }
+  }
+ },
+ {
+  "wait": 500
+ },
+ {
+  "expect": {
+   "item": "SettingsMenu",
+   "prop": "activePage",
+   "equals": "veiculo"
+  }
+ },
+ {
+  "tap": {
+   "item": "SettingsSidebarItem",
+   "where": {
+    "label": "Aparência"
+   }
+  }
+ },
+ {
+  "wait": 500
+ },
+ {
+  "expect": {
+   "item": "SettingsMenu",
+   "prop": "activePage",
+   "equals": "interface"
+  }
+ },
+ {
+  "tap": {
+   "item": "SettingsSidebarItem",
+   "where": {
+    "label": "Mapas offline"
+   }
+  }
+ },
+ {
+  "wait": 500
+ },
+ {
+  "expect": {
+   "item": "SettingsMenu",
+   "prop": "activePage",
+   "equals": "mapasOffline"
+  }
+ },
+ {
+  "tap": {
+   "item": "SettingsSidebarItem",
+   "where": {
+    "label": "Connected devices"
+   }
+  }
+ },
+ {
+  "wait": 500
+ },
+ {
+  "expect": {
+   "item": "SettingsMenu",
+   "prop": "activePage",
+   "equals": "bluetooth"
+  }
+ },
+ {
+  "tap": {
+   "item": "SettingsSidebarItem",
+   "where": {
+    "label": "Áudio"
+   }
+  }
+ },
+ {
+  "wait": 500
+ },
+ {
+  "expect": {
+   "item": "SettingsMenu",
+   "prop": "activePage",
+   "equals": "som"
+  }
+ },
+ {
+  "log": "P2 taps with 6 px wobble (under the 28 px drag threshold)"
+ },
+ {
+  "tap": {
+   "item": "SettingsSidebarItem",
+   "where": {
+    "label": "Áudio"
+   }
+  },
+  "jitter": 6
+ },
+ {
+  "wait": 500
+ },
+ {
+  "expect": {
+   "item": "SettingsMenu",
+   "prop": "activePage",
+   "equals": "som"
+  }
+ },
+ {
+  "tap": {
+   "item": "SettingsSidebarItem",
+   "where": {
+    "label": "Conectividade"
+   }
+  },
+  "jitter": 6
+ },
+ {
+  "wait": 500
+ },
+ {
+  "expect": {
+   "item": "SettingsMenu",
+   "prop": "activePage",
+   "equals": "conectividade"
+  }
+ },
+ {
+  "tap": {
+   "item": "SettingsSidebarItem",
+   "where": {
+    "label": "Veículo"
+   }
+  },
+  "jitter": 6
+ },
+ {
+  "wait": 500
+ },
+ {
+  "expect": {
+   "item": "SettingsMenu",
+   "prop": "activePage",
+   "equals": "veiculo"
+  }
+ },
+ {
+  "tap": {
+   "item": "SettingsSidebarItem",
+   "where": {
+    "label": "Aparência"
+   }
+  },
+  "jitter": 6
+ },
+ {
+  "wait": 500
+ },
+ {
+  "expect": {
+   "item": "SettingsMenu",
+   "prop": "activePage",
+   "equals": "interface"
+  }
+ },
+ {
+  "tap": {
+   "item": "SettingsSidebarItem",
+   "where": {
+    "label": "Mapas offline"
+   }
+  },
+  "jitter": 6
+ },
+ {
+  "wait": 500
+ },
+ {
+  "expect": {
+   "item": "SettingsMenu",
+   "prop": "activePage",
+   "equals": "mapasOffline"
+  }
+ },
+ {
+  "tap": {
+   "item": "SettingsSidebarItem",
+   "where": {
+    "label": "Connected devices"
+   }
+  },
+  "jitter": 6
+ },
+ {
+  "wait": 500
+ },
+ {
+  "expect": {
+   "item": "SettingsMenu",
+   "prop": "activePage",
+   "equals": "bluetooth"
+  }
+ },
+ {
+  "tap": {
+   "item": "SettingsSidebarItem",
+   "where": {
+    "label": "Áudio"
+   }
+  },
+  "jitter": 6
+ },
+ {
+  "wait": 500
+ },
+ {
+  "expect": {
+   "item": "SettingsMenu",
+   "prop": "activePage",
+   "equals": "som"
+  }
+ },
+ {
+  "log": "P3 drag that starts on an item, then an ordinary tap"
+ },
+ {
+  "drag": {
+   "from": {
+    "item": "SettingsSidebarItem",
+    "where": {
+     "label": "Veículo"
+    }
+   },
+   "by": [
+    0,
+    -70
+   ],
+   "ms": 300,
+   "steps": 12
+  }
+ },
+ {
+  "wait": 700
+ },
+ {
+  "print": {
+   "item": "SettingsMenu",
+   "prop": "activePage"
+  }
+ },
+ {
+  "tap": {
+   "item": "SettingsSidebarItem",
+   "where": {
+    "label": "Áudio"
+   }
+  }
+ },
+ {
+  "wait": 500
+ },
+ {
+  "expect": {
+   "item": "SettingsMenu",
+   "prop": "activePage",
+   "equals": "som"
+  }
+ },
+ {
+  "tap": {
+   "item": "SettingsSidebarItem",
+   "where": {
+    "label": "Conectividade"
+   }
+  }
+ },
+ {
+  "wait": 500
+ },
+ {
+  "expect": {
+   "item": "SettingsMenu",
+   "prop": "activePage",
+   "equals": "conectividade"
+  }
+ },
+ {
+  "log": "P4 wobble past the drag threshold on an item, then taps"
+ },
+ {
+  "tap": {
+   "item": "SettingsSidebarItem",
+   "where": {
+    "label": "Veículo"
+   }
+  },
+  "jitter": 35,
+  "hold": 160
+ },
+ {
+  "wait": 600
+ },
+ {
+  "print": {
+   "item": "SettingsMenu",
+   "prop": "activePage"
+  }
+ },
+ {
+  "tap": {
+   "item": "SettingsSidebarItem",
+   "where": {
+    "label": "Áudio"
+   }
+  }
+ },
+ {
+  "wait": 500
+ },
+ {
+  "expect": {
+   "item": "SettingsMenu",
+   "prop": "activePage",
+   "equals": "som"
+  }
+ },
+ {
+  "tap": {
+   "item": "SettingsSidebarItem",
+   "where": {
+    "label": "Aparência"
+   }
+  }
+ },
+ {
+  "wait": 500
+ },
+ {
+  "expect": {
+   "item": "SettingsMenu",
+   "prop": "activePage",
+   "equals": "interface"
+  }
+ },
+ {
+  "log": "P5 long press, then taps"
+ },
+ {
+  "tap": {
+   "item": "SettingsSidebarItem",
+   "where": {
+    "label": "Conectividade"
+   }
+  },
+  "hold": 700
+ },
+ {
+  "wait": 500
+ },
+ {
+  "expect": {
+   "item": "SettingsMenu",
+   "prop": "activePage",
+   "equals": "conectividade"
+  }
+ },
+ {
+  "tap": {
+   "item": "SettingsSidebarItem",
+   "where": {
+    "label": "Áudio"
+   }
+  }
+ },
+ {
+  "wait": 500
+ },
+ {
+  "expect": {
+   "item": "SettingsMenu",
+   "prop": "activePage",
+   "equals": "som"
+  }
+ },
+ {
+  "log": "P6 rapid taps"
+ },
+ {
+  "tap": {
+   "item": "SettingsSidebarItem",
+   "where": {
+    "label": "Aparência"
+   }
+  },
+  "hold": 40
+ },
+ {
+  "wait": 60
+ },
+ {
+  "tap": {
+   "item": "SettingsSidebarItem",
+   "where": {
+    "label": "Veículo"
+   }
+  },
+  "hold": 40
+ },
+ {
+  "wait": 60
+ },
+ {
+  "tap": {
+   "item": "SettingsSidebarItem",
+   "where": {
+    "label": "Áudio"
+   }
+  },
+  "hold": 40
+ },
+ {
+  "wait": 600
+ },
+ {
+  "expect": {
+   "item": "SettingsMenu",
+   "prop": "activePage",
+   "equals": "som"
+  }
+ },
+ {
+  "tap": {
+   "item": "SettingsSidebarItem",
+   "where": {
+    "label": "Conectividade"
+   }
+  }
+ },
+ {
+  "wait": 500
+ },
+ {
+  "expect": {
+   "item": "SettingsMenu",
+   "prop": "activePage",
+   "equals": "conectividade"
+  }
+ },
+ {
+  "log": "P7 tap the page pane, then the sidebar"
+ },
+ {
+  "tap": {
+   "item": "Text",
+   "where": {
+    "text": "Conectividade"
+   }
+  }
+ },
+ {
+  "wait": 400
+ },
+ {
+  "tap": {
+   "item": "SettingsSidebarItem",
+   "where": {
+    "label": "Veículo"
+   }
+  }
+ },
+ {
+  "wait": 500
+ },
+ {
+  "expect": {
+   "item": "SettingsMenu",
+   "prop": "activePage",
+   "equals": "veiculo"
+  }
+ },
+ {
+  "quit": true
+ }
+]
