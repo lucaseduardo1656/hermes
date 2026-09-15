@@ -26,7 +26,7 @@ RadioButton {
             anchors.margins: -Tokens.padding.small
             color: root.checked ? Colours.palette.m3onSurface : Colours.palette.m3primary
             z: -1
-            onClicked: root.click()
+            onTapped: root.click()
         }
 
         StyledRect {

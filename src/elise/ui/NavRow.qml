@@ -27,7 +27,7 @@ ConnectedRect {
     implicitHeight: navLayout.implicitHeight + navLayout.anchors.margins * 2
 
     StateLayer {
-        onClicked: root.clicked()
+        onTapped: root.clicked()
     }
 
     RowLayout {

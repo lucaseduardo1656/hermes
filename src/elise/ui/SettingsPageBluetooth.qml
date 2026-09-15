@@ -94,7 +94,7 @@ Item {
                         implicitHeight: devLayout.implicitHeight + devLayout.anchors.margins * 2
                         radius: Tokens.rounding.extraSmall
                         disabled: loading
-                        onClicked: if (!loading) root._onDeviceTap(modelData)
+                        onTapped: if (!loading) root._onDeviceTap(modelData)
 
                         RowLayout {
                             id: devLayout
@@ -159,7 +159,7 @@ Item {
                                 }
                                 StateLayer {
                                     disabled: dev.loading
-                                    onClicked: root._onDeviceOptions(dev.modelData)
+                                    onTapped: root._onDeviceOptions(dev.modelData)
                                 }
                             }
                         }
@@ -174,7 +174,7 @@ Item {
 
                     StateLayer {
                         disabled: !Settings.bluetooth.powered
-                        onClicked: { Settings.bluetooth.startScan(); root.view = "pair" }
+                        onTapped: { Settings.bluetooth.startScan(); root.view = "pair" }
                     }
 
                     RowLayout {
@@ -273,7 +273,7 @@ Item {
                         bottomLeftRadius: index === availList.list.count - 1 ? Tokens.rounding.extraLarge : radius
                         bottomRightRadius: index === availList.list.count - 1 ? Tokens.rounding.extraLarge : radius
                         disabled: pairing
-                        onClicked: if (!pairing) Settings.bluetooth.pair(modelData.address)
+                        onTapped: if (!pairing) Settings.bluetooth.pair(modelData.address)
 
                         RowLayout {
                             id: ndLayout

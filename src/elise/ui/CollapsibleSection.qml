@@ -63,7 +63,7 @@ ColumnLayout {
             color: Colours.palette.m3onSurface
             radius: Tokens.rounding.large
             showHoverBackground: false
-            onClicked: {
+            onTapped: {
                 root.toggleRequested();
                 root.expanded = !root.expanded;
             }

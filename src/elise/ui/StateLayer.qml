@@ -5,6 +5,20 @@ import Elise
 // Port of Caelestia's components/StateLayer.qml — M3 hover/press ripple. Uses
 // the CUtils.clamp shim; otherwise verbatim.
 MouseArea {
+    // Tap handling inside a Flickable.
+    //
+    // Every settings page is a Flickable, and a Flickable steals the press once
+    // the finger drifts past the drag threshold. When it does, a MouseArea gets
+    // `canceled` rather than `clicked`: the ripple has already appeared, so the
+    // tap looks accepted and nothing runs. On the resistive WaveShare panel —
+    // which jitters the instant a finger lands, hence the raised
+    // startDragDistance in main.cpp — that becomes rows needing five taps.
+    //
+    // preventStealing is the wrong tool: it makes taps reliable but stops the
+    // page scrolling whenever the drag happens to start on a control, and Qt
+    // will not hand the grab back mid-gesture once the Flickable has given up.
+    // A TapHandler on a passive grab is built for this — see the policy note
+    // at the handler itself.
     id: root
 
     property bool disabled
@@ -17,6 +31,10 @@ MouseArea {
 
     property real pressX: width / 2
     property real pressY: height / 2
+
+    // Consumers use this instead of the MouseArea's own clicked, which the
+    // Flickable can swallow. Emitted by the TapHandler at the end of the file.
+    signal tapped()
     property real circleRadius
 
     property alias color: base.color
@@ -192,5 +210,18 @@ MouseArea {
         Anim {
             type: Anim.DefaultEffects
         }
+    }
+    TapHandler {
+        enabled: !root.disabled
+        // DragThreshold takes only a *passive* grab. Qt's own docs single this
+        // policy out for cooperating with event-handling Items — which is
+        // exactly a control inside a Flickable: the Flickable is free to take
+        // the exclusive grab and scroll, while this handler still sees the
+        // points and can recognise the tap. The bounds-based policies take the
+        // exclusive grab on press and hold it until release, which is the same
+        // trap as preventStealing: the page stops scrolling whenever the drag
+        // happens to start on a control.
+        gesturePolicy: TapHandler.DragThreshold
+        onTapped: root.tapped()
     }
 }

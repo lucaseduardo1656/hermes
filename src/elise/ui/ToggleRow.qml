@@ -26,10 +26,6 @@ ConnectedRect {
     // an imperative assignment destroys that binding — after the first tap the
     // switch would go optimistic and stop reflecting reality, so a backend that
     // refused the change would still read as applied on screen.
-    StateLayer {
-        onClicked: root.toggled(!root.checked)
-    }
-
     RowLayout {
         id: rowLayout
 
@@ -71,11 +67,17 @@ ConnectedRect {
             checked: root.checked
             enabled: root.enabled
 
-            MouseArea {
-                anchors.fill: parent
-                enabled: root.enabled
-                onClicked: root.toggled(!root.checked)
-            }
         }
+    }
+
+    // Declared last so it sits above the row: one input path for the whole
+    // control, including the switch. Two competing MouseAreas — one here and
+    // one over the switch — meant a tap landing on the thumb went to a
+    // different handler than a tap beside it, and only one of them survived
+    // the Flickable.
+    StateLayer {
+        anchors.fill: parent
+        enabled: root.enabled
+        onTapped: root.toggled(!root.checked)
     }
 }

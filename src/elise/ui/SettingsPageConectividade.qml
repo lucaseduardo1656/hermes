@@ -95,7 +95,7 @@ VerticalFadeFlickable {
                 radius: Tokens.rounding.extraSmall
                 disabled: connecting
 
-                onClicked: if (!connecting) page._onNetworkTap(modelData)
+                onTapped: if (!connecting) page._onNetworkTap(modelData)
 
                 RowLayout {
                     id: netLayout
@@ -159,7 +159,7 @@ VerticalFadeFlickable {
                         }
                         StateLayer {
                             disabled: net.connecting || !(net.saved || net.current)
-                            onClicked: page._onNetworkOptions(net.modelData)
+                            onTapped: page._onNetworkOptions(net.modelData)
                         }
                     }
                 }

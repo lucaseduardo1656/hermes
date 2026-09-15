@@ -279,7 +279,7 @@ Item {
 
                             StateLayer {
                                 radius: Tokens.rounding.medium
-                                onClicked: root.tab = modelData.k
+                                onTapped: root.tab = modelData.k
                             }
                             Column {
                                 id: _tcol

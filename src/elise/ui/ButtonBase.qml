@@ -73,7 +73,7 @@ StyledRect {
 
         color: root.internalChecked ? root.activeOnColour : root.inactiveOnColour
         disabled: root.disabled
-        onClicked: {
+        onTapped: {
             if (root.isToggle)
                 root.internalChecked = !root.internalChecked;
             root.clicked();

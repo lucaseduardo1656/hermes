@@ -45,7 +45,7 @@ Item {
             topRightRadius: parent.topRightRadius
             bottomLeftRadius: parent.bottomLeftRadius
             bottomRightRadius: parent.bottomRightRadius
-            onClicked: root.clicked()
+            onTapped: root.clicked()
         }
 
         RowLayout {
