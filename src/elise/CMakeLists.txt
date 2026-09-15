@@ -179,6 +179,18 @@ qt_add_qml_module(elise
         ui/Poi.qml
         ui/Notifs.qml
         ui/LoadingIndicator.qml
+        ui/SpeedHud.qml
+        ui/SpeedLimitSign.qml
+        ui/PoiCard.qml
+        ui/SpeedCameraAlert.qml
+        ui/MarkerStylePicker.qml
+        ui/LocationPill.qml
+        ui/MapAttribution.qml
+        ui/DroppedPin.qml
+        ui/DestinationPin.qml
+        ui/PoiMarker.qml
+        ui/SpeedCameraMarker.qml
+        ui/LocationMarker.qml
 )
 
 qt_add_resources(elise "elise_icons"

@@ -1018,7 +1018,6 @@ Item {
                 const dy = _drag._gLastY - _drag._gStartY
                 const net = Math.sqrt(dx * dx + dy * dy)
                 const dt  = Date.now() - _drag._gStartTime
-                console.warn("TAP end net=" + net.toFixed(0) + " dt=" + dt)
                 _drag._gActive = false
                 if (net < 35 && dt < 600) {
                     const c = _map.toCoordinate(Qt.point(_drag._gStartX, _drag._gStartY), false)
@@ -1113,122 +1112,25 @@ Item {
             visible: GPS.valid
             coordinate: root._smoothCoord
             anchorPoint.x: 32; anchorPoint.y: 32
-            sourceItem: Item {
-                width: 64; height: 64
-
-                // ── Style 0: classic dot + chevron ───────────────────────────
-                Item {
-                    visible: root._markerStyle === 0
-                    anchors.fill: parent
-
-                    Rectangle {
-                        // The ring is the real accuracy radius converted to
-                        // pixels, so it has to track zoom. It used to be
-                        // clamped to a flat 80 px, which froze it from about
-                        // zoom 17 up — the ring stopped growing while the map
-                        // kept magnifying under it, quietly understating how
-                        // uncertain the fix was. Clamp against the viewport
-                        // instead: a ring wider than the screen still reads
-                        // as "very uncertain", which is the honest message.
-                        readonly property real _r: {
-                            if (!GPS.accuracyValid || GPS.horizontalAccuracy <= 0)
-                                return 0
-                            const px = GPS.horizontalAccuracy / root._mpp
-                            return Math.min(px, Math.max(root.width, root.height))
-                        }
-                        anchors.centerIn: parent
-                        width: _r * 2; height: _r * 2; radius: _r
-                        color: Colours.palette.m3primary; opacity: 0.15
-                        visible: _r > 18
-                    }
-                    Item {
-                        anchors.centerIn: parent; width: 64; height: 64
-                        rotation: root._headingValid ? ((root._heading - root.bearing) % 360 + 360) % 360 : 0
-                        visible: root._headingValid
-                        Shape { anchors.fill: parent
-                            ShapePath { fillColor: "white"; strokeColor: "transparent"
-                                PathMove { x:32; y: 4 } PathLine { x:40; y:23 }
-                                PathLine { x:32; y:18 } PathLine { x:24; y:23 }
-                                PathLine { x:32; y: 4 } } }
-                    }
-                    Rectangle { anchors.centerIn: parent; width:28; height:28; radius:14; color:"white" }
-                    Rectangle { anchors.centerIn: parent; width:22; height:22; radius:11; color:Colours.palette.m3primary }
+            sourceItem: LocationMarker {
+                markerStyle: root._markerStyle
+                headingValid: root._headingValid
+                headingAngle: ((root._heading - root.bearing) % 360 + 360) % 360
+                // The ring is the real accuracy radius converted to
+                // pixels, so it has to track zoom. It used to be
+                // clamped to a flat 80 px, which froze it from about
+                // zoom 17 up — the ring stopped growing while the map
+                // kept magnifying under it, quietly understating how
+                // uncertain the fix was. Clamp against the viewport
+                // instead: a ring wider than the screen still reads
+                // as "very uncertain", which is the honest message.
+                accuracyPx: {
+                    if (!GPS.accuracyValid || GPS.horizontalAccuracy <= 0)
+                        return 0
+                    const px = GPS.horizontalAccuracy / root._mpp
+                    return Math.min(px, Math.max(root.width, root.height))
                 }
-
-                // ── Style 1: pulse beacon ─────────────────────────────────────
-                Item {
-                    visible: root._markerStyle === 1
-                    anchors.fill: parent
-
-                    Rectangle {
-                        anchors.centerIn: parent; width:22; height:22; radius:11
-                        color:"transparent"; border.color:Colours.palette.m3primary; border.width:2
-                        SequentialAnimation on scale { loops:Animation.Infinite
-                            NumberAnimation { from:1; to:3.2; duration:1300; easing.type:Easing.OutQuad }
-                            PauseAnimation  { duration:400 } }
-                        SequentialAnimation on opacity { loops:Animation.Infinite
-                            NumberAnimation { from:0.75; to:0; duration:1300; easing.type:Easing.OutQuad }
-                            PauseAnimation  { duration:400 } }
-                    }
-                    Item {
-                        anchors.centerIn: parent; width:64; height:64
-                        rotation: root._headingValid ? ((root._heading - root.bearing) % 360 + 360) % 360 : 0
-                        visible: root._headingValid
-                        Shape { anchors.fill: parent
-                            ShapePath { fillColor:"white"; strokeColor:"transparent"
-                                PathMove { x:32; y: 4 } PathLine { x:40; y:23 }
-                                PathLine { x:32; y:18 } PathLine { x:24; y:23 }
-                                PathLine { x:32; y: 4 } } }
-                    }
-                    Rectangle { anchors.centerIn: parent; width:20; height:20; radius:10; color:"white" }
-                    Rectangle { anchors.centerIn: parent; width:14; height:14; radius: 7; color:Colours.palette.m3primary }
-                }
-
-                // ── Style 2: navigation arrow ─────────────────────────────────
-                Item {
-                    visible: root._markerStyle === 2
-                    anchors.fill: parent
-
-                    // The arrow is drawn in screen space over a map that
-                    // rotates under it, so subtracting the map bearing is what
-                    // keeps it aimed at a real direction on the ground rather
-                    // than following the camera.
-                    //
-                    // With no heading there is nothing to aim at. Rotating to
-                    // 0 would point it at the top of the screen — which reads
-                    // as "you are facing whichever way you just turned the
-                    // map", the one thing it must never claim. Fall back to a
-                    // plain dot: position known, heading not.
-                    Item {
-                        anchors.fill: parent
-                        visible: root._headingValid
-                        rotation: ((root._heading - root.bearing) % 360 + 360) % 360
-                        Shape {
-                            anchors.fill: parent
-                            ShapePath {
-                                fillColor: Colours.palette.m3primary; strokeColor:"white"; strokeWidth:2
-                                PathMove { x:32; y: 5 }
-                                PathLine { x:50; y:52 }
-                                PathLine { x:32; y:40 }
-                                PathLine { x:14; y:52 }
-                                PathLine { x:32; y: 5 }
-                            }
-                        }
-                    }
-                    Rectangle {
-                        anchors.centerIn: parent
-                        visible: !root._headingValid
-                        width: 26; height: 26; radius: 13
-                        color: Colours.palette.m3primary
-                        border.color: "white"; border.width: 2
-                    }
-                }
-
-                // Tap → open style picker
-                MouseArea {
-                    anchors.fill: parent
-                    onClicked: root._markerPickerVisible = !root._markerPickerVisible
-                }
+                onTapped: root._markerPickerVisible = !root._markerPickerVisible
             }
         }
 
@@ -1240,23 +1142,7 @@ Item {
                 : QtPositioning.coordinate(0, 0)
             anchorPoint.x: 16; anchorPoint.y: 40
             z: 5
-            sourceItem: Item {
-                width: 32; height: 40
-                Rectangle {       // tip
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    anchors.top: parent.top; anchors.topMargin: 20
-                    width: 12; height: 12; rotation: 45
-                    color: "#D32F2F"; border.color: "white"; border.width: 2; z: -1
-                }
-                Rectangle {       // head
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    anchors.top: parent.top
-                    width: 30; height: 30; radius: 15
-                    color: "#D32F2F"; border.color: "white"; border.width: 2
-                    Rectangle { anchors.centerIn: parent; width: 10; height: 10
-                                radius: 5; color: "white" }
-                }
-            }
+            sourceItem: DroppedPin {}
         }
 
         // ── Destination pin ──────────────────────────────────────────────────
@@ -1265,42 +1151,7 @@ Item {
             coordinate: root.destination || QtPositioning.coordinate(0, 0)
             anchorPoint.x: 18
             anchorPoint.y: 44
-            sourceItem: Item {
-                width: 36; height: 44
-
-                Rectangle {       // shadow under tip
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    anchors.bottom: parent.bottom; anchors.bottomMargin: -2
-                    width: 14; height: 5
-                    radius: height / 2
-                    color: "#40000000"
-                }
-                Rectangle {       // tip
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    anchors.top: parent.top; anchors.topMargin: 24
-                    width: 14; height: 14
-                    rotation: 45
-                    color: Colours.palette.m3primary
-                    border.color: "#FFFFFF"
-                    border.width: 3
-                    z: -1
-                }
-                Rectangle {       // head
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    anchors.top: parent.top
-                    width: 36; height: 36
-                    radius: 18
-                    color: Colours.palette.m3primary
-                    border.color: "#FFFFFF"
-                    border.width: 3
-                    Rectangle {
-                        anchors.centerIn: parent
-                        width: 12; height: 12
-                        radius: 6
-                        color: "#FFFFFF"
-                    }
-                }
-            }
+            sourceItem: DestinationPin {}
         }
 
         // ── Route polyline — trimmed to remaining path (Waze/Tesla style) ───
@@ -1343,30 +1194,11 @@ Item {
                 // Reached by id, not by parent: sourceItem is not a visual
                 // child of the delegate, so the parent chain does not lead back
                 // here and every lookup through it resolved to undefined.
-                sourceItem: Rectangle {
-                    width: _poiMarker._isDot ? 12 : (_poiMarker._sel ? 36 : 28)
-                    height: width
-                    radius: width / 2
-                    color: Poi.color(_poiMarker.modelData.category)
-                    border.color: "white"
-                    border.width: _poiMarker._isDot ? 1.5 : (_poiMarker._sel ? 3 : 2)
-                    Behavior on width { NumberAnimation { duration: 120 } }
-
-                    Image {
-                        anchors.centerIn: parent
-                        width: parent.width * 0.58; height: width
-                        // Empty source for dots so no icon is decoded for a
-                        // marker that never shows one.
-                        source: _poiMarker._isDot
-                                  ? "" : Poi.icon(_poiMarker.modelData.category)
-                        visible: !_poiMarker._isDot
-                        sourceSize.width: 32; sourceSize.height: 32
-                        fillMode: Image.PreserveAspectFit; smooth: true
-                    }
-                    MouseArea {
-                        anchors.fill: parent
-                        onClicked: root._selectedPoi = _poiMarker.modelData
-                    }
+                sourceItem: PoiMarker {
+                    category: _poiMarker.modelData.category
+                    isDot: _poiMarker._isDot
+                    selected: _poiMarker._sel
+                    onTapped: root._selectedPoi = _poiMarker.modelData
                 }
             }
         }
@@ -1378,89 +1210,40 @@ Item {
                 required property var modelData
                 coordinate: QtPositioning.coordinate(modelData.lat, modelData.lon)
                 anchorPoint.x: 15; anchorPoint.y: 15
-                sourceItem: Rectangle {
-                    width: 30; height: 30; radius: 15
-                    color: "#222"
-                    border.color: "#FFC107"; border.width: 3
-                    SvgIcon {
-                        anchors.centerIn: parent
-                        size: 16; color: "#FFC107"
-                        source: "qrc:/icons/speed-camera.svg"
-                    }
-                }
+                sourceItem: SpeedCameraMarker {}
             }
         }
     }
 
     // ── Speed HUD ────────────────────────────────────────────────────────────
-    Rectangle {
+    SpeedHud {
         id: _speedHud
         anchors {
             left: parent.left; bottom: parent.bottom
             leftMargin: Tokens.spacing.large
             bottomMargin: Tokens.spacing.large + root.bottomOffset
         }
-        width: 64; height: 64; radius: 32
-        color: RoadInfo.overLimit ? "#D32F2F" : Colours.palette.m3surfaceContainerHigh
-        opacity: 0.92
-        border.color: RoadInfo.overLimit ? "#FF6B6B" : Colours.palette.m3outlineVariant
-        border.width: 1
         visible: GPS.valid && GPS.speed > 0.3
-
-        Behavior on color { ColorAnimation { duration: 250 } }
-        Behavior on anchors.bottomMargin {
-            NumberAnimation { duration: 250; easing.type: Easing.InOutCubic }
-        }
-
-        Text {
-            anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: 10 }
-            text: Math.round(root._speedKph)
-            color: RoadInfo.overLimit ? "white" : Colours.palette.m3onSurface
-            font.pixelSize: 22; font.weight: Font.Bold
-        }
-        Text {
-            anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 9 }
-            text: "km/h"
-            color: RoadInfo.overLimit ? "#FFE0E0" : Colours.palette.m3onSurfaceVariant
-            font.pixelSize: 11
-        }
+        speedKph: root._speedKph
+        overLimit: RoadInfo.overLimit
     }
 
     // ── Speed-limit sign (Brazil/EU style: red ring, number) ──────────────────
-    Rectangle {
+    SpeedLimitSign {
         id: _limitSign
         visible: GPS.valid && RoadInfo.speedLimit > 0
         anchors {
             left: _speedHud.right; verticalCenter: _speedHud.verticalCenter
             leftMargin: Tokens.spacing.small
         }
-        width: 60; height: 60; radius: 30
-        color: "white"
-        border.color: "#D32F2F"; border.width: 6
-
-        Behavior on opacity { NumberAnimation { duration: 200 } }
-
-        Text {
-            anchors.centerIn: parent
-            text: RoadInfo.speedLimit
-            color: "#111111"
-            font.pixelSize: RoadInfo.speedLimit >= 100 ? 22 : 26
-            font.weight: Font.Black
-        }
+        limit: RoadInfo.speedLimit
     }
 
     // ── POI card (tap a place / drop a pin → details + actions) — Tesla style ─
     // Full-height side panel on the LEFT with the same edge gap as the toasts,
     // so it has room for richer content (place photos, search, reviews) later.
-    Rectangle {
+    PoiCard {
         id: _poiCard
-        readonly property bool _open: root._selectedPoi !== null
-        // Keep the card mounted while it animates out, and keep showing the last
-        // place so the content doesn't blank mid-slide.
-        property var _lastPoi: ({})
-        on_OpenChanged: if (_open) _lastPoi = root._selectedPoi
-
-        visible: opacity > 0.01
         z: 950
         anchors {
             left: parent.left; top: parent.top; bottom: parent.bottom
@@ -1468,183 +1251,16 @@ Item {
             topMargin: Tokens.spacing.large
             bottomMargin: Tokens.spacing.large + root.bottomOffset
         }
-        width: 380
-        radius: Tokens.rounding.large
-        color: Colours.palette.m3surfaceContainerHigh
-        border.color: Colours.palette.m3outlineVariant; border.width: 1
-
-        // Slide in/out from the left edge + fade (Tesla-style), emphasized motion.
-        opacity: _open ? 1 : 0
-        Behavior on opacity { Anim { type: Anim.DefaultEffects } }
-
-        readonly property var  poi: root._selectedPoi || _lastPoi || ({})
-        readonly property color catColor: Poi.color(poi.category)
-        readonly property real distM: root._selectedPoi && GPS.valid
-            ? QtPositioning.coordinate(poi.lat, poi.lon).distanceTo(GPS.coordinate) : -1
-        readonly property string distStr: distM < 0 ? ""
-            : (distM >= 1000 ? (distM/1000).toFixed(1) + " km" : Math.round(distM) + " m")
-        readonly property bool hasPhone: !!poi.phone   && ("" + poi.phone).length > 0
-        readonly property bool hasWeb:   !!poi.website && ("" + poi.website).length > 0
-        readonly property bool hasAddr:  !!poi.address && ("" + poi.address).length > 0
-        property bool fav: false
-        onPoiChanged: fav = root._selectedPoi
-                        ? RoadInfo.isFavorite(poi.lat, poi.lon) : false
-
-        transform: Translate { x: _poiCard._open ? 0 : -(_poiCard.width + Tokens.spacing.large * 2)
-            Behavior on x { Anim { easing: Tokens.anim.emphasizedDecel } } }
-
-        Flickable {
-            anchors.fill: parent
-            anchors.margins: Tokens.spacing.large
-            contentHeight: _poiCol.height
-            clip: true
-            boundsBehavior: Flickable.StopAtBounds
-
-            Column {
-                id: _poiCol
-                width: parent.width
-                spacing: Tokens.spacing.large
-
-                // Header: name + close. Name elides to two lines (Tesla-style);
-                // anchored to the top so a long title never overflows upward and
-                // hides behind the panel edge.
-                Item {
-                    width: parent.width
-                    height: Math.max(_poiName.implicitHeight, _panelClose.height)
-                    StyledText {
-                        id: _poiName
-                        anchors { left: parent.left; right: _panelClose.left
-                                  rightMargin: Tokens.spacing.small; top: parent.top }
-                        text: _poiCard.poi.name && _poiCard.poi.name.length
-                                ? _poiCard.poi.name : Poi.catLabel(_poiCard.poi.category)
-                        color: Colours.palette.m3onSurface
-                        font: Tokens.font.title.large
-                        wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight
-                    }
-                    IconButton {
-                        id: _panelClose
-                        anchors { right: parent.right; top: parent.top }
-                        isRound: true
-                        type: IconButton.Text
-                        icon: "close"
-                        onClicked: root._selectedPoi = null
-                    }
-                }
-
-                // Category + distance sub-line
-                Row {
-                    spacing: Tokens.spacing.small
-                    SvgIcon {
-                        anchors.verticalCenter: parent.verticalCenter
-                        size: 16; color: _poiCard.catColor
-                        source: Poi.icon(_poiCard.poi.category)
-                    }
-                    StyledText {
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: Poi.label(_poiCard.poi)
-                              + (_poiCard.distStr ? "   ·   " + _poiCard.distStr : "")
-                        color: Colours.palette.m3onSurfaceVariant
-                        font: Tokens.font.body.small
-                    }
-                }
-
-                // ── Actions — a prominent "Navegar" + round quick actions, all
-                //    real ButtonBase components (ripple + radius morph). ────────
-                RowLayout {
-                    width: parent.width
-                    spacing: Tokens.spacing.small
-
-                    // All action buttons share one height; the round quick
-                    // actions are square at that height so they line up with the
-                    // prominent "Navegar".
-                    readonly property int _btnH: 52
-
-                    IconTextButton {
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: parent._btnH
-                        type: IconTextButton.Filled
-                        icon: "navigation"
-                        text: "Navegar"
-                        iconLabel.fill: 1
-                        onClicked: {
-                            root.setDestination(
-                                QtPositioning.coordinate(_poiCard.poi.lat, _poiCard.poi.lon),
-                                _poiCard.poi.name || Poi.catLabel(_poiCard.poi.category))
-                            root._selectedPoi = null
-                        }
-                    }
-                    IconButton {
-                        Layout.preferredWidth: parent._btnH; Layout.preferredHeight: parent._btnH
-                        isRound: true
-                        type: IconButton.Tonal
-                        icon: "call"
-                        disabled: !_poiCard.hasPhone
-                    }
-                    IconButton {
-                        Layout.preferredWidth: parent._btnH; Layout.preferredHeight: parent._btnH
-                        isRound: true
-                        type: IconButton.Tonal
-                        icon: "language"
-                        disabled: !_poiCard.hasWeb
-                    }
-                    IconButton {
-                        Layout.preferredWidth: parent._btnH; Layout.preferredHeight: parent._btnH
-                        isRound: true
-                        isToggle: true
-                        type: IconButton.Tonal
-                        icon: "star"
-                        checked: _poiCard.fav
-                        onClicked: {
-                            RoadInfo.toggleFavorite(_poiCard.poi.lat, _poiCard.poi.lon,
-                                _poiCard.poi.name || Poi.catLabel(_poiCard.poi.category))
-                            _poiCard.fav = !_poiCard.fav
-                        }
-                    }
-                }
-
-                // Divider
-                Rectangle { width: parent.width; height: 1; color: Colours.palette.m3outlineVariant
-                            visible: _poiCard.hasAddr || _poiCard.hasPhone }
-
-                // Address
-                Row {
-                    width: parent.width
-                    visible: _poiCard.hasAddr
-                    spacing: Tokens.spacing.medium
-                    MaterialIcon {
-                        symbol: "location_on"; fontStyle: Tokens.font.icon.small
-                        color: Colours.palette.m3onSurfaceVariant
-                    }
-                    StyledText {
-                        width: parent.width - Tokens.icon.small - Tokens.spacing.medium
-                        text: "" + (_poiCard.poi.address || "")
-                        color: Colours.palette.m3onSurface
-                        font: Tokens.font.body.small
-                        wrapMode: Text.WordWrap; elide: Text.ElideRight; maximumLineCount: 3
-                    }
-                }
-
-                // Phone
-                Row {
-                    width: parent.width
-                    visible: _poiCard.hasPhone
-                    spacing: Tokens.spacing.medium
-                    MaterialIcon {
-                        symbol: "call"; fontStyle: Tokens.font.icon.small
-                        color: Colours.palette.m3onSurfaceVariant
-                    }
-                    StyledText {
-                        text: "" + (_poiCard.poi.phone || "")
-                        color: Colours.palette.m3onSurface
-                        font: Tokens.font.body.small
-                    }
-                }
-            }
+        selectedPoi: root._selectedPoi
+        onCloseRequested: root._selectedPoi = null
+        onNavigateRequested: (coordinate, name) => {
+            root.setDestination(coordinate, name)
+            root._selectedPoi = null
         }
     }
 
     // ── Speed-camera proximity alert ──────────────────────────────────────────
-    Rectangle {
+    SpeedCameraAlert {
         id: _camAlert
         visible: RoadInfo.cameraAlert
         anchors {
@@ -1652,43 +1268,13 @@ Item {
             bottom: parent.bottom
             bottomMargin: Tokens.spacing.large + root.bottomOffset
         }
-        width: _camRow.width + 28; height: 48; radius: 24
-        color: "#222"
-        border.color: "#FFC107"; border.width: 2
-        opacity: 0.96
-
-        // Pulse to draw the eye
-        SequentialAnimation on border.width {
-            running: RoadInfo.cameraAlert
-            loops: Animation.Infinite
-            NumberAnimation { from: 2; to: 3.5; duration: 600 }
-            NumberAnimation { from: 3.5; to: 2; duration: 600 }
-        }
-
-        Row {
-            id: _camRow
-            anchors.centerIn: parent; spacing: 8
-            SvgIcon {
-                anchors.verticalCenter: parent.verticalCenter
-                size: 22; color: "#FFC107"
-                source: "qrc:/icons/speed-camera.svg"
-            }
-            Text {
-                anchors.verticalCenter: parent.verticalCenter
-                text: {
-                    var d = RoadInfo.nearestCameraDist
-                    var s = d >= 1000 ? (d/1000).toFixed(1) + " km" : Math.round(d/10)*10 + " m"
-                    return RoadInfo.nearestCameraLimit > 0
-                             ? s + " · " + RoadInfo.nearestCameraLimit
-                             : s
-                }
-                color: "white"; font.pixelSize: 17; font.weight: Font.Bold
-            }
-        }
+        active: RoadInfo.cameraAlert
+        distance: RoadInfo.nearestCameraDist
+        limit: RoadInfo.nearestCameraLimit
     }
 
     // ── Marker style picker ───────────────────────────────────────────────────
-    Rectangle {
+    MarkerStylePicker {
         visible: root._markerPickerVisible
         z: 900
         anchors {
@@ -1697,49 +1283,14 @@ Item {
             leftMargin: Tokens.spacing.large
             bottomMargin: Tokens.spacing.large + root.bottomOffset + 72
         }
-        width: 196; height: 64; radius: 32
-        color: Colours.palette.m3surfaceContainerHigh
-        opacity: 0.96
-        border.color: Colours.palette.m3outlineVariant; border.width: 1
-
-        Row {
-            anchors.centerIn: parent; spacing: 8
-
-            Repeater {
-                model: ["●", "◎", "▲"]
-                delegate: Rectangle {
-                    required property int    index
-                    required property string modelData
-                    width: 52; height: 52; radius: 26
-                    color: root._markerStyle === index
-                               ? Qt.rgba(Colours.palette.m3primary.r, Colours.palette.m3primary.g,
-                                         Colours.palette.m3primary.b, 0.22)
-                               : "transparent"
-                    border.color: root._markerStyle === index ? Colours.palette.m3primary : Colours.palette.m3outlineVariant
-                    border.width: root._markerStyle === index ? 2 : 1
-
-                    Text {
-                        anchors.centerIn: parent
-                        text: modelData
-                        color: root._markerStyle === index ? Colours.palette.m3primary : Colours.palette.m3onSurfaceVariant
-                        font.pixelSize: 22
-                    }
-                    MouseArea {
-                        anchors.fill: parent
-                        onClicked: {
-                            root._markerStyle = index
-                            root._markerPickerVisible = false
-                        }
-                    }
-                }
-            }
-        }
+        selectedStyle: root._markerStyle
+        onStyleChosen: style => { root._markerStyle = style; root._markerPickerVisible = false }
     }
 
     // ── Current-location indicator (Tesla-style) — street · area ──────────────
     // Reverse-geocoded from the GPS fix; hidden entirely when there's no fix
     // or no address (Tesla does the same when location is unavailable).
-    Rectangle {
+    LocationPill {
         id: _locPill
         visible: GPS.valid && root._curStreet !== "" && !RoadInfo.cameraAlert
                  && !root.poiPanelOpen
@@ -1748,46 +1299,14 @@ Item {
             bottom: parent.bottom
             bottomMargin: Tokens.spacing.large + root.bottomOffset
         }
-        width: _locCol.width + Tokens.spacing.large * 2
-        height: _locCol.height + Tokens.spacing.small * 2
-        radius: Tokens.rounding.medium
-        color: Colours.palette.m3surfaceContainerHigh
-        opacity: 0.94
-        border.color: Colours.palette.m3outlineVariant; border.width: 1
-
-        Column {
-            id: _locCol
-            anchors.centerIn: parent
-            spacing: 1
-            Text {
-                anchors.horizontalCenter: parent.horizontalCenter
-                text: root._curStreet
-                color: Colours.palette.m3onSurface
-                font.pixelSize: 15; font.weight: Font.Bold
-                elide: Text.ElideRight
-                width: Math.min(implicitWidth, 360)
-            }
-            Text {
-                anchors.horizontalCenter: parent.horizontalCenter
-                visible: root._curArea !== ""
-                text: root._curArea
-                color: Colours.palette.m3onSurfaceVariant; font.pixelSize: 12
-                elide: Text.ElideRight
-                width: Math.min(implicitWidth, 360)
-            }
-        }
+        street: root._curStreet
+        area: root._curArea
     }
 
     // ── OSM attribution ──────────────────────────────────────────────────────
-    Text {
+    MapAttribution {
         anchors { right: parent.right; bottom: parent.bottom
                   rightMargin: 6; bottomMargin: 4 }
-        text: "© OpenStreetMap"
-        color: "#FFFFFF"
-        opacity: 0.7
-        font.pixelSize: 10
-        style: Text.Outline
-        styleColor: "#000000"
     }
 
     // Tap blocker when something is overlaying the map.
