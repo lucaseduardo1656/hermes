@@ -3,6 +3,7 @@
 #include <QQmlContext>
 #include <QCursor>
 #include <QStyleHints>
+#include <QVariantMap>
 
 #include "core/SystemController.h"
 #include "core/PlayerController.h"
@@ -17,7 +18,18 @@
 int main(int argc, char *argv[])
 {
     QGuiApplication app(argc, argv);
-    app.setOverrideCursor(Qt::BlankCursor);
+
+    // Desktop dev loop: ELISE_DEV_QML points at a directory holding an `Elise/`
+    // module whose qmldir has had its `prefer :/qt/qml/Elise/` line stripped and
+    // whose ui/ is a symlink into the source tree. Unset on the device, where
+    // everything comes from the compiled-in resource as before.
+    const QString devQml = qEnvironmentVariable("ELISE_DEV_QML");
+    const bool devMode = !devQml.isEmpty();
+
+    // The headunit has no pointer — on a desktop the cursor has to stay visible
+    // or the window is unusable.
+    if (!devMode)
+        app.setOverrideCursor(Qt::BlankCursor);
 
     // The resistive WaveShare panel jitters several pixels the instant a finger
     // lands, which made the map's pan DragHandler grab the touch immediately and
@@ -46,11 +58,27 @@ int main(int argc, char *argv[])
     engine.rootContext()->setContextProperty("RoadInfo", &roadInfo);
     engine.rootContext()->setContextProperty("Weather",  &weather);
 
+    // Locations the QML needs that are fixed absolute paths on the image but
+    // cannot be on a desktop: /usr/share/fonts is not writable by a dev build
+    // and /var/cache is not creatable unprivileged. Defaults are the device
+    // paths, so nothing changes there.
+    QVariantMap paths;
+    paths["fonts"]    = qEnvironmentVariable("ELISE_FONTS_DIR", "/usr/share/fonts");
+    paths["mapCache"] = qEnvironmentVariable("ELISE_MAP_CACHE_DIR", "/var/cache/elise-maplibre");
+    engine.rootContext()->setContextProperty("Paths", paths);
+
     // Live EQ: when user changes preset, apply the af filter to mpv immediately.
     QObject::connect(settings.audio(), &AudioController::eqPresetChanged,
                      [&player, &settings]() {
                          player.setAudioFilter(settings.audio()->eqFilterString());
                      });
+
+    // Must come before loadFromModule. QQmlTypeLoader's constructor registers
+    // qrc:/qt/qml *after* the env-var paths and every add prepends, so the
+    // resource module outranks QML_IMPORT_PATH; an explicit addImportPath here
+    // prepends again and so lands ahead of it.
+    if (devMode)
+        engine.addImportPath(devQml);
 
     engine.loadFromModule("Elise", "Main");
 

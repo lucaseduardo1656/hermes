@@ -6,7 +6,16 @@ namespace {
 // Two local Tesla-style vector styles (3D buildings, no basemap POIs — only
 // ours show). Light is the default; dark mirrors the Model 3/Y night map.
 // Built by tools/roaddata/make_map_styles.py and shipped in the board overlay.
-constexpr const char *kLocalDir = "file:///usr/share/hermes/styles/";
+// Styles ship in the board rootfs overlay. ELISE_STYLES_DIR repoints them for a
+// desktop run, where that absolute path does not exist — same escape hatch as
+// ELISE_FONTS_DIR.
+static QString stylesDir()
+{
+    const QString env = qEnvironmentVariable("ELISE_STYLES_DIR");
+    if (env.isEmpty())
+        return QStringLiteral("file:///usr/share/hermes/styles/");
+    return QStringLiteral("file://") + env + (env.endsWith(QLatin1Char('/')) ? "" : "/");
+}
 constexpr const char *kDefault  = "map-light";
 
 struct StyleDef { const char *key; const char *label; };
@@ -64,7 +73,7 @@ void AppearanceController::setAnimationsEnabled(bool on) {
 }
 
 QString AppearanceController::mapStyleUrl() const {
-    return QString::fromLatin1(kLocalDir) + m_mapStyle + QStringLiteral(".json");
+    return stylesDir() + m_mapStyle + QStringLiteral(".json");
 }
 
 QVariantList AppearanceController::mapStyleOptions() const {

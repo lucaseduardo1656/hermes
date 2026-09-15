@@ -11,6 +11,6 @@ QtObject {
                                        ? _loader.name : "Material Symbols Rounded"
 
     readonly property FontLoader _loader: FontLoader {
-        source: "file:///usr/share/fonts/material/MaterialSymbolsRounded.ttf"
+        source: "file://" + Paths.fonts + "/material/MaterialSymbolsRounded.ttf"
     }
 }

@@ -376,7 +376,7 @@ Item {
         // mid-sized state at z14..16 (≈40k tiles).
         PluginParameter {
             name: "maplibre.cache.directory"
-            value: "/var/cache/elise-maplibre"
+            value: Paths.mapCache
         }
         PluginParameter {
             name: "maplibre.cache.size"
