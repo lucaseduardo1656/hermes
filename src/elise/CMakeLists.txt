@@ -47,6 +47,8 @@ qt_add_executable(elise
     core/CompassController.cpp
     core/RoadInfoController.h
     core/RoadInfoController.cpp
+    core/SpeechController.h
+    core/SpeechController.cpp
     core/components/WavyLine.h
     core/components/WavyLine.cpp
     core/components/LinearIndicatorManager.h

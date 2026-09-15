@@ -63,6 +63,24 @@ build_env() {
   # Map styles live in the board rootfs overlay, not on this machine.
   local styles="$PROJECT/board/hermes-pi5/rootfs-overlay/usr/share/hermes/styles"
   [ -d "$styles" ] && DEV_ENV+=("ELISE_STYLES_DIR=$styles")
+
+  # Dictation model. The whisper-cpp package ships the engine but no weights, and
+  # the image path (/usr/share/whisper.cpp) is not writable here. Grab one with:
+  #   curl -fL -o ~/.cache/elise-whisper/ggml-base.bin \
+  #     https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base.bin
+  # Prefer the model the image actually ships, so what is tested here is what
+  # runs in the car; fall back to any other model present.
+  local models="${XDG_CACHE_HOME:-$HOME/.cache}/elise-whisper"
+  local model="$models/ggml-base-q5_1.bin"
+  [ -f "$model" ] || model=$(find "$models" -maxdepth 1 -name 'ggml-*.bin' 2>/dev/null | sort | head -1)
+  [ -n "$model" ] && [ -f "$model" ] && DEV_ENV+=("ELISE_WHISPER_MODEL=$model")
+
+  # Engine. A distro package (`pacman -S whisper-cpp`) is preferred and needs no
+  # help; this only covers the case where one was built by hand into the cache,
+  # so installing the package later silently takes over.
+  if ! command -v whisper-cli >/dev/null 2>&1 && [ -x "$models/bin/whisper-cli" ]; then
+    DEV_ENV+=("ELISE_WHISPER_BIN=$models/bin/whisper-cli")
+  fi
 }
 
 # ── Window geometry ──────────────────────────────────────────────────────────

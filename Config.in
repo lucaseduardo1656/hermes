@@ -3,6 +3,7 @@ config BR2_EXTERNAL_HERMES_PATH
 
 source "$BR2_EXTERNAL_HERMES_PATH/package/qt6location/Config.in"
 source "$BR2_EXTERNAL_HERMES_PATH/package/maplibre-native-qt/Config.in"
+source "$BR2_EXTERNAL_HERMES_PATH/package/whisper-cpp/Config.in"
 source "$BR2_EXTERNAL_HERMES_PATH/package/elise/Config.in"
 source "$BR2_EXTERNAL_HERMES_PATH/package/hermes-music/Config.in"
 source "$BR2_EXTERNAL_HERMES_PATH/package/hermes-ipc/Config.in"

@@ -13,6 +13,7 @@
 #include "core/GpsController.h"
 #include "core/CompassController.h"
 #include "core/RoadInfoController.h"
+#include "core/SpeechController.h"
 #include "core/WeatherController.h"
 
 int main(int argc, char *argv[])
@@ -47,6 +48,7 @@ int main(int argc, char *argv[])
     roadInfo.attachGps(&gps);
     WeatherController    weather;
     weather.bindGps(&gps);
+    SpeechController     speech;
 
     QQmlApplicationEngine engine;
     engine.rootContext()->setContextProperty("System",   &system);
@@ -57,6 +59,7 @@ int main(int argc, char *argv[])
     engine.rootContext()->setContextProperty("Compass",  &compass);
     engine.rootContext()->setContextProperty("RoadInfo", &roadInfo);
     engine.rootContext()->setContextProperty("Weather",  &weather);
+    engine.rootContext()->setContextProperty("Speech",   &speech);
 
     // Locations the QML needs that are fixed absolute paths on the image but
     // cannot be on a desktop: /usr/share/fonts is not writable by a dev build

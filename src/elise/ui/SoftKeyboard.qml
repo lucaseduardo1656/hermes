@@ -24,7 +24,28 @@ Item {
     Connections {
         target: Keyboard
         function onActiveChanged() {
-            if (!Keyboard.active) { root._revealPwd = false; root._symbols = false; root._shift = false }
+            if (!Keyboard.active) {
+                root._revealPwd = false; root._symbols = false; root._shift = false
+                // Dropping the keyboard mid-phrase must not leave the mic open,
+                // nor drop transcribed text into whatever opens next.
+                Speech.cancel()
+            }
+        }
+    }
+
+    // ── Dictation ───────────────────────────────────────────────────────
+    Connections {
+        target: Speech
+        function onTextRecognized(text) {
+            if (!Keyboard.active) return
+            // Space the phrase off whatever is already typed, the way a person
+            // would, but never lead with one on an empty field.
+            const buf = Keyboard.buffer
+            const needsGap = buf.length > 0 && !buf.endsWith(" ")
+            Keyboard.append(needsGap ? " " + text : text)
+        }
+        function onFailed(reason) {
+            Notifs.notify(qsTr("Ditado"), reason, 1)
         }
     }
 
@@ -383,7 +404,29 @@ Item {
                           active: root._shift && !root._symbols
                           onTap: root._shift = !root._shift }
                     Key { icon: "qrc:/icons/globe.svg"; pill: true; enabledKey: false }
-                    Key { icon: "qrc:/icons/mic.svg";   pill: true; enabledKey: false }
+                    // Dictation. Greyed out when there is no mic, no engine or no
+                    // model — Speech.unavailableReason says which.
+                    Key {
+                        icon: "qrc:/icons/mic.svg"; pill: true
+                        enabledKey: Speech.available && !Speech.busy
+                        active: Speech.listening || Speech.busy
+                        onTap: Speech.toggle()
+
+                        // Live input level. Without it there is no way to tell
+                        // "listening and hearing you" from "listening to silence",
+                        // which is the difference between waiting and giving up.
+                        Rectangle {
+                            anchors.centerIn: parent
+                            visible: Speech.listening
+                            z: -1
+                            width: parent.width * (0.45 + 0.55 * Speech.level)
+                            height: width
+                            radius: width / 2
+                            color: Colours.palette.m3onPrimary
+                            opacity: 0.25
+                            Behavior on width { Anim { type: Anim.FastSpatial } }
+                        }
+                    }
                     Key { label: ""; pill: true; cells: 4.6; onTap: Keyboard.append(" ") }
                     Key { label: "?#&"; fontPx: 18; pill: true; cells: 1.4; active: root._symbols
                           onTap: root._symbols = !root._symbols }
