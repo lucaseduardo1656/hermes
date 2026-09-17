@@ -76,9 +76,9 @@ Item {
                         visible:  (modelData.artwork || "") !== ""
                         asynchronous: true
                     }
-                    SvgIcon {
+                    Icon {
                         anchors.centerIn: parent
-                        source: "qrc:/icons/music-note.svg"
+                        name: "music-note"
                         color:  Colours.palette.m3outline
                         size:   Tokens.icon.large
                         visible: (modelData.artwork || "") === ""

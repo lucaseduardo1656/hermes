@@ -196,7 +196,6 @@ Window {
                         height: 48
                         type: IconTextButton.Filled
                         icon: "navigation"
-                        iconLabel.fill: 1
                         text: "Iniciar"
                         onClicked: if (_map) _map.startNavigation()
                     }

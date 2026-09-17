@@ -166,9 +166,9 @@ Item {
                     fillMode: Image.PreserveAspectCrop
                     visible:  Player.trackArtwork !== ""
                 }
-                SvgIcon {
+                Icon {
                     anchors.centerIn: parent
-                    source: "qrc:/icons/music-note.svg"
+                    name: "music-note"
                     color:  Colours.palette.m3outline
                     size:   Tokens.icon.small
                     visible: Player.trackArtwork === ""
@@ -191,7 +191,7 @@ Item {
 
             IconBtn {
                 anchors.verticalCenter: parent.verticalCenter
-                icon: "qrc:/icons/skip-back.svg"
+                icon: "skip-back"
                 size: Tokens.icon.small
                 onTapped: Player.previous()
             }
@@ -205,9 +205,9 @@ Item {
                 color: _playArea.pressed ? Colours.palette.primaryPressed : Colours.palette.m3primary
                 Behavior on color { ColorAnimation { duration: Tokens.anim.durations.fast } }
 
-                SvgIcon {
+                Icon {
                     anchors.centerIn: parent
-                    source: Player.playing ? "qrc:/icons/pause.svg" : "qrc:/icons/play.svg"
+                    name: Player.playing ? "pause" : "play"
                     color:  Colours.palette.m3onPrimary
                     size:   Tokens.icon.small
                 }
@@ -216,13 +216,13 @@ Item {
 
             IconBtn {
                 anchors.verticalCenter: parent.verticalCenter
-                icon: "qrc:/icons/skip-forward.svg"
+                icon: "skip-forward"
                 size: Tokens.icon.small
                 onTapped: Player.next()
             }
             IconBtn {
                 anchors.verticalCenter: parent.verticalCenter
-                icon: "qrc:/icons/close.svg"
+                icon: "close"
                 size: Tokens.icon.small
                 // Clear the player — empties the queue + blanks the
                 // track + stops mpv. Main.qml auto-hides the bar when
@@ -350,9 +350,9 @@ Item {
                         fillMode: Image.PreserveAspectCrop
                         visible:  Player.trackArtwork !== ""
                     }
-                    SvgIcon {
+                    Icon {
                         anchors.centerIn: parent
-                        source: "qrc:/icons/music-note.svg"
+                        name: "music-note"
                         color:  Colours.palette.m3outline
                         size:   Tokens.icon.extraLarge
                         visible: Player.trackArtwork === ""
@@ -366,7 +366,7 @@ Item {
                     spacing: Tokens.spacing.large
 
                     IconBtn {
-                        icon: "qrc:/icons/skip-back.svg"
+                        icon: "skip-back"
                         size: Tokens.icon.small
                         onTapped: Player.previous()
                     }
@@ -380,9 +380,9 @@ Item {
                         color:  _expPlay.pressed ? Colours.palette.primaryPressed : Colours.palette.m3primary
                         Behavior on color { ColorAnimation { duration: Tokens.anim.durations.fast } }
 
-                        SvgIcon {
+                        Icon {
                             anchors.centerIn: parent
-                            source: Player.playing ? "qrc:/icons/pause.svg" : "qrc:/icons/play.svg"
+                            name: Player.playing ? "pause" : "play"
                             color:  Colours.palette.m3onPrimary
                             size:   Tokens.icon.small
                         }
@@ -390,12 +390,12 @@ Item {
                     }
 
                     IconBtn {
-                        icon: "qrc:/icons/skip-forward.svg"
+                        icon: "skip-forward"
                         size: Tokens.icon.small
                         onTapped: Player.next()
                     }
                     IconBtn {
-                        icon:  "qrc:/icons/heart.svg"
+                        icon:  "heart"
                         size:  Tokens.icon.small
                         color: Player.liked ? Colours.palette.m3primary : Colours.palette.m3onSurfaceVariant
                         onTapped: Player.toggleFavorite()
@@ -405,13 +405,13 @@ Item {
                     // so the user can recover from a stale or partial
                     // cache without restarting anything.
                     IconBtn {
-                        icon: "qrc:/icons/refresh.svg"
+                        icon: "refresh"
                         size: Tokens.icon.small
                         visible: _expandedView.fullExpanded
                         onTapped: Player.loadHome()
                     }
                     IconBtn {
-                        icon: "qrc:/icons/chevron-down.svg"
+                        icon: "chevron-down"
                         size: Tokens.icon.small
                         // Step-down: expanded → half → collapsed
                         onTapped: root.stateChangeRequested(
@@ -513,9 +513,9 @@ Item {
                         anchors { fill: parent; leftMargin: Tokens.spacing.large; rightMargin: Tokens.spacing.large }
                         spacing: Tokens.spacing.small
 
-                        SvgIcon {
+                        Icon {
                             anchors.verticalCenter: parent.verticalCenter
-                            source: "qrc:/icons/search.svg"
+                            name: "search"
                             color:  Colours.palette.m3outline
                             size:   Tokens.icon.extraSmall
                         }
@@ -735,7 +735,7 @@ Item {
 
     // Square tappable icon button with subtle pressed-state background.
     component IconBtn: Item {
-        property url   icon
+        property string icon
         property real  size:  Tokens.icon.medium
         property color color: Colours.palette.m3onSurfaceVariant
         signal tapped()
@@ -749,9 +749,9 @@ Item {
             color:  _ia.pressed ? Colours.palette.pressedOverlay : "transparent"
             Behavior on color { ColorAnimation { duration: Tokens.anim.durations.fast } }
         }
-        SvgIcon {
+        Icon {
             anchors.centerIn: parent
-            source: parent.icon
+            name: parent.icon
             color:  parent.color
             size:   parent.size
         }

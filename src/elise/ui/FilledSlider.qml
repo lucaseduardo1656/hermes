@@ -5,7 +5,7 @@ import Elise
 // Port of Caelestia's components/controls/FilledSlider.qml — a filled M3 slider
 // whose handle shows a Material icon that morphs into the live value while
 // dragging. Verbatim apart from the import sources (Tokens/Colours/StyledRect/
-// Elevation/MaterialIcon now come from the Elise module).
+// Elevation/Icon now come from the Elise module).
 Slider {
     id: root
 
@@ -63,16 +63,30 @@ Slider {
                 acceptedButtons: Qt.NoButton
             }
 
-            MaterialIcon {
+            // While dragging, the handle shows the value instead of the glyph.
+            Item {
                 id: icon
 
                 property bool moving
 
                 anchors.centerIn: parent
-                anchors.verticalCenterOffset: 1
-                symbol: moving ? Math.round(root.value * 100) : root.icon
-                color: Colours.palette.m3inverseOnSurface
-                font: moving ? Tokens.font.body.small : Tokens.font.icon.medium
+                implicitWidth: Tokens.icon.medium
+                implicitHeight: Tokens.icon.medium
+
+                Icon {
+                    anchors.centerIn: parent
+                    visible: !icon.moving
+                    name: root.icon
+                    color: Colours.palette.m3inverseOnSurface
+                    size: Tokens.icon.medium
+                }
+                StyledText {
+                    anchors.centerIn: parent
+                    visible: icon.moving
+                    text: Math.round(root.value * 100)
+                    color: Colours.palette.m3inverseOnSurface
+                    font: Tokens.font.body.small
+                }
 
                 Behavior on moving {
                     SequentialAnimation {

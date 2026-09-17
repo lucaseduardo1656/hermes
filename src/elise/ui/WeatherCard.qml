@@ -37,12 +37,11 @@ Item {
             anchors.centerIn: parent
             spacing: Tokens.spacing.small
 
-            MaterialIcon {
+            Icon {
                 anchors.verticalCenter: parent.verticalCenter
-                symbol: Weather.icon
+                name: Weather.icon
                 color: Colours.palette.m3primary
-                fontStyle: Tokens.font.icon.medium
-                fill: 1
+                size: Tokens.icon.medium
             }
             StyledText {
                 anchors.verticalCenter: parent.verticalCenter

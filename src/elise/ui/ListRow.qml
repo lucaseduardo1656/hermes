@@ -8,13 +8,12 @@ import Elise
 // flat lists (search results, and later Wi-Fi/Bluetooth/POI) so the touch
 // feedback and layout stay identical instead of being re-built per screen.
 //
-// Provide the badge via `icon` (Material symbol) or `iconSource` (svg). Anything
+// Provide the badge via `icon` (a name from the icon set). Anything
 // placed as a child fills the trailing slot.
 StateLayer {
     id: root
 
     property string icon
-    property url    iconSource
     property string label
     property string description
     property color  badgeColor:   Colours.palette.m3secondaryContainer
@@ -35,22 +34,14 @@ StateLayer {
 
         // Circular icon badge.
         Rectangle {
-            visible: root.icon !== "" || root.iconSource !== ""
+            visible: root.icon !== ""
             Layout.alignment: Qt.AlignVCenter
             implicitWidth: 38; implicitHeight: 38
             radius: width / 2
             color: root.badgeColor
-            MaterialIcon {
+            Icon {
                 anchors.centerIn: parent
-                visible: root.icon !== ""
-                symbol: root.icon
-                color: root.badgeOnColor
-                fontStyle: Tokens.font.icon.small
-            }
-            SvgIcon {
-                anchors.centerIn: parent
-                visible: root.iconSource !== ""
-                source: root.iconSource
+                name: root.icon
                 color: root.badgeOnColor
                 size: Tokens.icon.small
             }

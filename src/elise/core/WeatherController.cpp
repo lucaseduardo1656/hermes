@@ -141,22 +141,22 @@ QString WeatherController::condition() const {
     }
 }
 
-// WMO code -> Material Symbols glyph name (day/night aware where it matters).
+// WMO code -> glyph name from the icon set (tools/icons/build_icons.py),
+// day/night aware where it matters.
 QString WeatherController::icon() const {
     switch (m_code) {
-    case 0:  return m_day ? QStringLiteral("clear_day") : QStringLiteral("clear_night");
-    case 1:  return m_day ? QStringLiteral("clear_day") : QStringLiteral("clear_night");
-    case 2:  return m_day ? QStringLiteral("partly_cloudy_day") : QStringLiteral("partly_cloudy_night");
-    case 3:  return QStringLiteral("cloud");
-    case 45: case 48: return QStringLiteral("foggy");
+    case 0:  case 1: return m_day ? QStringLiteral("weather-sun") : QStringLiteral("weather-moon");
+    case 2:  return m_day ? QStringLiteral("weather-sun-cloud") : QStringLiteral("weather-moon-cloud");
+    case 3:  return QStringLiteral("weather-cloud");
+    case 45: case 48: return QStringLiteral("weather-fog");
     case 51: case 53: case 55:
-    case 56: case 57: return QStringLiteral("rainy_light");
+    case 56: case 57: return QStringLiteral("weather-drizzle");
     case 61: case 63: case 65:
-    case 66: case 67: return QStringLiteral("rainy");
-    case 80: case 81: case 82: return QStringLiteral("rainy");
+    case 66: case 67:
+    case 80: case 81: case 82: return QStringLiteral("weather-rain");
     case 71: case 73: case 75:
-    case 77: case 85: case 86: return QStringLiteral("weather_snowy");
-    case 95: case 96: case 99: return QStringLiteral("thunderstorm");
-    default: return QStringLiteral("cloud");
+    case 77: case 85: case 86: return QStringLiteral("weather-snow");
+    case 95: case 96: case 99: return QStringLiteral("weather-storm");
+    default: return QStringLiteral("weather-cloud");
     }
 }

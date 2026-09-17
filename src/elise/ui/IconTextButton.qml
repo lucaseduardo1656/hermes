@@ -6,7 +6,7 @@ import Elise
 ButtonBase {
     id: root
 
-    property alias icon: iconLabel.symbol
+    property alias icon: iconLabel.name
     property alias text: label.text
 
     readonly property alias iconLabel: iconLabel
@@ -43,23 +43,12 @@ ButtonBase {
         anchors.centerIn: parent
         spacing: Tokens.spacing.small
 
-        MaterialIcon {
+        Icon {
             id: iconLabel
 
             Layout.alignment: Qt.AlignVCenter
             color: root.onColour
-            fill: root.internalChecked ? 1 : 0
-            fontStyle: {
-                const f = Qt.font(root.font);
-                f.pointSize = Math.round(root.font.pointSize * 1.2);
-                return f;
-            }
-
-            Behavior on fill {
-                Anim {
-                    type: Anim.DefaultEffects
-                }
-            }
+            size: Math.round(root.font.pixelSize > 0 ? root.font.pixelSize * 1.4 : Tokens.icon.small)
         }
 
         StyledText {

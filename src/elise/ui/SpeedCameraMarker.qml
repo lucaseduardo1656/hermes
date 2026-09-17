@@ -6,9 +6,9 @@ Rectangle {
     width: 30; height: 30; radius: 15
     color: Colours.map.cameraFace
     border.color: Colours.map.cameraAccent; border.width: 3
-    SvgIcon {
+    Icon {
         anchors.centerIn: parent
         size: 16; color: Colours.map.cameraAccent
-        source: "qrc:/icons/speed-camera.svg"
+        name: "speed-camera"
     }
 }

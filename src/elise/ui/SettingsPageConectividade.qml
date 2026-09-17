@@ -68,7 +68,7 @@ VerticalFadeFlickable {
             last: true
 
             showList: Settings.network.wifiPowered
-            placeholderIcon: Settings.network.wifiPowered ? "wifi_find" : "signal_wifi_off"
+            placeholderIcon: Settings.network.wifiPowered ? "wifi-find" : "wifi-off"
             placeholderText: Settings.network.wifiPowered ? "Nenhuma rede encontrada" : "Wi-Fi desligado"
             // Scan bar lives INSIDE the list card (over the solid surface) exactly
             // like the Bluetooth pair page — the only place the native
@@ -105,10 +105,10 @@ VerticalFadeFlickable {
                     anchors.rightMargin: Tokens.padding.extraLarge
                     spacing: Tokens.spacing.medium
 
-                    MaterialIcon {
-                        symbol: Icons.getNetworkIcon(net.modelData.strength, page._isSecure(net.modelData))
+                    Icon {
+                        name: Icons.getNetworkIcon(net.modelData.strength, page._isSecure(net.modelData))
                         color: net.current ? Colours.palette.m3primary : Colours.palette.m3onSurfaceVariant
-                        fontStyle: Tokens.font.icon.medium
+                        size: Tokens.icon.medium
                         opacity: net.connecting ? 0.5 : 1
                     }
 
@@ -150,12 +150,12 @@ VerticalFadeFlickable {
                             visible: net.connecting
                             implicitSize: Tokens.icon.medium
                         }
-                        MaterialIcon {
+                        Icon {
                             anchors.centerIn: parent
                             visible: !net.connecting
-                            symbol: (net.saved || net.current) ? "settings" : "lock"
+                            name: (net.saved || net.current) ? "settings" : "lock"
                             color: net.current ? Colours.palette.m3primary : Colours.palette.m3onSurfaceVariant
-                            fontStyle: Tokens.font.icon.medium
+                            size: Tokens.icon.medium
                         }
                         StateLayer {
                             disabled: net.connecting || !(net.saved || net.current)

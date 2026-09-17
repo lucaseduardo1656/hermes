@@ -2,6 +2,8 @@
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
 #include <QCursor>
+#include <QFont>
+#include <QFontDatabase>
 #include <QStyleHints>
 #include <QVariantMap>
 
@@ -15,6 +17,7 @@
 #include "core/RoadInfoController.h"
 #include "core/SpeechController.h"
 #include "core/WeatherController.h"
+#include "core/icons/IconProvider.h"
 
 int main(int argc, char *argv[])
 {
@@ -38,6 +41,21 @@ int main(int argc, char *argv[])
     // jitter no longer counts as a drag — pan still feels responsive.
     app.styleHints()->setStartDragDistance(28);
 
+    // The UI face. Registered straight into the application font database from
+    // the fonts dir: fontconfig's cache may be empty on the flashed image, and a
+    // desktop never has Outfit installed. Set as the application font, so every Text without an
+    // explicit family gets it; Tokens.font names it explicitly too.
+    const QString fontsDir = qEnvironmentVariable("ELISE_FONTS_DIR", "/usr/share/fonts");
+    const int outfitId = QFontDatabase::addApplicationFont(fontsDir + "/outfit/Outfit-Variable.ttf");
+    if (outfitId < 0) {
+        qWarning("elise: cannot load %s/outfit/Outfit-Variable.ttf, UI text falls back",
+                 qPrintable(fontsDir));
+    } else {
+        QFont uiFont(QFontDatabase::applicationFontFamilies(outfitId).value(0));
+        uiFont.setWeight(QFont::Light);
+        app.setFont(uiFont);
+    }
+
     SystemController    system;
     PlayerController    player;
     NavigationController nav;
@@ -51,6 +69,7 @@ int main(int argc, char *argv[])
     SpeechController     speech;
 
     QQmlApplicationEngine engine;
+    engine.addImageProvider(QStringLiteral("icon"), new IconProvider);
     engine.rootContext()->setContextProperty("System",   &system);
     engine.rootContext()->setContextProperty("Player",   &player);
     engine.rootContext()->setContextProperty("Nav",      &nav);
@@ -66,7 +85,7 @@ int main(int argc, char *argv[])
     // and /var/cache is not creatable unprivileged. Defaults are the device
     // paths, so nothing changes there.
     QVariantMap paths;
-    paths["fonts"]    = qEnvironmentVariable("ELISE_FONTS_DIR", "/usr/share/fonts");
+    paths["fonts"]    = fontsDir;
     paths["mapCache"] = qEnvironmentVariable("ELISE_MAP_CACHE_DIR", "/var/cache/elise-maplibre");
     engine.rootContext()->setContextProperty("Paths", paths);
 

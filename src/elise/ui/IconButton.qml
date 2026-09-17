@@ -1,15 +1,15 @@
 import QtQuick
 import Elise
 
-// Port of Caelestia's components/controls/IconButton.qml. Verbatim apart from
-// import sources.
+// Port of Caelestia's components/controls/IconButton.qml. The glyph is an Icon
+// from the icon set, sized by `iconSize`, instead of a Material Symbols font.
 ButtonBase {
     id: root
 
-    property alias icon: label.symbol
+    property alias icon: label.name
+    property real  iconSize: Tokens.icon.medium
     readonly property alias label: label
 
-    font: Tokens.font.icon.medium
     padding: type === IconButton.Text ? Tokens.padding.extraSmall / 2 : Tokens.padding.small
 
     activeColour: type === IconButton.Filled ? Colours.palette.m3primary : Colours.palette.m3secondary
@@ -34,19 +34,11 @@ ButtonBase {
         return h;
     }
 
-    MaterialIcon {
+    Icon {
         id: label
 
         anchors.centerIn: parent
-        anchors.verticalCenterOffset: 1 // AHHHHHHH material symbols whyyyy
         color: root.onColour
-        fontStyle: root.font
-        fill: !root.isToggle || root.internalChecked ? 1 : 0
-
-        Behavior on fill {
-            Anim {
-                type: Anim.DefaultEffects
-            }
-        }
+        size: root.iconSize
     }
 }

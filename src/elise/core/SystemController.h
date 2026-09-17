@@ -9,9 +9,8 @@ class SystemController : public QObject {
     Q_PROPERTY(bool darkTheme  READ isDark  WRITE setDark  NOTIFY themeChanged)
     Q_PROPERTY(QString accentKey READ accentKey WRITE setAccentKey NOTIFY themeChanged)
     Q_PROPERTY(QVariantList accentOptions READ accentOptions CONSTANT)
-    // Visual language. "m3" is the Material 3 look this shipped with;
-    // "nothing" is a squared, near-monochrome variant. Kept switchable
-    // rather than replaced so the two can be compared on the device.
+    // Visual language. "elise" is the rebrand look (it replaced Material 3);
+    // "nothing" is a squared, monospace, near-monochrome variant.
     Q_PROPERTY(QString designKey READ designKey WRITE setDesignKey NOTIFY themeChanged)
     Q_PROPERTY(QVariantList designOptions READ designOptions CONSTANT)
 

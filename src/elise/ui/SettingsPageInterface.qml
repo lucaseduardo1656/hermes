@@ -44,13 +44,10 @@ VerticalFadeFlickable {
 
         // ── Aparência ───────────────────────────────────────────────────────
         SectionHeader { first: true; text: "Aparência" }
-        ToggleRow {
-            first: true
-            label: "Tema escuro"
-            checked: System.darkTheme
-            onToggled: (checked) => System.darkTheme = checked
-        }
+        // No light/dark toggle: the product is dark only until a light
+        // palette is designed (SystemController pins darkTheme).
         NavRow {
+            first: true
             label: "Linguagem visual"
             value: root._designLabel()
             onClicked: ActionSheet.show({

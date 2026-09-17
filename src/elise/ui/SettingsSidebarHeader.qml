@@ -35,9 +35,9 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             width: 40; height: 40; radius: 20
             color: Colours.palette.m3surfaceContainerHigh
-            SvgIcon {
+            Icon {
                 anchors.centerIn: parent
-                source: "qrc:/icons/user.svg"
+                name: "user"
                 color:  Colours.palette.m3onSurfaceVariant
                 size:   Tokens.icon.small
             }
@@ -55,9 +55,9 @@ Item {
                 font.weight:    Font.Medium
                 elide: Text.ElideRight
             }
-            SvgIcon {
+            Icon {
                 anchors.verticalCenter: parent.verticalCenter
-                source: "qrc:/icons/chevron-down.svg"
+                name: "chevron-down"
                 color:  Colours.palette.m3onSurfaceVariant
                 size:   Tokens.icon.extraSmall
             }
@@ -79,9 +79,9 @@ Item {
         width:  Tokens.icon.medium
         height: Tokens.icon.medium
 
-        SvgIcon {
+        Icon {
             anchors.centerIn: parent
-            source: "qrc:/icons/wifi.svg"
+            name: "wifi"
             color:  root.connOnline ? Colours.palette.m3primary : Colours.palette.m3outline
             size:   Tokens.icon.small
             Behavior on color { ColorAnimation { duration: Tokens.anim.durations.fast } }

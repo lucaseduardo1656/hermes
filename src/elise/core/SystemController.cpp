@@ -5,9 +5,12 @@
 namespace {
 struct Accent { const char *key; const char *label; const char *base; const char *dim; };
 
-// Four accent presets. "gold" is the Elise default.
+// Accent presets. "orange" is the default since the Vexto rebrand
+// (docs/elise/design-reference-vexto.md): #F39444 is the reference's own
+// accent, #E04B0F its deeper tone.
 static const Accent kAccents[] = {
-    { "gold",  "Areia Elise",   "#D9C7A0", "#AE9F80" },
+    { "orange", "Laranja",      "#F39444", "#E04B0F" },
+    { "gold",  "Areia",         "#D9C7A0", "#AE9F80" },
     { "teal",  "Teal",          "#3DB0A8", "#2C7E78" },
     { "blue",  "Azul cobalto",  "#3E7BFA", "#2A55B0" },
     { "red",   "Vermelho",      "#E5484D", "#A53236" },
@@ -15,21 +18,38 @@ static const Accent kAccents[] = {
 
 namespace {
 struct Design { const char *key; const char *label; };
+// "elise" replaced the Material 3 look in the rebrand: neutral surfaces,
+// light type, the accent spent only on signal. "nothing" stays as the
+// squared, monospace alternative.
 constexpr Design kDesigns[] = {
-    { "m3",      "Material" },
-    { "nothing", "Nothing"  },
+    { "elise",   "Elise"   },
+    { "nothing", "Nothing" },
 };
-constexpr const char *kDefaultDesign = "m3";
+constexpr const char *kDefaultDesign = "elise";
 }
 
-constexpr const char *kDefaultAccent = "gold";
+constexpr const char *kDefaultAccent = "orange";
+
+// Bumped when a release changes a default that saved settings would
+// otherwise hide. 2 = the rebrand: orange accent, Elise design, dark only.
+constexpr int kThemeVersion = 2;
 }
 
 SystemController::SystemController(QObject *parent)
     : QObject(parent)
     , m_settings(QStringLiteral("hermes"), QStringLiteral("elise"))
 {
-    m_dark = m_settings.value(QStringLiteral("darkTheme"), true).toBool();
+    // A unit that already saved "teal" and "m3" would never show the rebrand,
+    // so the new defaults are applied once, then the user's choices stick.
+    if (m_settings.value(QStringLiteral("themeVersion"), 0).toInt() < kThemeVersion) {
+        m_settings.setValue(QStringLiteral("accent"), QString::fromLatin1(kDefaultAccent));
+        m_settings.setValue(QStringLiteral("design"), QString::fromLatin1(kDefaultDesign));
+        m_settings.setValue(QStringLiteral("themeVersion"), kThemeVersion);
+        m_settings.sync();
+    }
+    // Dark only for now: the light palette predates the rebrand and was not
+    // redesigned, so a saved "light" is ignored rather than shown half-done.
+    m_dark = true;
     m_designKey = m_settings.value(QStringLiteral("design"),
                                   QString::fromLatin1(kDefaultDesign)).toString();
     {
@@ -48,6 +68,8 @@ SystemController::SystemController(QObject *parent)
 
 void SystemController::setDark(bool dark)
 {
+    // See the constructor: light returns with its own redesign.
+    dark = true;
     if (m_dark == dark) return;
     m_dark = dark;
     m_settings.setValue(QStringLiteral("darkTheme"), dark);

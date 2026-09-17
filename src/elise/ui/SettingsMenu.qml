@@ -21,15 +21,15 @@ Menu {
     // list; blocks are separated by a gap). Single source of truth for the
     // sidebar layout + the search filter + the page header label.
     readonly property var _groups: [
-        [ { key: "interface",     icon: "qrc:/icons/monitor.svg",   label: "Aparência",     sub: "Tema, mapa, layout" } ],
-        [ { key: "conectividade", icon: "qrc:/icons/wifi.svg",      label: "Conectividade", sub: "Wi-Fi, ethernet" },
-          { key: "bluetooth",     icon: "qrc:/icons/devices.svg",   label: "Connected devices", sub: "Bluetooth, pareamento" },
-          { key: "som",           icon: "qrc:/icons/volume.svg",    label: "Áudio",         sub: "Volume, equalizador" } ],
-        [ { key: "mapasOffline",  icon: "qrc:/icons/download.svg",  label: "Mapas offline", sub: "Download de regiões" },
-          { key: "veiculo",       icon: "qrc:/icons/car.svg",       label: "Veículo",       sub: "Preferências do carro" } ],
-        [ { key: "perfil",        icon: "qrc:/icons/user.svg",      label: "Perfil",        sub: "Conta, foto" },
-          { key: "contas",        icon: "qrc:/icons/accounts.svg",  label: "Contas",        sub: "Serviços, login" },
-          { key: "sistema",       icon: "qrc:/icons/info.svg",      label: "About",         sub: "Informações, créditos" } ]
+        [ { key: "interface",     icon: "monitor",   label: "Aparência",     sub: "Tema, mapa, layout" } ],
+        [ { key: "conectividade", icon: "wifi",      label: "Conectividade", sub: "Wi-Fi, ethernet" },
+          { key: "bluetooth",     icon: "devices",   label: "Connected devices", sub: "Bluetooth, pareamento" },
+          { key: "som",           icon: "volume",    label: "Áudio",         sub: "Volume, equalizador" } ],
+        [ { key: "mapasOffline",  icon: "download",  label: "Mapas offline", sub: "Download de regiões" },
+          { key: "veiculo",       icon: "car",       label: "Veículo",       sub: "Preferências do carro" } ],
+        [ { key: "perfil",        icon: "user",      label: "Perfil",        sub: "Conta, foto" },
+          { key: "contas",        icon: "accounts",  label: "Contas",        sub: "Serviços, login" },
+          { key: "sistema",       icon: "info",      label: "About",         sub: "Informações, créditos" } ]
     ]
     function _label(key) {
         for (let g = 0; g < _groups.length; ++g)
@@ -66,11 +66,11 @@ Menu {
             border.width: 1
             Behavior on border.color { CAnim {} }
 
-            SvgIcon {
+            Icon {
                 id: _searchIcon
                 anchors { left: parent.left; leftMargin: Tokens.spacing.large
                           verticalCenter: parent.verticalCenter }
-                source: "qrc:/icons/search.svg"; color: Colours.palette.m3onSurfaceVariant; size: Tokens.icon.small
+                name: "search"; color: Colours.palette.m3onSurfaceVariant; size: Tokens.icon.small
             }
             StyledText {
                 anchors { left: _searchIcon.right; leftMargin: Tokens.spacing.medium
@@ -88,7 +88,7 @@ Menu {
                 visible: root._query !== ""
                 width: Tokens.control.small; height: Tokens.control.small; radius: width / 2
                 color: _csArea.pressed ? Colours.palette.pressedOverlay : "transparent"
-                SvgIcon { anchors.centerIn: parent; source: "qrc:/icons/close.svg"
+                Icon { anchors.centerIn: parent; name: "close"
                           color: Colours.palette.m3onSurfaceVariant; size: Tokens.icon.extraSmall }
                 MouseArea { id: _csArea; anchors.fill: parent
                             onClicked: root._query = "" }
@@ -165,16 +165,14 @@ Menu {
                   rightMargin: Tokens.spacing.extraLarge; bottomMargin: Tokens.spacing.large }
 
         // Back arrow — shown only when the active page exposes a sub-view
-        // (page.canGoBack). Uses SvgIcon: the Material Symbols glyph font does
-        // not render on this Qt build (icon fonts fall back to plain text), so
-        // we keep our reliable SVG pipeline for wired icons.
+        // (page.canGoBack).
         Rectangle {
             id: _backBtn
             anchors { verticalCenter: _pageTitle.verticalCenter; left: parent.left }
             width: Tokens.control.medium; height: Tokens.control.medium; radius: width / 2
             visible: _pageLoader.item && _pageLoader.item.canGoBack === true
             color: _backArea.pressed ? Colours.palette.m3surfaceContainerHigh : "transparent"
-            SvgIcon { anchors.centerIn: parent; source: "qrc:/icons/chevron-left.svg"
+            Icon { anchors.centerIn: parent; name: "chevron-left"
                       color: Colours.palette.m3onSurface; size: Tokens.icon.medium }
             MouseArea { id: _backArea; anchors.fill: parent
                         onClicked: if (_pageLoader.item) _pageLoader.item.goBack() }
@@ -194,7 +192,7 @@ Menu {
             // Was Tokens.fontSize.title + 8 — arithmetic on a token defeats the
             // point of having one, and pinned this heading to the legacy scale.
             font: Qt.font({ family:    Tokens.font.title.large.family,
-                            pointSize: Tokens.font.title.large.pointSize,
+                            pixelSize: Tokens.font.title.large.pixelSize,
                             weight:    Font.Bold })
             elide: Text.ElideRight
         }

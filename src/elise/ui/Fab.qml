@@ -31,11 +31,11 @@ Item {
         Behavior on color { ColorAnimation { duration: Tokens.anim.durations.fast } }
     }
 
-    MaterialIcon {
+    Icon {
         anchors.centerIn: parent
-        symbol: root.symbol
+        name: root.symbol
         color:  root.primary ? Colours.palette.m3onPrimary : Colours.palette.m3onSurfaceVariant
-        fontStyle: Tokens.font.icon.medium
+        size: Tokens.icon.medium
     }
 
     MouseArea {

@@ -2,11 +2,10 @@ pragma Singleton
 import QtQuick
 import Elise
 
-// Material 3 role palette for the ported Caelestia components. Upstream
-// generates this from the wallpaper (Material You); we derive a proper TONAL
-// layering from our System theme so the surface-container levels and the
-// primary/secondary containers are visually distinct (a flat mapping made the
-// UI look wrong vs Caelestia). Works for both light and dark System themes.
+// The role palette. Values come from the rebrand reference
+// (docs/elise/design-reference-vexto.md): near-black stacked surfaces, white
+// ink at three strengths, one warm accent spent on signal. Role names stay
+// Material 3's so the components did not have to learn a new vocabulary.
 QtObject {
     id: root
 
@@ -25,15 +24,20 @@ QtObject {
     }
     readonly property QtObject _base: QtObject {
         readonly property bool dark: System.darkTheme
-        readonly property color background:    dark ? "#0A0A0A" : "#F5F5F5"
-        readonly property color surface:       dark ? "#1C1C1C" : "#FFFFFF"
-        readonly property color surface2:      dark ? "#2A2A2A" : "#EBEBEB"
-        readonly property color textPrimary:   dark ? "#EAEAEA" : "#111111"
-        readonly property color textSecondary: dark ? "#909090" : "#555555"
-        readonly property color textMuted:     dark ? "#555555" : "#999999"
-        readonly property color border:        dark ? "#2E2E2E" : "#DDDDDD"
-        readonly property color danger:        "#E5484D"
-        readonly property color success:       "#3DB07F"
+        // Dark values are measured from the reference; light is the old
+        // palette, unreachable while the product is dark only.
+        readonly property color background:    dark ? "#080808" : "#F5F5F5"
+        readonly property color panel:         dark ? "#161717" : "#EDEDED"
+        readonly property color surface:       dark ? "#1C1D1E" : "#FFFFFF"
+        readonly property color surface2:      dark ? "#2E2F31" : "#EBEBEB"
+        readonly property color textPrimary:   dark ? "#F8F8F8" : "#111111"
+        readonly property color textSecondary: dark ? "#9B9B9B" : "#555555"
+        readonly property color textMuted:     dark ? "#777879" : "#999999"
+        // Hairlines are ink at low alpha rather than a grey, so the same
+        // outline reads on a card, on glass and on the map.
+        readonly property color border:        dark ? Qt.rgba(1, 1, 1, 0.10) : "#DDDDDD"
+        readonly property color danger:        "#FF0000"
+        readonly property color success:       "#62C75C"
         readonly property color accent:        root._accentOption.color
         readonly property color accentDim:     root._accentOption.dim
     }
@@ -57,51 +61,40 @@ QtObject {
     }
     readonly property QtObject tPalette: palette
 
-    // M3 contract: a *container* is a low tone (dark in dark mode) and its
-    // *on* colour is a high tone (light in dark mode), so text is always legible.
-    // `_container` keeps the surface base and only lightly tints toward accent;
-    // `_onContainer` rides the text colour with a faint accent tint. This holds
-    // the same contrast Caelestia gets from a generated scheme, with our static
-    // accent.
-    // The whole palette funnels through these two, so gating them here is what
-    // turns the UI monochrome — every container and its on-colour follows,
-    // without touching a single call site.
-    //
-    // Material tints every surface with the accent, which is what gives it the
-    // familiar coloured-card look. The Nothing language does the opposite: the
-    // surfaces are neutral greys and the accent is spent only where it means
-    // something — a primary action, an alert. Colour stops being decoration
-    // and becomes signal, which on a dashboard is worth more than it sounds.
+    // A *container* is a low tone and its *on* colour a high tone, so text on
+    // it is always legible. Material tinted every container with the accent;
+    // the Elise look keeps containers near-neutral — a warm dark brown for the
+    // accent, a dark red for errors (the reference's alert card, #3A2E2D) —
+    // and never tints the ink. Nothing goes fully grey.
     readonly property bool nothing: System.designKey === "nothing"
 
     function _container(tint) {
         return root.nothing ? root._mix(root._base.surface2, root._base.textPrimary, 0.06)
-                            : root._mix(root._base.surface2, tint, root.light ? 0.42 : 0.22);
+                            : root._mix(root._base.surface2, tint, 0.07);   // #3C2C2D for red
     }
     function _onContainer(tint) {
-        return root.nothing ? root._base.textPrimary
-                            : root._mix(root._base.textPrimary, tint, 0.30);
+        return root._base.textPrimary;
     }
 
     readonly property QtObject palette: QtObject {
         // Primary (accent)
         readonly property color m3primary:              root._base.accent
-        readonly property color m3onPrimary:            root._mix(root._base.accent, "#000000", 0.78)
+        // The reference sets ink on the accent in its deep black, #040505.
+        readonly property color m3onPrimary:            "#040505"
         readonly property color m3primaryContainer:     root._container(root._base.accent)
         readonly property color m3onPrimaryContainer:   root._onContainer(root._base.accent)
         readonly property color m3inversePrimary:       root._base.accentDim
-        // Secondary (muted accent tonal — used for active nav item / containers)
-        readonly property color m3secondary:            root.nothing
-            ? root._mix(root._base.surface, root._base.textPrimary, 0.62)
-            : root._mix(root._base.accent, root._base.textPrimary, 0.10)
-        readonly property color m3onSecondary:          root._mix(root._base.accent, "#000000", 0.78)
-        readonly property color m3secondaryContainer:   root._container(root._base.accent)
-        readonly property color m3onSecondaryContainer: root._onContainer(root._base.accent)
+        // Secondary is neutral: the reference's active tab is a raised grey
+        // pill, not a tinted one. It carries selection, not brand.
+        readonly property color m3secondary:            root._base.textSecondary
+        readonly property color m3onSecondary:          root._base.background
+        readonly property color m3secondaryContainer:   root._tone(0.06)
+        readonly property color m3onSecondaryContainer: root._base.textPrimary
         // Tertiary (reuse accent)
         readonly property color m3tertiary:             root.nothing
             ? root._mix(root._base.surface, root._base.textPrimary, 0.62)
             : root._base.accent
-        readonly property color m3onTertiary:           root._mix(root._base.accent, "#000000", 0.78)
+        readonly property color m3onTertiary:           "#040505"
         readonly property color m3tertiaryContainer:    root._container(root._base.accent)
         readonly property color m3onTertiaryContainer:  root._onContainer(root._base.accent)
         // Surfaces — distinct elevation ladder
@@ -110,7 +103,7 @@ QtObject {
         readonly property color m3surface:              root._base.surface
         readonly property color m3surfaceDim:           root._base.background
         readonly property color m3surfaceBright:        root._tone(0.12)
-        readonly property color m3surfaceContainerLowest: root._base.background
+        readonly property color m3surfaceContainerLowest: root._base.panel
         readonly property color m3surfaceContainerLow:  root._tone(0.02)
         readonly property color m3surfaceContainer:     root._tone(0.04)
         readonly property color m3surfaceContainerHigh: root._tone(0.07)
@@ -135,6 +128,13 @@ QtObject {
         // invisible on light surfaces; onSurface keeps the dark look exactly.
         readonly property color primaryPressed:         root._base.accentDim
         readonly property color pressedOverlay:         Qt.alpha(m3onSurface, 0.07)
+        // Glass: what floats on the map. A neutral white veil over the blurred
+        // map (so it reads green on forest, blue on water) with a lit edge.
+        readonly property color glassTint:              Qt.rgba(1, 1, 1, 0.08)
+        readonly property color glassFallback:          Qt.rgba(0.11, 0.114, 0.118, 0.86)
+        readonly property color glassEdge:              Qt.rgba(1, 1, 1, 0.16)
+        // The reference dims the less-significant digits of a number.
+        readonly property color numeralDim:             root._base.textMuted
         readonly property color m3shadow:               "#000000"
         readonly property color m3scrim:                "#000000"
     }

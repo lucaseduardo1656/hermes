@@ -25,7 +25,7 @@ VerticalFadeFlickable {
     // A fixed device row (single sink/source on this hardware, always current).
     component DeviceRow: ConnectedRect {
         id: dev
-        property url icon
+        property string icon
         property string name
         last: true
         Layout.fillWidth: true
@@ -41,9 +41,9 @@ VerticalFadeFlickable {
                 Layout.alignment: Qt.AlignVCenter
                 width: 38; height: 38; radius: width / 2
                 color: Qt.rgba(Colours.palette.m3primary.r, Colours.palette.m3primary.g, Colours.palette.m3primary.b, 0.22)
-                SvgIcon {
+                Icon {
                     anchors.centerIn: parent
-                    source: dev.icon
+                    name: dev.icon
                     color: Colours.palette.m3primary; size: Tokens.icon.small
                 }
             }
@@ -53,9 +53,9 @@ VerticalFadeFlickable {
                 font: Tokens.font.body.small
                 elide: Text.ElideRight
             }
-            SvgIcon {
+            Icon {
                 Layout.alignment: Qt.AlignVCenter
-                source: "qrc:/icons/check.svg"
+                name: "check"
                 color: Colours.palette.m3primary; size: Tokens.icon.small
             }
         }
@@ -71,7 +71,7 @@ VerticalFadeFlickable {
         SliderRow {
             Layout.fillWidth: true
             first: true
-            iconSource: "qrc:/icons/speaker.svg"
+            icon: "speaker"
             label: "Output"
             valueLabel: Math.round(value * 100) + "%"
             value: Settings.audio.volume / 100
@@ -85,7 +85,7 @@ VerticalFadeFlickable {
             onToggled: (checked) => Settings.audio.setMuted(checked)
         }
         DeviceRow {
-            icon: "qrc:/icons/speaker.svg"
+            icon: "speaker"
             name: "Alto-falantes do veículo"
         }
 
@@ -94,7 +94,7 @@ VerticalFadeFlickable {
             Layout.fillWidth: true
             Layout.topMargin: Tokens.spacing.large - parent.spacing
             first: true
-            iconSource: "qrc:/icons/mic-fill.svg"
+            icon: "mic"
             label: "Input"
             valueLabel: Math.round(value * 100) + "%"
             value: root._inputVol / 100
@@ -108,7 +108,7 @@ VerticalFadeFlickable {
             onToggled: (checked) => root._inputMuted = checked
         }
         DeviceRow {
-            icon: "qrc:/icons/mic-fill.svg"
+            icon: "mic"
             name: "Microfone interno"
         }
 
@@ -131,9 +131,9 @@ VerticalFadeFlickable {
                     Layout.alignment: Qt.AlignVCenter
                     width: 36; height: 36; radius: width / 2
                     color: Colours.palette.m3surfaceContainerHighest
-                    SvgIcon {
+                    Icon {
                         anchors.centerIn: parent
-                        source: "qrc:/icons/sliders.svg"
+                        name: "sliders"
                         color: Colours.palette.m3onSurfaceVariant; size: Tokens.icon.small
                     }
                 }
@@ -154,9 +154,9 @@ VerticalFadeFlickable {
                         elide: Text.ElideRight
                     }
                 }
-                SvgIcon {
+                Icon {
                     Layout.alignment: Qt.AlignVCenter
-                    source: "qrc:/icons/chevron-right.svg"
+                    name: "chevron-right"
                     color: Colours.palette.m3onSurfaceVariant; size: Tokens.icon.small
                 }
             }

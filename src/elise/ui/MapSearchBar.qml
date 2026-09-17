@@ -117,13 +117,12 @@ Item {
         Behavior on height { NumberAnimation { duration: Tokens.anim.durations.fast; easing.type: Easing.OutQuad } }
         Behavior on border.color { CAnim {} }
 
-        MaterialIcon {
+        Icon {
             id: _leadIcon
             anchors { left: parent.left; leftMargin: Tokens.spacing.large; verticalCenter: parent.verticalCenter }
-            symbol: root._navigating ? "navigation" : "search"
+            name: root._navigating ? "navigation" : "search"
             color:  root._navigating ? Colours.palette.m3primary : Colours.palette.m3onSurfaceVariant
-            fontStyle: Tokens.font.icon.small
-            fill: root._navigating ? 1 : 0
+            size: Tokens.icon.small
         }
 
         Column {
@@ -148,7 +147,7 @@ Item {
                      : root._setting   ? "Escolha o local…"
                      : root.query !== "" ? root.query : "Para onde?"
                 color: (root._navigating || root.query !== "") ? Colours.palette.m3onSurface : Colours.palette.m3onSurfaceVariant
-                font.pointSize: Tokens.font.body.large.pointSize
+                font.pixelSize: Tokens.font.body.large.pixelSize
                 font.weight: root._navigating ? Font.Bold : Font.Normal
                 elide: Text.ElideRight
             }
@@ -160,8 +159,8 @@ Item {
             anchors { right: parent.right; rightMargin: Tokens.spacing.extraSmall; verticalCenter: parent.verticalCenter }
             width: Tokens.control.small; height: Tokens.control.small; radius: width / 2
             color: _clearArea.pressed ? Colours.palette.m3surfaceContainerHighest : "transparent"
-            MaterialIcon { anchors.centerIn: parent; symbol: "close"
-                           color: Colours.palette.m3onSurfaceVariant; fontStyle: Tokens.font.icon.small }
+            Icon { anchors.centerIn: parent; name: "close"
+                           color: Colours.palette.m3onSurfaceVariant; size: Tokens.icon.small }
             MouseArea {
                 id: _clearArea; anchors.fill: parent
                 onClicked: {
@@ -220,14 +219,13 @@ Item {
                     color: _scArea.pressed ? Colours.palette.m3surfaceContainerHigh : "transparent"
                     border.color: Colours.palette.m3outlineVariant; border.width: 1
 
-                    MaterialIcon {
+                    Icon {
                         id: _scIcon
                         anchors { left: parent.left; leftMargin: Tokens.padding.large
                                   verticalCenter: parent.verticalCenter }
-                        symbol: sc.icon
-                        fontStyle: Tokens.font.icon.small
+                        name: sc.icon
+                        size: Tokens.icon.small
                         color: sc.isSet ? Colours.palette.m3primary : Colours.palette.m3onSurfaceVariant
-                        fill: sc.isSet ? 1 : 0
                     }
                     StyledText {
                         anchors { left: _scIcon.right; leftMargin: Tokens.spacing.small
@@ -261,7 +259,7 @@ Item {
                 spacing: 0
 
                 readonly property var _tabs: [
-                    { k: "recentes",  t: "Recentes",  ic: "schedule" },
+                    { k: "recentes",  t: "Recentes",  ic: "clock" },
                     { k: "favoritos", t: "Favoritos", ic: "star" }
                 ]
 
@@ -285,13 +283,11 @@ Item {
                                 id: _tcol
                                 anchors.centerIn: parent
                                 spacing: 1
-                                MaterialIcon {
+                                Icon {
                                     anchors.horizontalCenter: parent.horizontalCenter
-                                    symbol: modelData.ic
+                                    name: modelData.ic
                                     color: parent.parent.current ? Colours.palette.m3primary : Colours.palette.m3onSurfaceVariant
-                                    fill: parent.parent.current ? 1 : 0
-                                    fontStyle: Tokens.font.icon.small
-                                    Behavior on fill { Anim { type: Anim.DefaultEffects } }
+                                    size: Tokens.icon.small
                                 }
                                 StyledText {
                                     anchors.horizontalCenter: parent.horizontalCenter

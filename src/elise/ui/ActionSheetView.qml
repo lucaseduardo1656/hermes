@@ -72,7 +72,7 @@ Item {
                         text:  modelData.label
                         color: modelData.destructive ? Colours.palette.m3error : Colours.palette.m3onSurface
                         font: Qt.font({ family:    Tokens.font.body.medium.family,
-                                        pointSize: Tokens.font.body.medium.pointSize,
+                                        pixelSize: Tokens.font.body.medium.pixelSize,
                                         weight:    modelData.destructive ? Font.Medium : Font.Normal })
                         elide: Text.ElideRight
                     }

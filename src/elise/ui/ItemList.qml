@@ -37,11 +37,11 @@ ConnectedRect {
         sourceComponent: ColumnLayout {
             spacing: Tokens.spacing.extraSmall
 
-            MaterialIcon {
+            Icon {
                 Layout.alignment: Qt.AlignHCenter
-                symbol: root.placeholderIcon
+                name: root.placeholderIcon
                 color: Colours.palette.m3outline
-                fontStyle: Tokens.font.icon.large
+                size: Tokens.icon.large
             }
 
             StyledText {

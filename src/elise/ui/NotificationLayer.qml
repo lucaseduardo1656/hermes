@@ -130,13 +130,12 @@ Item {
                         radius: width / 2
                         color: notif._critical ? Colours.palette.m3primary
                                                : Colours.palette.m3secondaryContainer
-                        MaterialIcon {
+                        Icon {
                             anchors.centerIn: parent
-                            symbol: Icons.getNotifIcon(notif.summary, notif.urgency)
+                            name: Icons.getNotifIcon(notif.summary, notif.urgency)
                             color: notif._critical ? Colours.palette.m3onPrimary
                                                    : Colours.palette.m3onSecondaryContainer
-                            fontStyle: Tokens.font.icon.small
-                            fill: 1
+                            size: Tokens.icon.small
                         }
                     }
 
@@ -155,7 +154,7 @@ Item {
                                 text: notif.summary
                                 color: notif._critical ? Colours.palette.m3onSecondaryContainer
                                                        : Colours.palette.m3onSurface
-                                font.pointSize: Tokens.font.body.medium.pointSize
+                                font.pixelSize: Tokens.font.body.medium.pixelSize
                                 font.weight: Font.DemiBold
                                 elide: Text.ElideRight
                                 maximumLineCount: notif.expanded ? 2 : 1
@@ -166,10 +165,10 @@ Item {
                                 color: Colours.palette.m3onSurfaceVariant
                                 font: Tokens.font.label.small
                             }
-                            MaterialIcon {
-                                symbol: notif.expanded ? "expand_less" : "expand_more"
+                            Icon {
+                                name: notif.expanded ? "chevron-up" : "chevron-down"
                                 color: Colours.palette.m3onSurfaceVariant
-                                fontStyle: Tokens.font.icon.small
+                                size: Tokens.icon.small
                                 MouseArea {
                                     anchors.fill: parent; anchors.margins: -6
                                     onClicked: {
@@ -225,7 +224,7 @@ Item {
                                 isRound: true
                                 shapeMorph: true
                                 fillWidth: true
-                                icon: "content_copy"
+                                icon: "copy"
                                 padding: Tokens.padding.extraSmall
                                 inactiveColour: notif._critical ? Colours.palette.m3secondary
                                                                : Colours.palette.m3surfaceContainerHighest

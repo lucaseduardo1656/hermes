@@ -4,13 +4,13 @@ import QtQuick.Layouts
 import Elise
 
 // Port of Caelestia's modules/nexus/common/NavRow.qml — a tappable row on a
-// ConnectedRect: optional leading MaterialIcon, a label + optional status
+// ConnectedRect: optional leading Icon, a label + optional status
 // subline, and a trailing chevron. Used for navigation and for opening pickers
 // (ActionSheet) in place of the old SettingsAction.
 ConnectedRect {
     id: root
 
-    property string icon                 // MaterialIcon symbol; empty = no icon
+    property string icon                 // Icon name; empty = no icon
     property alias label: label.text
     property alias value: status.text
     property bool chevron: true
@@ -39,11 +39,11 @@ ConnectedRect {
         anchors.rightMargin: Tokens.padding.largeIncreased
         spacing: Tokens.spacing.medium
 
-        MaterialIcon {
+        Icon {
             visible: root.icon !== ""
-            symbol: root.icon
+            name: root.icon
             color: Colours.palette.m3onSurfaceVariant
-            fontStyle: Tokens.font.icon.medium
+            size: Tokens.icon.medium
             Layout.alignment: Qt.AlignVCenter
         }
 
@@ -70,11 +70,11 @@ ConnectedRect {
             }
         }
 
-        MaterialIcon {
+        Icon {
             visible: root.chevron
-            symbol: "chevron_right"
+            name: "chevron-right"
             color: Colours.palette.m3onSurfaceVariant
-            fontStyle: Tokens.font.icon.medium
+            size: Tokens.icon.medium
             Layout.alignment: Qt.AlignVCenter
         }
     }

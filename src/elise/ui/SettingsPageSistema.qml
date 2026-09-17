@@ -80,7 +80,7 @@ VerticalFadeFlickable {
                     Layout.topMargin: Tokens.spacing.small
                     text: "Elise"
                     font: Qt.font({ family:    Tokens.font.title.large.family,
-                                    pointSize: Tokens.font.title.large.pointSize * 1.8,
+                                    pixelSize: Tokens.font.title.large.pixelSize * 1.8,
                                     weight:    Font.Bold })
                 }
                 StyledText {

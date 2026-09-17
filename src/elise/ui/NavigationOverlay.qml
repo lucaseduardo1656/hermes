@@ -52,13 +52,13 @@ Item {
                 height: root._badge
                 radius: Tokens.rounding.medium
                 color:  Qt.alpha(Colours.palette.m3primary, 0.15)
-                MaterialIcon {
+                Icon {
                     anchors.centerIn: parent
-                    symbol: root.direction === "left"  ? "turn_left"
-                          : root.direction === "right" ? "turn_right"
+                    name: root.direction === "left"  ? "turn-left"
+                          : root.direction === "right" ? "turn-right"
                           :                              "straight"
                     color: Colours.palette.m3primary
-                    fontStyle: Tokens.font.icon.medium
+                    size: Tokens.icon.medium
                 }
             }
 

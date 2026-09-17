@@ -86,10 +86,10 @@ Rectangle {
             // Category + distance sub-line
             Row {
                 spacing: Tokens.spacing.small
-                SvgIcon {
+                Icon {
                     anchors.verticalCenter: parent.verticalCenter
                     size: 16; color: _poiCard.catColor
-                    source: Poi.icon(_poiCard.poi.category)
+                    name: Poi.icon(_poiCard.poi.category)
                 }
                 StyledText {
                     anchors.verticalCenter: parent.verticalCenter
@@ -117,7 +117,6 @@ Rectangle {
                     type: IconTextButton.Filled
                     icon: "navigation"
                     text: "Navegar"
-                    iconLabel.fill: 1
                     onClicked: _poiCard.navigateRequested(
                         QtPositioning.coordinate(_poiCard.poi.lat, _poiCard.poi.lon),
                         _poiCard.poi.name || Poi.catLabel(_poiCard.poi.category))
@@ -126,14 +125,14 @@ Rectangle {
                     Layout.preferredWidth: parent._btnH; Layout.preferredHeight: parent._btnH
                     isRound: true
                     type: IconButton.Tonal
-                    icon: "call"
+                    icon: "phone"
                     disabled: !_poiCard.hasPhone
                 }
                 IconButton {
                     Layout.preferredWidth: parent._btnH; Layout.preferredHeight: parent._btnH
                     isRound: true
                     type: IconButton.Tonal
-                    icon: "language"
+                    icon: "globe"
                     disabled: !_poiCard.hasWeb
                 }
                 IconButton {
@@ -160,8 +159,8 @@ Rectangle {
                 width: parent.width
                 visible: _poiCard.hasAddr
                 spacing: Tokens.spacing.medium
-                MaterialIcon {
-                    symbol: "location_on"; fontStyle: Tokens.font.icon.small
+                Icon {
+                    name: "place"; size: Tokens.icon.small
                     color: Colours.palette.m3onSurfaceVariant
                 }
                 StyledText {
@@ -178,8 +177,8 @@ Rectangle {
                 width: parent.width
                 visible: _poiCard.hasPhone
                 spacing: Tokens.spacing.medium
-                MaterialIcon {
-                    symbol: "call"; fontStyle: Tokens.font.icon.small
+                Icon {
+                    name: "phone"; size: Tokens.icon.small
                     color: Colours.palette.m3onSurfaceVariant
                 }
                 StyledText {

@@ -93,16 +93,31 @@ QtObject {
     // does not silently rescale text from px to pt — that is a visual change,
     // and it belongs in its own pass with someone looking at the screen.
     readonly property QtObject fontSize: QtObject {
-        readonly property int micro:   9
-        readonly property int tiny:    10
-        readonly property int caption: 11
-        readonly property int small:   12
-        readonly property int body:    13
-        readonly property int label:   14
-        readonly property int medium:  15
-        readonly property int large:   16
-        readonly property int title:   18
-        readonly property int display: 20
+        // One step larger than the monospace scale this replaced: Outfit has a
+        // smaller x-height, and the panel is read at arm's length.
+        readonly property int micro:   10
+        readonly property int tiny:    11
+        readonly property int caption: 12
+        readonly property int small:   13
+        readonly property int body:    14
+        readonly property int label:   15
+        readonly property int medium:  16
+        readonly property int large:   18
+        readonly property int title:   20
+        readonly property int display: 26
+        // Hero numerals — speed, time, temperature — set light and large, the
+        // reference's signature ("78.3 %", "142,580").
+        readonly property int numeral:      34
+        readonly property int numeralLarge: 56
+    }
+
+    // The reference sets nothing bold: hierarchy is size and ink strength.
+    // Light for large text, Normal where small text must survive the panel.
+    readonly property QtObject fontWeight: QtObject {
+        readonly property int hero:   Font.ExtraLight
+        readonly property int title:  Font.Light
+        readonly property int body:   Font.Normal
+        readonly property int strong: Font.Medium
     }
 
     readonly property QtObject transparency: QtObject {
@@ -148,57 +163,54 @@ QtObject {
     }
 
     readonly property QtObject font: QtObject {
-        // UI text family (Caelestia uses JetBrains Mono).
-        readonly property string family: "JetBrains Mono"
+        // UI face. Outfit for the Elise look (loaded by main.cpp from the fonts
+        // dir); the Nothing language keeps its monospace.
+        readonly property string family: root.nothing ? "JetBrains Mono" : "Outfit"
         readonly property QtObject body: QtObject {
-            readonly property font small:  Qt.font({ family: "JetBrains Mono", pointSize: 11 })
-            readonly property font medium: Qt.font({ family: "JetBrains Mono", pointSize: 13 })
-            readonly property font large:  Qt.font({ family: "JetBrains Mono", pointSize: 15 })
+            readonly property font small:  Qt.font({ family: root.font.family, pixelSize: root.fontSize.small,  weight: Font.Normal })
+            readonly property font medium: Qt.font({ family: root.font.family, pixelSize: root.fontSize.body,   weight: Font.Normal })
+            readonly property font large:  Qt.font({ family: root.font.family, pixelSize: root.fontSize.medium, weight: Font.Normal })
         }
-        // Labels carry the language. Material sets them in sentence case at
-        // normal tracking; the Nothing look puts them in wide-tracked caps,
-        // which on a monospace face reads as instrument labelling rather than
-        // as phone UI — and stays legible at a glance, which is the whole job
-        // on a dashboard.
+        // Labels carry the language. The Elise look sets them in sentence case
+        // in the secondary ink; the Nothing look puts them in wide-tracked caps,
+        // which on a monospace face reads as instrument labelling.
         readonly property QtObject label: QtObject {
             readonly property font small:  root.nothing
-                ? Qt.font({ family: "JetBrains Mono", pointSize: 9,  letterSpacing: 1.2,
+                ? Qt.font({ family: root.font.family, pixelSize: 12,  letterSpacing: 1.2,
                             capitalization: Font.AllUppercase, weight: Font.Medium })
-                : Qt.font({ family: "JetBrains Mono", pointSize: 9 })
+                : Qt.font({ family: root.font.family, pixelSize: root.fontSize.caption, weight: Font.Normal })
             readonly property font medium: root.nothing
-                ? Qt.font({ family: "JetBrains Mono", pointSize: 10, letterSpacing: 1.4,
+                ? Qt.font({ family: root.font.family, pixelSize: 13, letterSpacing: 1.4,
                             capitalization: Font.AllUppercase, weight: Font.Medium })
-                : Qt.font({ family: "JetBrains Mono", pointSize: 10 })
+                : Qt.font({ family: root.font.family, pixelSize: root.fontSize.small, weight: Font.Normal })
             readonly property font large:  root.nothing
-                ? Qt.font({ family: "JetBrains Mono", pointSize: 11, letterSpacing: 1.4,
+                ? Qt.font({ family: root.font.family, pixelSize: 15, letterSpacing: 1.4,
                             capitalization: Font.AllUppercase, weight: Font.Medium })
-                : Qt.font({ family: "JetBrains Mono", pointSize: 11 })
+                : Qt.font({ family: root.font.family, pixelSize: root.fontSize.body, weight: Font.Normal })
         }
-        readonly property QtObject icon: QtObject {
-            readonly property font small:  Qt.font({ family: "Material Symbols Rounded", pointSize: 16 })
-            readonly property font medium: Qt.font({ family: "Material Symbols Rounded", pointSize: 20 })
-            readonly property font large:  Qt.font({ family: "Material Symbols Rounded", pointSize: 28 })
-            function size(pt) { return Qt.font({ family: "Material Symbols Rounded", pointSize: pt }); }
-        }
-        // Fluent font builders (upstream Tokens.font.title.builders.*). Each
-        // builder exposes weight(w).build() → a `font` value.
         readonly property QtObject title: QtObject {
-            // Heavier, slightly tighter. The contrast between a bold title and
-            // a light wide-tracked label is what carries hierarchy once the
-            // radii and the colour are gone.
+            // Light and large for Elise; heavier and tighter for Nothing, where
+            // a bold title against a light label carries the hierarchy.
             readonly property font large:  root.nothing
-                ? Qt.font({ family: "JetBrains Mono", pointSize: 18, weight: Font.Bold, letterSpacing: -0.3 })
-                : Qt.font({ family: "JetBrains Mono", pointSize: 18, weight: Font.Medium })
+                ? Qt.font({ family: root.font.family, pixelSize: 24, weight: Font.Bold, letterSpacing: -0.3 })
+                : Qt.font({ family: root.font.family, pixelSize: root.fontSize.display, weight: Font.Light })
             readonly property font medium: root.nothing
-                ? Qt.font({ family: "JetBrains Mono", pointSize: 15, weight: Font.Bold, letterSpacing: -0.2 })
-                : Qt.font({ family: "JetBrains Mono", pointSize: 15, weight: Font.Medium })
+                ? Qt.font({ family: root.font.family, pixelSize: 20, weight: Font.Bold, letterSpacing: -0.2 })
+                : Qt.font({ family: root.font.family, pixelSize: root.fontSize.title, weight: Font.Light })
             readonly property var builders: ({
                 medium: {
                     weight: function (w) {
-                        return { build: function () { return Qt.font({ family: "JetBrains Mono", pointSize: 16, weight: w }); } };
+                        return { build: function () {
+                            return Qt.font({ family: root.font.family,
+                                             pixelSize: root.fontSize.large,
+                                             weight: root.nothing ? w : Font.Light }); } };
                     }
                 }
             })
+        }
+        readonly property QtObject numeral: QtObject {
+            readonly property font medium: Qt.font({ family: root.font.family, pixelSize: root.fontSize.numeral,      weight: Font.ExtraLight })
+            readonly property font large:  Qt.font({ family: root.font.family, pixelSize: root.fontSize.numeralLarge, weight: Font.ExtraLight })
         }
     }
 }

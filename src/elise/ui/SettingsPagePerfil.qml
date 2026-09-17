@@ -38,9 +38,9 @@ VerticalFadeFlickable {
                     Layout.alignment: Qt.AlignVCenter
                     width: 72; height: 72; radius: width / 2
                     color: Colours.palette.m3surfaceContainerHighest
-                    SvgIcon {
+                    Icon {
                         anchors.centerIn: parent
-                        source: "qrc:/icons/user.svg"
+                        name: "user"
                         color: Colours.palette.m3onSurfaceVariant; size: Tokens.icon.large
                     }
                 }

@@ -160,10 +160,10 @@ Item {
             font.pixelSize: key.fontPx
             font.weight: Font.Medium
         }
-        SvgIcon {
+        Icon {
             anchors.centerIn: parent
             visible: key.icon !== ""
-            source: key.icon
+            name: key.icon
             color:  key.active ? Colours.palette.m3onPrimary : root._txt
             size:   24
         }
@@ -223,11 +223,11 @@ Item {
             spacing: Tokens.spacing.medium
 
             // Lock glyph (password prompts).
-            MaterialIcon {
+            Icon {
                 anchors.horizontalCenter: parent.horizontalCenter
                 visible: Keyboard.password
-                symbol: "lock"
-                fontStyle: Tokens.font.icon.size(44)
+                name: "lock"
+                size: Tokens.icon.extraLarge
                 color: Colours.palette.m3onSurface
             }
 
@@ -236,7 +236,7 @@ Item {
                 visible: Keyboard.title !== ""
                 text:  Keyboard.title
                 color: Colours.palette.m3onSurface
-                font.pointSize: Tokens.font.body.large.pointSize
+                font.pixelSize: Tokens.font.body.large.pixelSize
                 font.weight: Font.Medium
             }
 
@@ -271,7 +271,7 @@ Item {
                         visible: Keyboard.buffer === ""
                         text: Keyboard.password ? "Senha" : "Texto"
                         color: Colours.palette.m3outline
-                        font.pointSize: Tokens.font.body.large.pointSize
+                        font.pixelSize: Tokens.font.body.large.pixelSize
                     }
 
                     Row {
@@ -287,7 +287,7 @@ Item {
 
                         StyledText {
                             text: parent._pre; color: Colours.palette.m3onSurface
-                            font.pointSize: Tokens.font.body.large.pointSize
+                            font.pixelSize: Tokens.font.body.large.pixelSize
                             anchors.verticalCenter: parent.verticalCenter
                         }
                         Rectangle {
@@ -303,7 +303,7 @@ Item {
                         }
                         StyledText {
                             text: parent._post; color: Colours.palette.m3onSurface
-                            font.pointSize: Tokens.font.body.large.pointSize
+                            font.pixelSize: Tokens.font.body.large.pixelSize
                             anchors.verticalCenter: parent.verticalCenter
                         }
                     }
@@ -316,7 +316,7 @@ Item {
                     visible: Keyboard.password
                     isRound: true
                     type: IconButton.Text
-                    icon: root._revealPwd ? "visibility_off" : "visibility"
+                    icon: root._revealPwd ? "eye-off" : "eye"
                     onClicked: root._revealPwd = !root._revealPwd
                 }
             }
@@ -388,7 +388,7 @@ Item {
                         // backspace on row 0, enter on row 1
                         Key {
                             visible: index === 0
-                            icon: "qrc:/icons/backspace.svg"
+                            icon: "backspace"
                             pill: true; cells: 1.6
                             onTap: Keyboard.backspace()
                         }
@@ -405,14 +405,14 @@ Item {
                 Row {
                     spacing: root._gap
 
-                    Key { icon: "qrc:/icons/shift.svg"; pill: true; cells: 1.4
+                    Key { icon: "shift"; pill: true; cells: 1.4
                           active: root._shift && !root._symbols
                           onTap: root._shift = !root._shift }
-                    Key { icon: "qrc:/icons/globe.svg"; pill: true; enabledKey: false }
+                    Key { icon: "globe"; pill: true; enabledKey: false }
                     // Dictation. Greyed out when there is no mic, no engine or no
                     // model — Speech.unavailableReason says which.
                     Key {
-                        icon: "qrc:/icons/mic.svg"; pill: true
+                        icon: "mic"; pill: true
                         enabledKey: Speech.available && !Speech.busy
                         active: Speech.listening || Speech.busy
                         onTap: Speech.toggle()
@@ -435,8 +435,8 @@ Item {
                     Key { label: ""; pill: true; cells: 4.6; onTap: Keyboard.append(" ") }
                     Key { label: "?#&"; fontPx: root._actionKeyFontPx; pill: true; cells: 1.4; active: root._symbols
                           onTap: root._symbols = !root._symbols }
-                    Key { icon: "qrc:/icons/chevron-left.svg";  pill: true; onTap: Keyboard.cursorLeft() }
-                    Key { icon: "qrc:/icons/chevron-right.svg"; pill: true; onTap: Keyboard.cursorRight() }
+                    Key { icon: "chevron-left";  pill: true; onTap: Keyboard.cursorLeft() }
+                    Key { icon: "chevron-right"; pill: true; onTap: Keyboard.cursorRight() }
                 }
             }
 

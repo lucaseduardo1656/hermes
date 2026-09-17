@@ -29,10 +29,10 @@ Rectangle {
     Row {
         id: _camRow
         anchors.centerIn: parent; spacing: 8
-        SvgIcon {
+        Icon {
             anchors.verticalCenter: parent.verticalCenter
             size: 22; color: Colours.map.cameraAccent
-            source: "qrc:/icons/speed-camera.svg"
+            name: "speed-camera"
         }
         Text {
             anchors.verticalCenter: parent.verticalCenter

@@ -5,13 +5,12 @@ import QtQuick.Layouts
 import Elise
 
 // Port of Caelestia's modules/nexus/common/SliderRow.qml — a labelled slider on
-// a ConnectedRect. Adapted: the leading icon is an SvgIcon (`iconSource`) since
-// the Material Symbols glyph font doesn't render on this Qt build; the wheel
-// step is a local constant (no GlobalConfig).
+// a ConnectedRect. Adapted: the leading `icon` names a glyph from the icon set;
+// the wheel step is a local constant (no GlobalConfig).
 ConnectedRect {
     id: root
 
-    property url iconSource
+    property string icon
     property alias label: label.text
     property alias valueLabel: valueLabel.text
     property real value
@@ -30,9 +29,9 @@ ConnectedRect {
         anchors.topMargin: Tokens.padding.large
         spacing: Tokens.spacing.medium
 
-        SvgIcon {
-            visible: root.iconSource !== ""
-            source: root.iconSource
+        Icon {
+            visible: root.icon !== ""
+            name: root.icon
             color: Colours.palette.m3onSurfaceVariant
             size: Tokens.icon.small
             Layout.alignment: Qt.AlignVCenter

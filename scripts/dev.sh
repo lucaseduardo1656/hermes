@@ -54,8 +54,10 @@ build_env() {
   # clean while it is in fact reporting errors.
   DEV_ENV=(QT_FORCE_STDERR_LOGGING=1 "ELISE_DEV_QML=$DEV_QML")
 
-  # Use the very fonts the image ships, so metrics match the panel.
-  local fonts="$BUILDROOT/output/target/usr/share/fonts"
+  # Use the very fonts the image ships, so metrics match the panel. The board
+  # overlay is where they come from, so it is current even before an image
+  # rebuild copies a new font into output/target.
+  local fonts="$PROJECT/board/hermes-pi5/rootfs-overlay/usr/share/fonts"
   [ -d "$fonts" ] || fonts=/usr/share/fonts
   DEV_ENV+=("ELISE_FONTS_DIR=$fonts")
 

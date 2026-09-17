@@ -44,11 +44,11 @@ ColumnLayout {
                 Layout.fillWidth: true
             }
 
-            MaterialIcon {
-                symbol: "expand_more"
+            Icon {
+                name: "chevron-down"
                 rotation: root.expanded ? 180 : 0
                 color: Colours.palette.m3onSurfaceVariant
-                fontStyle: Tokens.font.icon.medium
+                size: Tokens.icon.medium
 
                 Behavior on rotation {
                     Anim {

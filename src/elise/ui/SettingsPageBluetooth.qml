@@ -76,7 +76,7 @@ Item {
                 ItemList {
                     id: savedList
                     showList: Settings.bluetooth.powered
-                    placeholderIcon: Settings.bluetooth.powered ? "devices_other" : "bluetooth_disabled"
+                    placeholderIcon: Settings.bluetooth.powered ? "devices" : "bluetooth-off"
                     placeholderText: Settings.bluetooth.powered ? "Nenhum dispositivo salvo" : "Bluetooth desativado"
                     model: Settings.bluetooth.powered ? root._saved() : []
 
@@ -110,13 +110,12 @@ Item {
                                 implicitHeight: devIcon.implicitHeight + Tokens.padding.small * 2
                                 radius: Tokens.rounding.full
                                 color: dev.connected ? Colours.palette.m3primary : Colours.palette.m3secondaryContainer
-                                MaterialIcon {
+                                Icon {
                                     id: devIcon
                                     anchors.centerIn: parent
-                                    symbol: Icons.getBluetoothIcon(dev.modelData.icon ?? "")
+                                    name: Icons.getBluetoothIcon(dev.modelData.icon ?? "")
                                     color: dev.connected ? Colours.palette.m3onPrimary : Colours.palette.m3onSecondaryContainer
-                                    fontStyle: Tokens.font.icon.medium
-                                    fill: dev.connected ? 1 : 0
+                                    size: Tokens.icon.medium
                                 }
                             }
 
@@ -150,12 +149,12 @@ Item {
                                     visible: dev.loading
                                     implicitSize: Tokens.icon.medium
                                 }
-                                MaterialIcon {
+                                Icon {
                                     anchors.centerIn: parent
                                     visible: !dev.loading
-                                    symbol: "settings"
+                                    name: "settings"
                                     color: dev.connected ? Colours.palette.m3primary : Colours.palette.m3onSurfaceVariant
-                                    fontStyle: Tokens.font.icon.medium
+                                    size: Tokens.icon.medium
                                 }
                                 StateLayer {
                                     disabled: dev.loading
@@ -187,9 +186,9 @@ Item {
                         opacity: Settings.bluetooth.powered ? 1 : 0.5
                         Behavior on opacity { CAnim {} }
 
-                        MaterialIcon {
-                            symbol: "add"
-                            fontStyle: Tokens.font.icon.medium
+                        Icon {
+                            name: "plus"
+                            size: Tokens.icon.medium
                         }
                         StyledText {
                             Layout.fillWidth: true
@@ -253,7 +252,7 @@ Item {
                     last: true
                     showList: true
                     extraHeight: scanIndicator.implicitHeight
-                    placeholderIcon: "bluetooth_searching"
+                    placeholderIcon: "bluetooth-searching"
                     placeholderText: Settings.bluetooth.discovering ? "Procurando dispositivos…" : "Nenhum dispositivo encontrado"
                     list.anchors.top: scanIndicator.bottom
                     model: root._available()
@@ -283,10 +282,10 @@ Item {
                             anchors.rightMargin: Tokens.padding.largeIncreased
                             spacing: Tokens.spacing.medium
 
-                            MaterialIcon {
-                                symbol: Icons.getBluetoothIcon(nd.modelData.icon ?? "")
+                            Icon {
+                                name: Icons.getBluetoothIcon(nd.modelData.icon ?? "")
                                 color: Colours.palette.m3onSurfaceVariant
-                                fontStyle: Tokens.font.icon.medium
+                                size: Tokens.icon.medium
                                 opacity: nd.pairing ? 0.5 : 1
                             }
                             ColumnLayout {

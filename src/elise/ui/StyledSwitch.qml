@@ -19,7 +19,7 @@ Switch {
         color: root.checked ? Colours.palette.m3primary : Colours.layer(Colours.palette.m3surfaceContainerHighest, root.cLayer)
 
         implicitWidth: implicitHeight * 1.7
-        implicitHeight: Tokens.font.body.medium.pointSize + Tokens.padding.small * 2
+        implicitHeight: Tokens.font.body.medium.pixelSize + Tokens.padding.small * 2
 
         StyledRect {
             readonly property real nonAnimWidth: root.pressed ? implicitHeight * 1.2 : implicitHeight
@@ -91,7 +91,7 @@ Switch {
                 asynchronous: true
 
                 ShapePath {
-                    strokeWidth: Tokens.font.body.large.pointSize * 0.15
+                    strokeWidth: Tokens.font.body.large.pixelSize * 0.15
                     strokeColor: root.checked ? Colours.palette.m3primary : Colours.palette.m3surfaceContainerHighest
                     fillColor: "transparent"
                     capStyle: Tokens.rounding.scale === 0 ? ShapePath.SquareCap : ShapePath.RoundCap

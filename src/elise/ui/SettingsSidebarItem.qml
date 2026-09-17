@@ -5,12 +5,11 @@ import Elise
 // Sidebar nav item — ported from Caelestia's modules/nexus/navpane/NavLocations
 // item: a surface card whose corners morph (active = very round, group
 // start/end = rounded, middle = square), a circular icon badge, title +
-// description, StateLayer ripple. Uses SvgIcon for the badge (the Material
-// Symbols glyph font doesn't render on this Qt build).
+// description, StateLayer ripple.
 Item {
     id: root
 
-    property url    icon
+    property string icon
     property string label
     property string description: ""
     property bool   active: false
@@ -59,9 +58,9 @@ Item {
                 radius: Tokens.rounding.full
                 color: root.active ? Colours.palette.m3primary : Colours.palette.m3secondaryContainer
 
-                SvgIcon {
+                Icon {
                     anchors.centerIn: parent
-                    source: root.icon
+                    name: root.icon
                     color: root.active ? Colours.palette.m3onPrimary : Colours.palette.m3onSecondaryContainer
                     size: Tokens.icon.small
                 }
