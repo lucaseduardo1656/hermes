@@ -91,8 +91,11 @@ Item {
     }
     function _pushViewport() {
         if (!_map) return
-        const pts = [Qt.point(0, 0), Qt.point(width, 0),
-                     Qt.point(0, height), Qt.point(width, height)]
+        // Only the part the panel leaves visible: a POI under the dashboard
+        // would show as a blur through the glass and could not be tapped.
+        const x0 = Math.min(width, root.leftInset + Tokens.spacing.large)
+        const pts = [Qt.point(x0, 0), Qt.point(width, 0),
+                     Qt.point(x0, height), Qt.point(width, height)]
         let minLat = 90, maxLat = -90, minLon = 180, maxLon = -180, ok = false
         for (let i = 0; i < pts.length; ++i) {
             const c = _map.toCoordinate(pts[i], false)
@@ -348,6 +351,9 @@ Item {
         }
         _geocoder._pending = cb
         _geocoder._queued  = ""
+        const c = GPS.valid ? GPS.coordinate : _map.center
+        _geocoder._nearby  = true
+        _geocoder.bounds   = QtPositioning.rectangle(c, 3.0, 3.0)   // ~±150 km
         _geocoder.query    = query
         _geocoder.update()
     }
@@ -409,11 +415,21 @@ Item {
         id: _geocoder
         plugin: _osmServices
         autoUpdate: false
-        limit: 5
+        limit: 8
         property var    _pending: null
         property string _queued:  ""
+        // Nearby first: Nominatim ranks by importance worldwide, so "praça"
+        // returned towns in Serbia and Poland. The first request is bounded to
+        // the region around the map; only an empty answer widens to the world.
+        property bool   _nearby:  false
 
         onStatusChanged: {
+            if (status === GeocodeModel.Ready && _nearby && count === 0) {
+                _nearby = false
+                bounds = QtPositioning.rectangle()
+                update()
+                return
+            }
             if (status === GeocodeModel.Ready) {
                 const cb = _pending; _pending = null
                 const out = []
@@ -1174,16 +1190,13 @@ Item {
         }
 
         // ── POI markers (importance + collision declutter, Google-style) ─────
-        // RoadInfo.clusters yields a "point" (full marker) for prominent POIs
-        // and a "dot" (minor) for the rest that survive collision; dots promote
-        // to full markers as you zoom in. Icons are plain white Images (no
-        // MultiEffect shader per marker → cheap at scale).
+        // RoadInfo.clusters yields the few prominent POIs that clear each
+        // other's spacing for this view (RoadInfoController::updateViewport).
         MapItemView {
             model: RoadInfo.poisVisible ? RoadInfo.clusters : []
             delegate: MapQuickItem {
                 id: _poiMarker
                 required property var modelData
-                readonly property bool _isDot: modelData.type === "dot"
                 readonly property bool _sel: !!root._selectedPoi
                     && root._selectedPoi.lat === modelData.lat
                     && root._selectedPoi.lon === modelData.lon
@@ -1193,20 +1206,13 @@ Item {
                 visible: !_isDest
                 coordinate: QtPositioning.coordinate(modelData.lat, modelData.lon)
                 anchorPoint.x: width / 2; anchorPoint.y: height / 2
-                z: _sel ? 10 : (_isDot ? 0 : 1)
+                z: _sel ? 10 : 1
 
-                // One item, sized by role, instead of a Loader picking between
-                // two inline Components. Those Components were declared inside
-                // the delegate, so every marker built its own pair — 280
-                // markers meant 560 Component objects plus 280 Loaders created
-                // and destroyed on each viewport update, for a difference that
-                // is only size, border and whether an icon shows.
                 // Reached by id, not by parent: sourceItem is not a visual
                 // child of the delegate, so the parent chain does not lead back
                 // here and every lookup through it resolved to undefined.
                 sourceItem: PoiMarker {
                     category: _poiMarker.modelData.category
-                    isDot: _poiMarker._isDot
                     selected: _poiMarker._sel
                     onTapped: root._selectedPoi = _poiMarker.modelData
                 }

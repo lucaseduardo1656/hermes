@@ -56,7 +56,7 @@ StateLayer {
                 Layout.fillWidth: true
                 text: root.label
                 color: Colours.palette.m3onSurface
-                font: Tokens.font.body.small
+                font: Tokens.font.body.large
                 elide: Text.ElideRight
             }
             StyledText {
@@ -64,7 +64,7 @@ StateLayer {
                 visible: root.description !== ""
                 text: root.description
                 color: Colours.palette.m3outline
-                font: Tokens.font.label.small
+                font: Tokens.font.label.medium
                 elide: Text.ElideRight
             }
         }

@@ -352,6 +352,8 @@ Item {
         id: _tray
         anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
         height: _trayRow.height + Tokens.spacing.large * 2
+        onHeightChanged: Keyboard.trayHeight = height
+        Component.onCompleted: Keyboard.trayHeight = height
         color: root._panelBg
         topLeftRadius: Tokens.rounding.extraLarge
         topRightRadius: Tokens.rounding.extraLarge

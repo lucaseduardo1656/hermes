@@ -67,12 +67,20 @@ inline double bearingDeg(double la1, double lo1, double la2, double lo2) {
 }
 } // namespace
 
+// POI density on the map. A marker keeps this many screen pixels clear around
+// it, and a view shows at most kPoiBudget of them — enough to find a fuel
+// station or a pharmacy, few enough that the map stays readable at a glance.
+constexpr double kPoiClearancePx = 120.0;
+constexpr int    kPoiBudget      = 18;
+
 RoadInfoController::RoadInfoController(QObject *parent) : QObject(parent) {
     m_net = new QNetworkAccessManager(this);
 
     // Resolve a writable DB path; seed from the read-only bundle on first run.
     // Fixed location (not HOME-based — the service runs with HOME unset).
-    const QString dir = QStringLiteral("/var/lib/hermes");
+    // ELISE_ROADDATA_DIR repoints it for a desktop run, where /var/lib is not
+    // writable (scripts/dev.sh seeds it from the board overlay).
+    const QString dir = qEnvironmentVariable("ELISE_ROADDATA_DIR", QStringLiteral("/var/lib/hermes"));
     QDir().mkpath(dir);
     const QString writable = dir + QStringLiteral("/roaddata.sqlite");
     const QString seed = QStringLiteral("/usr/share/hermes/roaddata.sqlite");
@@ -329,11 +337,14 @@ void RoadInfoController::refreshLocalSets(double lat, double lon) {
 }
 
 // Importance + collision decluttering (how Google Maps picks labels): rank POIs
-// in the viewport by prominence, then greedily place them — a high-rank POI gets
-// a full marker; lower-rank ones that fall within a marker's label box are
-// demoted to a small dot, or dropped if even that overlaps. Zooming in grows the
-// metres-per-pixel budget so more POIs clear the collision test and promote from
-// dot → full. Camera markers are always loaded for the viewport (safety).
+// in the viewport by prominence, then greedily place them — a POI gets a marker
+// only if no higher-ranked one sits within its clearance, up to a small budget
+// per view. Zooming in shrinks the clearance in metres, so more places appear.
+//
+// There used to be a second tier of small dots packed 16 px apart, up to 280
+// markers per view; on the panel that read as noise over the map. The
+// reference map shows a handful of large, well-spaced discs, and so does this.
+// Camera markers are always loaded for the viewport (safety).
 void RoadInfoController::updateViewport(double minLat, double minLon,
                                         double maxLat, double maxLon, double zoom) {
     m_vpMinLat = minLat; m_vpMinLon = minLon;
@@ -343,8 +354,7 @@ void RoadInfoController::updateViewport(double minLat, double minLon,
     const double midLat = (minLat + maxLat) * 0.5;
     const double mpp = 156543.03392 * std::cos(midLat * M_PI / 180.0)
                        / std::pow(2.0, zoom);            // metres per pixel
-    const double fullM = 66.0 * mpp;                     // label box ~66px
-    const double dotM  = 16.0 * mpp;                     // dots only need elbow room
+    const double fullM = kPoiClearancePx * mpp;          // clearance around a marker
 
     // POIs only — cameras stay GPS-radius (refreshLocalSets).
     m_clustersView.clear();
@@ -364,7 +374,7 @@ void RoadInfoController::updateViewport(double minLat, double minLon,
     };
 
     // Row payload stays as QStrings (implicitly shared, cheap to move) and the
-    // QVariantMap — nine keyed inserts — is built only for the <=280 points that
+    // QVariantMap — nine keyed inserts — is built only for the few points that
     // actually survive decluttering. Building it up front meant thousands of
     // maps per call, nearly all discarded moments later.
     struct P { double score, lat, lon; int row; };
@@ -391,7 +401,7 @@ void RoadInfoController::updateViewport(double minLat, double minLon,
             // match the basemap's own POI labels (they only show from ~z14), so
             // ours appear/vanish at the same scale; state/region view = none.
             const double rank = catWeight(cat) * (0.4 + imp);
-            const double minZoom = qBound(13.5, 17.0 - rank * 1.6, 17.0);
+            const double minZoom = qBound(14.5, 17.5 - rank * 1.5, 17.5);
             if (zoom + 0.4 < minZoom) continue;
             rows.push_back({ cat, q.value(3).toString(), q.value(4).toString(),
                              q.value(5).toString(), q.value(6).toString(),
@@ -403,7 +413,7 @@ void RoadInfoController::updateViewport(double minLat, double minLon,
               [](const P &a, const P &b){ return a.score > b.score; });
 
     // Spatial hash instead of a linear scan. The old clearOf() walked every
-    // accepted point for every candidate — with the render cap at 280 and up to
+    // accepted point for every candidate — with a render cap and up to
     // a few thousand candidates that is millions of distM() calls, each doing a
     // cos and a sqrt, all on the GUI thread. Bucketing by a cell the size of the
     // rejection radius means only the 3x3 neighbourhood can ever be within it.
@@ -432,21 +442,18 @@ void RoadInfoController::updateViewport(double minLat, double minLon,
     const double degLat = 1.0 / 111320.0;
     const double degLon = 1.0 / (111320.0 * std::max(0.15, std::cos(midLat * M_PI / 180.0)));
     Grid fullGrid{ fullM * degLat, fullM * degLon, {} };
-    Grid allGrid { dotM  * degLat, dotM  * degLon, {} };
 
     for (const P &p : std::as_const(all)) {
-        if (m_clustersView.size() >= 280) break;          // hard render cap
-        const bool isPoint = fullGrid.clearOf(p.lat, p.lon, fullM);
-        if (!isPoint && !allGrid.clearOf(p.lat, p.lon, dotM)) continue;
+        if (m_clustersView.size() >= kPoiBudget) break;
+        if (!fullGrid.clearOf(p.lat, p.lon, fullM)) continue;
 
         const Row &r = rows[p.row];
         QVariantMap m;
         m["lat"] = p.lat; m["lon"] = p.lon; m["category"] = r.cat;
         m["name"] = r.name; m["address"] = r.address; m["phone"] = r.phone;
         m["website"] = r.website; m["subcat"] = r.subcat; m["socials"] = r.socials;
-        m["type"] = isPoint ? QStringLiteral("point") : QStringLiteral("dot");
-        if (isPoint) fullGrid.add(p.lat, p.lon);
-        allGrid.add(p.lat, p.lon);
+        m["type"] = QStringLiteral("point");
+        fullGrid.add(p.lat, p.lon);
         m_clustersView.append(m);
     }
     emit clustersChanged();

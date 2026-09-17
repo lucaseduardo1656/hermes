@@ -64,6 +64,14 @@ build_env() {
   # /var/cache is not writable unprivileged; keep tiles in the user cache.
   DEV_ENV+=("ELISE_MAP_CACHE_DIR=${XDG_CACHE_HOME:-$HOME/.cache}/elise-maplibre")
 
+  # Road data (speed limits, cameras, POIs): /var/lib is not writable here, so
+  # keep a copy in the user cache, seeded once from the overlay's bundle.
+  local roaddata="${XDG_CACHE_HOME:-$HOME/.cache}/elise-roaddata"
+  local seed="$PROJECT/board/hermes-pi5/rootfs-overlay/usr/share/hermes/roaddata.sqlite"
+  mkdir -p "$roaddata"
+  [ -f "$roaddata/roaddata.sqlite" ] || { [ -f "$seed" ] && cp "$seed" "$roaddata/roaddata.sqlite"; }
+  DEV_ENV+=("ELISE_ROADDATA_DIR=$roaddata")
+
   # Map styles live in the board rootfs overlay, not on this machine.
   local styles="$PROJECT/board/hermes-pi5/rootfs-overlay/usr/share/hermes/styles"
   [ -d "$styles" ] && DEV_ENV+=("ELISE_STYLES_DIR=$styles")

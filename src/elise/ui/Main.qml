@@ -33,7 +33,9 @@ Window {
     // Component geometry, held here rather than in a shared design
     // singleton: these describe this layout, not the design system.
     readonly property int _panelW: 328
-    readonly property int _chromeW: 300     // search pill, nav card, route preview
+    // Search pill, nav card and route preview scale with the map area, so a
+    // larger screen gets wider chrome rather than the same 300 px strip.
+    readonly property real _chromeW: Math.max(300, Math.min(_mapArea.width * 0.46, 480))
 
     width: 1024; height: 600
     visible: true
@@ -136,7 +138,7 @@ Window {
 
         // Where the car is — the reference's big light title over the map.
         Column {
-            visible: _map && _map.currentStreet !== "" && !Nav.active
+            visible: _map && _map.currentStreet !== "" && !Nav.active && !_mapSearch.expanded
             spacing: 0
             StyledText {
                 width: _mapArea.width - Tokens.padding.large * 2 - _topRight.width - Tokens.spacing.medium
@@ -159,7 +161,13 @@ Window {
 
         MapSearchBar {
             id: _mapSearch
-            width: root._chromeW
+            width: implicitWidth
+            height: implicitHeight
+            restingWidth: root._chromeW
+            // Searching takes the whole visible map, down to the keyboard.
+            availableWidth: _mapArea.width - Tokens.padding.large * 2
+            availableHeight: _mapArea.height - Tokens.padding.large * 2
+                             - (Keyboard.active && Keyboard.bare ? Keyboard.trayHeight - Tokens.padding.large + Tokens.spacing.small : 0)
             map: root._map
             backdrop: _backdrop
             visible: !Nav.active
@@ -191,7 +199,7 @@ Window {
         }
         spacing: Tokens.spacing.small
         z: 700
-        visible: !root.mediaOpen
+        visible: !root.mediaOpen && !_mapSearch.expanded
 
         GlassButton {
             backdrop: _backdrop
@@ -215,7 +223,7 @@ Window {
         }
         spacing: Tokens.spacing.small
         z: 700
-        visible: !root.mediaOpen && !root._poiPanelOpen
+        visible: !root.mediaOpen && !root._poiPanelOpen && !_mapSearch.expanded
 
         GlassButton {
             backdrop: _backdrop

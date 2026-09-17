@@ -128,6 +128,10 @@ QtObject {
         readonly property color glassTintPressed:       Qt.rgba(1, 1, 1, 0.18)
         readonly property color glassFallback:          Qt.rgba(0.11, 0.114, 0.118, 0.86)
         readonly property color glassEdge:              Qt.rgba(1, 1, 1, 0.16)
+        // Glass that carries text — search, results — needs a heavier veil
+        // than a button does, or the map competes with the words.
+        readonly property color glassDense:             Qt.rgba(0.043, 0.047, 0.047, 0.72)
+        readonly property color glassDensePressed:      Qt.rgba(0.08, 0.085, 0.085, 0.78)
         // The dashboard panel: a dark veil over the map, and the translucent
         // cards that sit on it.
         readonly property color panelGlass:             Qt.rgba(0.043, 0.047, 0.047, 0.62)
@@ -159,5 +163,8 @@ QtObject {
         readonly property color puck:            "#8C9A9E98"   // frosted location disc
         readonly property color puckEdge:        "#59FFFFFF"
         readonly property color puckRange:       "#14FFFFFF"   // inside the dashed range ring
+        readonly property color poiDisc:         "#E6E8E6"     // POI marker: light disc,
+        readonly property color poiGlyph:        "#1C1D1E"     // dark glyph,
+        readonly property color poiRing:         "#40E6E8E6"   // soft ring around it
     }
 }

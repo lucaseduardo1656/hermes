@@ -46,6 +46,7 @@ before.
 | `ELISE_DEV_QML` | unset → QML from the resource | the overlay dir; also keeps the mouse cursor visible |
 | `ELISE_FONTS_DIR` | `/usr/share/fonts` | `board/hermes-pi5/rootfs-overlay/usr/share/fonts` — the faces the image ships (Outfit), current even before an image rebuild |
 | `ELISE_MAP_CACHE_DIR` | `/var/cache/elise-maplibre` | `~/.cache/elise-maplibre` (`/var/cache` is not writable unprivileged) |
+| `ELISE_ROADDATA_DIR` | `/var/lib/hermes` | `~/.cache/elise-roaddata`, seeded once from the overlay's `roaddata.sqlite` — speed limits, cameras and POIs on the desk |
 
 `QT_FORCE_STDERR_LOGGING=1` is **not optional**. Qt on Arch is built with
 journald support, so when stderr is not a tty every warning goes to the journal
@@ -69,7 +70,6 @@ window appears. On another compositor, resize it yourself; override with
 | System info | `org.hermes.System1 ... ServiceUnknown` | the D-Bus services only run on the image |
 | Network / Bluetooth | `AccessDenied` | NetworkManager/BlueZ policy — the desktop user is not authorized for these calls |
 | Compass | `no QMC5883L on /dev/i2c-1` | no hardware; falls back to GPS course |
-| Road info | `cannot open /var/lib/hermes/roaddata.sqlite` | the OSM database is built on the device |
 
 None of these are fatal — the app runs and the whole interface is exercisable.
 They do retry on a timer, so the log is chatty; filter with

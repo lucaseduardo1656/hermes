@@ -26,6 +26,9 @@ QtObject {
     // QWERTY tray docks at the bottom. The caller keeps showing its
     // own input surface, mirrored via the `buffer` property.
     property bool   bare:      false
+    // Height of the docked key tray, set by SoftKeyboard, so a bare-mode caller
+    // can size its own surface to end above the keys.
+    property real   trayHeight: 0
 
     // Callbacks (functions). Stored as `var` so JS closures can be assigned.
     property var _onSubmit: null
