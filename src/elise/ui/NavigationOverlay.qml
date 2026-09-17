@@ -9,8 +9,8 @@ Item {
 
     // Component geometry, held here rather than in a shared design
     // singleton: these describe this component, not the design system.
-    readonly property int _cardH: 84   // minimum card height
-    readonly property int _badge: 52   // manoeuvre disc
+    readonly property int _cardH: Tokens.px(84)   // minimum card height
+    readonly property int _badge: Tokens.px(52)   // manoeuvre disc
 
     property GlassBackdrop backdrop: null
     property string instruction: Nav.instruction

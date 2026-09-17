@@ -55,6 +55,7 @@ AppearanceController::AppearanceController(QObject *parent)
     if (m_timeFormat != QStringLiteral("24h") && m_timeFormat != QStringLiteral("12h"))
         m_timeFormat = QStringLiteral("24h");
     m_animationsEnabled = m_settings.value(QStringLiteral("animations"), true).toBool();
+    m_textScale = qBound(0.9, m_settings.value(QStringLiteral("textScale"), 1.0).toDouble(), 1.3);
 }
 
 void AppearanceController::setUnits(const QString &u) {
@@ -81,6 +82,15 @@ void AppearanceController::setAnimationsEnabled(bool on) {
     m_settings.setValue(QStringLiteral("animations"), on);
     m_settings.sync();
     emit animationsEnabledChanged();
+}
+
+void AppearanceController::setTextScale(double s) {
+    s = qBound(0.9, s, 1.3);
+    if (qFuzzyCompare(s, m_textScale)) return;
+    m_textScale = s;
+    m_settings.setValue(QStringLiteral("textScale"), s);
+    m_settings.sync();
+    emit textScaleChanged();
 }
 
 QString AppearanceController::mapStyleUrl() const {

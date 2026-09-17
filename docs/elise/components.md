@@ -64,6 +64,14 @@ translucent surface instead.
 
 ---
 
+## SegmentedControl
+
+Mutually exclusive choices in one pill, the selected one on a sliding raised
+segment. **Props**: `options: [{key, label}]`, `current`. **Signals**:
+`selected(key)`. Used for text size, units, clock, the music source.
+
+---
+
 ## Numeral
 
 A number set as the reference does: significant part in ink, `minor` dimmed,
@@ -90,8 +98,12 @@ its content slot below the title.
 
 ## MediaOverlay
 
-The music browser over the map, right of the panel: now-playing header with transport,
-search, Streaming/USB tabs, the home feed of carousels, search results.
+The music browser over the map, right of the panel. Header: title,
+Streaming/USB (`SegmentedControl`), close. Left column: now playing at
+glanceable sizes (artwork, title, seekable progress with elapsed/remaining,
+transport, favourite). Right: a search pill with live results, the "A seguir"
+queue and one carousel per home section, and empty states that say what
+happened (loading, service down with retry, nothing found).
 
 **Props**: `open: bool`. **Signals**: `closeRequested()`.
 
@@ -101,7 +113,7 @@ search, Streaming/USB tabs, the home feed of carousels, search results.
 
 | Component | Props | Signals |
 |---|---|---|
-| `MapSearchBar` | `map`, `backdrop` | |
+| `MapSearchBar` | `map`, `backdrop`, `restingWidth`, `availableWidth`, `availableHeight`; reads `expanded` | |
 | `NavigationOverlay` | `backdrop`; reads `Nav` | |
 | `RoutePreview` | `map`, `backdrop` | |
 

@@ -116,7 +116,7 @@ Item {
                 // All action buttons share one height; the round quick
                 // actions are square at that height so they line up with the
                 // prominent "Navegar".
-                readonly property int _btnH: 52
+                readonly property int _btnH: Tokens.px(52)
 
                 IconTextButton {
                     Layout.fillWidth: true

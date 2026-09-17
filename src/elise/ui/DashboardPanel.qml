@@ -15,9 +15,9 @@ Item {
     signal settingsRequested()
 
     readonly property bool _imperial: Settings.appearance.units === "imperial"
-    readonly property int  _headerH: 56
-    readonly property int  _statH: 84
-    readonly property int  _speedH: 188
+    readonly property int  _headerH: Tokens.px(56)
+    readonly property int  _statH: Tokens.px(84)
+    readonly property int  _speedH: Tokens.px(188)
 
     Glass {
         anchors.fill: parent
@@ -48,7 +48,7 @@ Item {
             ThinkingOrb {
                 id: _orb
                 anchors { left: parent.left; leftMargin: Tokens.spacing.extraSmall; verticalCenter: parent.verticalCenter }
-                width: 40; height: 40
+                width: Tokens.px(40); height: width
                 state: Speech.listening ? ThinkingOrb.Listening : ThinkingOrb.Composing
                 dark: true
             }

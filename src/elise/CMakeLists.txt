@@ -162,6 +162,7 @@ qt_add_qml_module(elise
         ui/Icons.qml
         ui/Icon.qml
         ui/Glass.qml
+        ui/SegmentedControl.qml
         ui/GlassBackdrop.qml
         ui/GlassButton.qml
         ui/Numeral.qml

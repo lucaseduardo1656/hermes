@@ -30,10 +30,10 @@ Item {
 
     // Component geometry, held here rather than in a shared design
     // singleton: these describe this component, not the design system.
-    readonly property int _fieldH: 56
-    readonly property int _navFieldH: 64
-    readonly property int _chipH: 48
-    readonly property int _segmentH: 44
+    readonly property int _fieldH: Tokens.px(56)
+    readonly property int _navFieldH: Tokens.px(64)
+    readonly property int _chipH: Tokens.px(48)
+    readonly property int _segmentH: Tokens.px(44)
 
     readonly property bool _editing:
         Keyboard.active && Keyboard.title === "Buscar endereço"

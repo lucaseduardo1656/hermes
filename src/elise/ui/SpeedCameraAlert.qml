@@ -11,7 +11,7 @@ Rectangle {
     property int limit: 0
 
     // Read at a glance while driving, so larger than any body text.
-    readonly property int _labelPx: 17
+    readonly property int _labelPx: Tokens.pt(17)
 
     width: _camRow.width + 28; height: 48; radius: 24
     color: Colours.map.cameraFace

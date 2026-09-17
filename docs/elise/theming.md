@@ -69,6 +69,12 @@ data — fuel is orange, a pharmacy teal — not UI chrome.
 
 ## Tokens
 
+- **`uiScale`, `px()`, `pt()`** — every pixel token is designed for the
+  1024×600 panel and multiplied by `uiScale`, which `Main.qml` binds to the
+  window (`min(w/1024, h/600)`, never below 1 — so the Pi is unaffected).
+  Text also multiplies by `Settings.appearance.textScale` (Aparência → Tamanho
+  do texto). Component geometry constants go through `Tokens.px(n)` /
+  `Tokens.pt(n)` too, so a bigger screen grows the whole layout.
 - **`spacing`, `padding`, `rounding`** — named steps (`small`, `medium`,
   `large`, `largeIncreased`, `extraLarge`, …).
 - **`font`** — role-based fonts in Outfit: `body`, `label` (small / medium /

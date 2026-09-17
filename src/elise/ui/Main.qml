@@ -32,10 +32,10 @@ Window {
 
     // Component geometry, held here rather than in a shared design
     // singleton: these describe this layout, not the design system.
-    readonly property int _panelW: 328
+    readonly property int _panelW: Tokens.px(328)
     // Search pill, nav card and route preview scale with the map area, so a
     // larger screen gets wider chrome rather than the same 300 px strip.
-    readonly property real _chromeW: Math.max(300, Math.min(_mapArea.width * 0.46, 480))
+    readonly property real _chromeW: Math.max(Tokens.px(300), Math.min(_mapArea.width * 0.46, Tokens.px(480)))
 
     width: 1024; height: 600
     visible: true
@@ -43,6 +43,15 @@ Window {
     color: Colours.palette.m3background
 
     property bool mediaOpen: false
+
+    // The layout is drawn for the 1024×600 panel; on a bigger window every
+    // token scales by the smaller of the two ratios, so it grows as a whole
+    // instead of leaving a panel-sized UI in a sea of map. Never below 1.
+    Binding {
+        target: Tokens
+        property: "uiScale"
+        value: Math.max(1, Math.min(root.width / 1024, root.height / 600))
+    }
 
     // ── Map (full-bleed) ─────────────────────────────────────────────────────
     // MapLibre reads its style at Plugin construction, so changing styles at

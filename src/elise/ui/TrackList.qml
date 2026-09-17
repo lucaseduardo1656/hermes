@@ -1,7 +1,7 @@
 import QtQuick
 import Elise
 
-// Vertical list of tracks shown in the expanded PlayerCard. Either the
+// Vertical list of tracks shown in the media browser (MediaOverlay). Either the
 // current queue or search results, controlled by `showingResults`.
 //
 // Track shape (from PlayerController / hermes-music daemon):
@@ -28,7 +28,6 @@ Item {
             color: Colours.palette.m3onSurface
             font.pixelSize:    Tokens.fontSize.label
             font.weight:       Tokens.fontWeight.body
-            font.letterSpacing: 1
         }
 
         Repeater {

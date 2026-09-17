@@ -17,7 +17,7 @@ Item {
     signal clicked()
 
     width:  parent ? parent.width : 0
-    height: 56
+    height: Tokens.px(56)
 
     StyledRect {
         id: bg

@@ -13,7 +13,7 @@ Menu {
 
     // Component geometry, held here rather than in a shared design
     // singleton: these describe this component, not the design system.
-    readonly property int _sidebarW: 300   // left panel width, as the dashboard's
+    readonly property int _sidebarW: Tokens.px(300)   // left panel width, as the dashboard's
 
     property string activePage: "interface"
     property string _query: ""
@@ -165,7 +165,7 @@ Menu {
                                 required property int index
                                 readonly property int _n: parent.modelData.length
                                 visible:  root._matches(modelData)
-                                height:   visible ? 56 : 0
+                                height:   visible ? Tokens.px(56) : 0
                                 icon:     modelData.icon
                                 label:    modelData.label
                                 description: modelData.sub

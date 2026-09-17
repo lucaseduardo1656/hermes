@@ -9,41 +9,50 @@ import Elise
 QtObject {
     id: root
 
+    // Everything measured in pixels was designed for the 1024×600 panel. On a
+    // larger screen the UI scales with it instead of staying panel-sized in a
+    // corner: Main binds uiScale to the window (1.0 on the panel, so the device
+    // is unaffected). Text also follows the user's text size setting.
+    property real uiScale: 1.0
+    readonly property real textScale: uiScale * Settings.appearance.textScale
+    function px(v) { return Math.round(v * uiScale) }
+    function pt(v) { return Math.round(v * textScale) }
+
     // Generous radii: every surface in the reference is rounded, and nested
     // surfaces step down (panel → card → control).
     readonly property QtObject rounding: QtObject {
         readonly property int none:                 0
-        readonly property int extraSmall:           4
-        readonly property int small:                8
-        readonly property int medium:               12
-        readonly property int large:                16
-        readonly property int largeIncreased:       20
-        readonly property int extraLarge:           28
-        readonly property int extraLargeIncreased:  32
-        readonly property int extraExtraLarge:      48
+        readonly property int extraSmall:           root.px(4)
+        readonly property int small:                root.px(8)
+        readonly property int medium:               root.px(12)
+        readonly property int large:                root.px(16)
+        readonly property int largeIncreased:       root.px(20)
+        readonly property int extraLarge:           root.px(28)
+        readonly property int extraLargeIncreased:  root.px(32)
+        readonly property int extraExtraLarge:      root.px(48)
         readonly property int full:                 9999
     }
 
     readonly property QtObject padding: QtObject {
-        readonly property int extraSmall:           4
-        readonly property int small:                8
-        readonly property int medium:               12
-        readonly property int large:                16
-        readonly property int largeIncreased:       20
-        readonly property int extraLarge:           28
-        readonly property int extraLargeIncreased:  32
-        readonly property int extraExtraLarge:      48
+        readonly property int extraSmall:           root.px(4)
+        readonly property int small:                root.px(8)
+        readonly property int medium:               root.px(12)
+        readonly property int large:                root.px(16)
+        readonly property int largeIncreased:       root.px(20)
+        readonly property int extraLarge:           root.px(28)
+        readonly property int extraLargeIncreased:  root.px(32)
+        readonly property int extraExtraLarge:      root.px(48)
     }
 
     readonly property QtObject spacing: QtObject {
-        readonly property int extraSmall:           4
-        readonly property int small:                8
-        readonly property int medium:               12
-        readonly property int large:                16
-        readonly property int largeIncreased:       20
-        readonly property int extraLarge:           28
-        readonly property int extraLargeIncreased:  32
-        readonly property int extraExtraLarge:      48
+        readonly property int extraSmall:           root.px(4)
+        readonly property int small:                root.px(8)
+        readonly property int medium:               root.px(12)
+        readonly property int large:                root.px(16)
+        readonly property int largeIncreased:       root.px(20)
+        readonly property int extraLarge:           root.px(28)
+        readonly property int extraLargeIncreased:  root.px(32)
+        readonly property int extraExtraLarge:      root.px(48)
     }
 
     // ── Scales the Caelestia tokens do not carry ────────────────────────────
@@ -59,21 +68,21 @@ QtObject {
     }
 
     readonly property QtObject icon: QtObject {
-        readonly property int extraSmall: 14
-        readonly property int small:      18
-        readonly property int medium:     22
-        readonly property int large:      26
-        readonly property int extraLarge: 32
+        readonly property int extraSmall: root.px(14)
+        readonly property int small:      root.px(18)
+        readonly property int medium:     root.px(22)
+        readonly property int large:      root.px(26)
+        readonly property int extraLarge: root.px(32)
     }
 
     // Minimum touch sizes. `medium` is the floor for anything tappable while
     // driving; the smaller ones are for controls that are never the primary
     // target of a glanced-at tap.
     readonly property QtObject control: QtObject {
-        readonly property int small:      36
-        readonly property int medium:     44
-        readonly property int large:      56
-        readonly property int extraLarge: 64
+        readonly property int small:      root.px(36)
+        readonly property int medium:     root.px(44)
+        readonly property int large:      root.px(56)
+        readonly property int extraLarge: root.px(64)
     }
 
     // Raw pixel sizes, for the call sites that still set font.pixelSize
@@ -83,20 +92,20 @@ QtObject {
     readonly property QtObject fontSize: QtObject {
         // One step larger than the monospace scale this replaced: Outfit has a
         // smaller x-height, and the panel is read at arm's length.
-        readonly property int micro:   10
-        readonly property int tiny:    11
-        readonly property int caption: 12
-        readonly property int small:   13
-        readonly property int body:    14
-        readonly property int label:   15
-        readonly property int medium:  16
-        readonly property int large:   18
-        readonly property int title:   20
-        readonly property int display: 26
+        readonly property int micro:   root.pt(10)
+        readonly property int tiny:    root.pt(11)
+        readonly property int caption: root.pt(12)
+        readonly property int small:   root.pt(13)
+        readonly property int body:    root.pt(14)
+        readonly property int label:   root.pt(15)
+        readonly property int medium:  root.pt(16)
+        readonly property int large:   root.pt(18)
+        readonly property int title:   root.pt(20)
+        readonly property int display: root.pt(26)
         // Hero numerals — speed, time, temperature — set light and large, the
         // reference's signature ("78.3 %", "142,580").
-        readonly property int numeral:      34
-        readonly property int numeralLarge: 56
+        readonly property int numeral:      root.pt(34)
+        readonly property int numeralLarge: root.pt(56)
     }
 
     // The reference sets nothing bold: hierarchy is size and ink strength.

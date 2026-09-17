@@ -8,7 +8,7 @@ Rectangle {
     signal styleChosen(int style)
 
     // The ●/◎/▲ glyphs are sized to their 52 px buttons.
-    readonly property int _glyphPx: 22
+    readonly property int _glyphPx: Tokens.px(22)
 
     width: 196; height: 64; radius: 32
     color: Colours.palette.m3surfaceContainerHigh

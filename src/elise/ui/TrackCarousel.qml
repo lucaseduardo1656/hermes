@@ -2,7 +2,7 @@ import QtQuick
 import Elise
 
 // Horizontal carousel of track cards. One row per home section; the
-// expanded PlayerCard stacks several of these vertically (Spotify /
+// media browser (MediaOverlay) stacks several of these vertically (Spotify /
 // YT Music style). Tap a card → emits `trackTapped(index)`.
 //
 // Track shape (from PlayerController / hermes-music daemon):
@@ -12,7 +12,7 @@ Item {
 
     // Component geometry, held here rather than in a shared design
     // singleton: these describe this component, not the design system.
-    readonly property int _cardW: 140   // home-feed card width
+    readonly property int _cardW: Tokens.px(140)   // home-feed card width
 
     property string heading: ""
     property var    tracks: []
@@ -31,7 +31,6 @@ Item {
         color: Colours.palette.m3onSurface
         font.pixelSize:     Tokens.fontSize.label
         font.weight:        Tokens.fontWeight.body
-        font.letterSpacing: 1
     }
 
     ListView {

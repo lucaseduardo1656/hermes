@@ -23,8 +23,8 @@ Item {
 
     // Keycap type sizes. Component geometry, like the key sizes themselves,
     // rather than a design token: they are set against the key, not the UI.
-    readonly property int _keyFontPx:       23
-    readonly property int _actionKeyFontPx: 18
+    readonly property int _keyFontPx:       Tokens.pt(23)
+    readonly property int _actionKeyFontPx: Tokens.pt(18)
 
     Connections {
         target: Keyboard
@@ -103,9 +103,9 @@ Item {
     // number pad must fit on one row, so ~58 px is the practical max here. Gaps
     // kept generous to cut mis-taps; theme-aware (was hardcoded light) + a
     // press-pop on each key for touch feedback.
-    readonly property int   _keyW: 58
-    readonly property int   _keyH: 50
-    readonly property int   _gap:  7
+    readonly property int   _keyW: Tokens.px(58)
+    readonly property int   _keyH: Tokens.px(50)
+    readonly property int   _gap:  Tokens.px(7)
     readonly property color _panelBg: Colours.palette.m3surfaceContainerLowest
     readonly property color _capDn:   Colours.palette.m3surfaceContainerHigh   // letter press feedback
     readonly property color _pill:    Colours.palette.m3surfaceContainerHighest // special-key fill

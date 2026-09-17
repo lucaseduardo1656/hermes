@@ -13,8 +13,12 @@ PanelCard {
     // One sample a second.
     readonly property int _windowS: 300
     property var _samples: []
-    readonly property real _kph: GPS.valid ? GPS.speed * 3.6 : 0
-    readonly property int  _limit: RoadInfo.speedLimit
+    // Speeds in the user's units; the road data's limits are km/h.
+    readonly property bool _imperial: Settings.appearance.units === "imperial"
+    readonly property real _factor: _imperial ? 0.621371 : 1.0
+    readonly property string _unit: _imperial ? "mph" : "km/h"
+    readonly property real _kph: GPS.valid ? GPS.speed * 3.6 * _factor : 0
+    readonly property int  _limit: Math.round(RoadInfo.speedLimit * _factor)
     property real _peak: 0
 
     Timer {
@@ -34,7 +38,7 @@ PanelCard {
         id: _value
         anchors { left: parent.left; top: parent.top }
         major: GPS.valid ? Math.round(root._kph) : "—"
-        unit: "km/h"
+        unit: root._unit
         color: RoadInfo.overLimit ? Colours.palette.m3primary : Colours.palette.m3onSurface
         Behavior on color { CAnim {} }
     }

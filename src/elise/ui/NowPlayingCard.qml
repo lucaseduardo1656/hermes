@@ -11,8 +11,8 @@ PanelCard {
     opens: true
 
     readonly property bool _hasTrack: Player.trackTitle !== ""
-    readonly property int  _artSize: 52
-    readonly property int  _tickGap: 4
+    readonly property int  _artSize: Tokens.px(52)
+    readonly property int  _tickGap: Tokens.px(4)
 
     // The sheen: light at the top-left corner fading into the plain card.
     Rectangle {
@@ -79,7 +79,7 @@ PanelCard {
     Item {
         id: _progress
         anchors { left: parent.left; right: parent.right; top: _track.bottom; topMargin: Tokens.spacing.medium }
-        height: 22
+        height: Tokens.px(22)
         visible: root._hasTrack
 
         Repeater {
@@ -97,7 +97,7 @@ PanelCard {
         Rectangle {
             x: Math.max(0, Math.min(_progress.width - width, _progress.width * Player.progress - width / 2))
             anchors.verticalCenter: parent.verticalCenter
-            width: 22; height: 22; radius: 11
+            width: Tokens.px(22); height: width; radius: width / 2
             color: Colours.palette.m3surfaceContainerHighest
             border.color: Colours.palette.glassEdge
             border.width: Tokens.border.hairline
