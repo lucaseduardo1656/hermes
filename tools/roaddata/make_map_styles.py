@@ -142,6 +142,11 @@ def elise(src):
             paint["line-color"] = "#6b6d6f" if "trunk_primary" in lid else "#4a4c4e"
         elif t == "fill-extrusion":
             paint["fill-extrusion-opacity"] = 0.6
+        if t == "symbol" and "text-color" in paint or (t == "symbol" and "water" in lid):
+            # recolor() matches water layers before symbols, which left the
+            # basemap's blue river names; every label takes the dim ink here.
+            paint["text-color"] = ELISE["text"]
+            paint["text-halo-color"] = ELISE["halo"]
         layers.append(l)
     if not any(l["id"] == "hillshade" for l in layers):
         sys.exit("no waterway_tunnel layer to put the relief under")

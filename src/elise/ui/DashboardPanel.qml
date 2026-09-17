@@ -2,10 +2,14 @@ import QtQuick
 import Elise
 
 // The left column of the home screen — the reference's panel of stacked
-// cards beside the map: clock and logo, weather and connection status, speed,
-// and what is playing.
-Rectangle {
+// cards: clock and logo, weather and connection status, speed, and what is
+// playing. Like the reference it is not a solid block beside the map but a
+// dark frosted layer over it: square to the screen edges, the terrain faintly
+// showing through, the cards translucent on top.
+Item {
     id: root
+
+    property GlassBackdrop backdrop: null
 
     signal mediaRequested()
     signal settingsRequested()
@@ -15,8 +19,16 @@ Rectangle {
     readonly property int  _statH: 84
     readonly property int  _speedH: 188
 
-    radius: Tokens.rounding.extraLarge
-    color: Colours.palette.m3surfaceContainerLowest
+    Glass {
+        anchors.fill: parent
+        backdrop: root.backdrop
+        radius: 0
+        edge: false
+        tint: Colours.palette.panelGlass
+        shade: 0.6
+    }
+    // Swallow taps between the cards so they never reach the map below.
+    MouseArea { anchors.fill: parent }
 
     property var _now: new Date()
     Timer {

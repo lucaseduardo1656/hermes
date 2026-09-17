@@ -128,6 +128,10 @@ QtObject {
         readonly property color glassTintPressed:       Qt.rgba(1, 1, 1, 0.18)
         readonly property color glassFallback:          Qt.rgba(0.11, 0.114, 0.118, 0.86)
         readonly property color glassEdge:              Qt.rgba(1, 1, 1, 0.16)
+        // The dashboard panel: a dark veil over the map, and the translucent
+        // cards that sit on it.
+        readonly property color panelGlass:             Qt.rgba(0.043, 0.047, 0.047, 0.62)
+        readonly property color panelCard:              Qt.alpha(root._base.surface, 0.72)
         // The reference dims the less-significant digits of a number.
         readonly property color numeralDim:             root._base.textMuted
         readonly property color m3shadow:               "#000000"

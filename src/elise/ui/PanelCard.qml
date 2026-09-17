@@ -18,7 +18,7 @@ Item {
         id: _bg
         anchors.fill: parent
         radius: Tokens.rounding.large + Tokens.rounding.extraSmall
-        color: Colours.palette.m3surface
+        color: Colours.palette.panelCard
     }
 
     StateLayer {

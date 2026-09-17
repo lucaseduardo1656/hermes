@@ -222,6 +222,7 @@ raster below zoom 6.
 - **Glass everywhere it floats on the map**, measured on the Pi later;
   `Tokens.transparency.glass` is the fallback switch.
 - **Relief online, cached per saved region**; automatic download is backlog.
-- **Structure follows the reference:** a dashboard panel beside a rounded map
-  tile, not a full-bleed map with a bottom player sheet
+- **Structure follows the reference:** the map full-bleed under everything,
+  with the dashboard panel as a dark translucent layer over its left side —
+  no rounded frame around the map, no bottom player sheet
   ([architecture.md](architecture.md)).

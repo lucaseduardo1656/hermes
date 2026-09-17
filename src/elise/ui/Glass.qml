@@ -17,6 +17,8 @@ Item {
     // Pressed / active states tint the veil further.
     property color tint: Colours.palette.glassTint
     property real  shade: 0.78
+    // The lit rim. Off for surfaces that meet the screen edge.
+    property bool  edge: true
 
     readonly property bool _live: backdrop !== null && Tokens.transparency.glass
 
@@ -72,7 +74,7 @@ Item {
         property vector3d edgeColor: Qt.vector3d(Colours.palette.glassEdge.r,
                                                  Colours.palette.glassEdge.g,
                                                  Colours.palette.glassEdge.b)
-        property real  edgeAlpha: Colours.palette.glassEdge.a
+        property real  edgeAlpha: root.edge ? Colours.palette.glassEdge.a : 0
         property real  shade: root.shade
         fragmentShader: "qrc:/elise/shaders/glass.frag.qsb"
     }
@@ -81,8 +83,8 @@ Item {
         anchors.fill: parent
         visible: !root._live
         radius: root.radius
-        color: Colours.palette.glassFallback
+        color: root.tint.a > 0.5 ? root.tint : Colours.palette.glassFallback
         border.color: Colours.palette.m3outlineVariant
-        border.width: Tokens.border.hairline
+        border.width: root.edge ? Tokens.border.hairline : 0
     }
 }

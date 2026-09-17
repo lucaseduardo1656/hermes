@@ -5,21 +5,24 @@ import Elise
 //
 // Layout (the rebrand, docs/elise/design-reference-vexto.md):
 //
-//   ┌ DashboardPanel ┐ ┌ map tile ─────────────────────────────────────┐
-//   │ clock · orb    │ │ street title               [≡ layers] [⚙]     │
-//   │ weather · net  │ │ [search pill] / nav card / route preview      │
-//   │ speed + trace  │ │                                               │
-//   │ now playing    │ │ [+][◎][−]                      camera alert   │
-//   └────────────────┘ └───────────────────────────────────────────────┘
+//   ┌────────────────┬──────────────────────────────────────────────────┐
+//   │ clock · orb    │ street title                  [≡ layers] [mute] │
+//   │ weather · net  │ [search pill] / nav card / route preview         │
+//   │ speed + trace  │                    ◎ car                         │
+//   │ now playing    │ [+][◎][−]                         camera alert   │
+//   └────────────────┴──────────────────────────────────────────────────┘
+//    DashboardPanel      map, full-bleed under everything
 //
-// The map lives in a rounded tile rather than full-bleed, so the car's
-// position sits at the centre of what the driver sees, not under the panel.
+// The map fills the window, edge to edge, as in the reference; the panel is a
+// dark frosted layer over its left side. CarMap is told how much the panel
+// covers (leftInset), so the car is centred in the part that stays visible.
 // Everything floating on the map is glass sampled from one shared blur.
 //
 // Z-order legend:
-//   0     panel, map tile
+//   0     map
+//   600   dashboard panel (glass over the map)
 //   700   map chrome (title, search, controls)
-//   900   media browser (over the map tile)
+//   900   media browser (over the map, right of the panel)
 //   1000  notifications
 //   1200  settings menu (full-screen)
 //   1400  keyboard
@@ -29,8 +32,7 @@ Window {
 
     // Component geometry, held here rather than in a shared design
     // singleton: these describe this layout, not the design system.
-    readonly property int _panelW: 316
-    readonly property int _gap: Tokens.spacing.medium
+    readonly property int _panelW: 328
     readonly property int _chromeW: 300     // search pill, nav card, route preview
 
     width: 1024; height: 600
@@ -40,72 +42,59 @@ Window {
 
     property bool mediaOpen: false
 
-    // ── Dashboard panel ──────────────────────────────────────────────────────
+    // ── Map (full-bleed) ─────────────────────────────────────────────────────
+    // MapLibre reads its style at Plugin construction, so changing styles at
+    // runtime means destroying and re-creating CarMap. Before the rebuild we
+    // snapshot the camera + active destination and restore them on the new map
+    // so a style change doesn't reset the view or the trip.
+    property var _mapRestore: null
+    Loader {
+        id: _mapLoader
+        anchors.fill: parent
+        sourceComponent: _mapComponent
+        property string _styleUrl: Settings.appearance.mapStyleUrl
+        on_StyleUrlChanged: {
+            if (item) {
+                root._mapRestore = {
+                    cam:       item.cameraState(),
+                    dest:      item.destination,
+                    destName:  item.destinationName,
+                    navStarted: item.navStarted
+                }
+            }
+            active = false; active = true
+        }
+        onLoaded: if (root._mapRestore) {
+            const s = root._mapRestore; root._mapRestore = null
+            item.applyCamera(s.cam)
+            if (s.dest) {
+                item.setDestination(s.dest, s.destName)
+                if (s.navStarted) item.startNavigation()
+            }
+        }
+    }
+
+    GlassBackdrop {
+        id: _backdrop
+        anchors.fill: parent
+        sourceItem: _mapLoader
+    }
+
+    // ── Dashboard panel (dark glass over the map's left side) ────────────────
     DashboardPanel {
         id: _panel
-        x: root._gap; y: root._gap
+        anchors { left: parent.left; top: parent.top; bottom: parent.bottom }
         width: root._panelW
-        height: parent.height - root._gap * 2
+        z: 600
+        backdrop: _backdrop
         onMediaRequested: root.mediaOpen = true
         onSettingsRequested: _settings.open = true
     }
 
-    // ── Map tile ─────────────────────────────────────────────────────────────
+    // The part of the map the panel leaves visible; map chrome anchors here.
     Item {
-        id: _tile
-        anchors {
-            left: _panel.right; leftMargin: root._gap
-            right: parent.right; rightMargin: root._gap
-            top: parent.top; topMargin: root._gap
-            bottom: parent.bottom; bottomMargin: root._gap
-        }
-
-        // MapLibre reads its style at Plugin construction, so changing styles
-        // at runtime means destroying and re-creating CarMap. Before the
-        // rebuild we snapshot the camera + active destination and restore them
-        // on the new map so a style change doesn't reset the view or the trip.
-        property var _mapRestore: null
-        Loader {
-            id: _mapLoader
-            anchors.fill: parent
-            sourceComponent: _mapComponent
-            property string _styleUrl: Settings.appearance.mapStyleUrl
-            on_StyleUrlChanged: {
-                if (item) {
-                    _tile._mapRestore = {
-                        cam:       item.cameraState(),
-                        dest:      item.destination,
-                        destName:  item.destinationName,
-                        navStarted: item.navStarted
-                    }
-                }
-                active = false; active = true
-            }
-            onLoaded: if (_tile._mapRestore) {
-                const s = _tile._mapRestore; _tile._mapRestore = null
-                item.applyCamera(s.cam)
-                if (s.dest) {
-                    item.setDestination(s.dest, s.destName)
-                    if (s.navStarted) item.startNavigation()
-                }
-            }
-        }
-
-        GlassBackdrop {
-            id: _backdrop
-            anchors.fill: parent
-            sourceItem: _mapLoader
-        }
-
-        // The tile's rounded corners, cut by painting the window colour over
-        // them: clipping a live map to a rounded mask would cost a full-size
-        // extra layer every frame.
-        RoundedCorners {
-            anchors.fill: parent
-            radius: Tokens.rounding.extraLarge
-            color: root.color
-            z: 650
-        }
+        id: _mapArea
+        anchors { left: _panel.right; right: parent.right; top: parent.top; bottom: parent.bottom }
     }
 
     // Alias for the rest of Main.qml.
@@ -118,6 +107,7 @@ Window {
             interactive: !root.mediaOpen && !_settings.open && !Keyboard.active
             styleUrl:    _mapLoader._styleUrl
             glassBackdrop: _backdrop
+            leftInset:   root._panelW
 
             // Trip feedback. Both of these used to be silent: arriving simply
             // never happened, and a routing failure looked identical to having
@@ -136,8 +126,8 @@ Window {
     Column {
         id: _topStack
         anchors {
-            top: _tile.top; topMargin: Tokens.padding.large
-            left: _tile.left; leftMargin: Tokens.padding.large
+            top: _mapArea.top; topMargin: Tokens.padding.large
+            left: _mapArea.left; leftMargin: Tokens.padding.large
         }
         spacing: Tokens.spacing.small
         z: 700
@@ -149,7 +139,7 @@ Window {
             visible: _map && _map.currentStreet !== "" && !Nav.active
             spacing: 0
             StyledText {
-                width: _tile.width - Tokens.padding.large * 2 - _topRight.width - Tokens.spacing.medium
+                width: _mapArea.width - Tokens.padding.large * 2 - _topRight.width - Tokens.spacing.medium
                 text: _map ? _map.currentStreet : ""
                 color: Colours.palette.m3onSurface
                 font: Tokens.font.title.large
@@ -196,8 +186,8 @@ Window {
     Row {
         id: _topRight
         anchors {
-            top: _tile.top; topMargin: Tokens.padding.large
-            right: _tile.right; rightMargin: Tokens.padding.large
+            top: _mapArea.top; topMargin: Tokens.padding.large
+            right: _mapArea.right; rightMargin: Tokens.padding.large
         }
         spacing: Tokens.spacing.small
         z: 700
@@ -220,8 +210,8 @@ Window {
     // ── Map chrome: zoom and locate ──────────────────────────────────────────
     Column {
         anchors {
-            bottom: _tile.bottom; bottomMargin: Tokens.padding.large
-            left: _tile.left; leftMargin: Tokens.padding.large
+            bottom: _mapArea.bottom; bottomMargin: Tokens.padding.large
+            left: _mapArea.left; leftMargin: Tokens.padding.large
         }
         spacing: Tokens.spacing.small
         z: 700
@@ -246,9 +236,9 @@ Window {
         }
     }
 
-    // ── Media browser (over the map tile) ────────────────────────────────────
+    // ── Media browser (over the map, right of the panel) ─────────────────────
     MediaOverlay {
-        anchors.fill: _tile
+        anchors { fill: _mapArea; margins: Tokens.spacing.medium }
         z: 900
         open: root.mediaOpen
         onCloseRequested: root.mediaOpen = false

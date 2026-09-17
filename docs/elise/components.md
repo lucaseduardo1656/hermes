@@ -19,10 +19,10 @@ Structure, rules, and the test that enforces them: [theming.md](theming.md).
 
 ## Main.qml
 
-Root `Window`: `DashboardPanel` on the left, the map tile on the right with
-its chrome (street title, search, manoeuvre card, route preview, glass
-buttons), then `MediaOverlay`, notifications, settings, keyboard and action
-sheet by z-order.
+Root `Window`: the full-bleed map, `DashboardPanel` over its left side, the
+map chrome right of the panel (street title, search, manoeuvre card, route
+preview, glass buttons), then `MediaOverlay`, notifications, settings,
+keyboard and action sheet by z-order.
 
 **Properties**: `mediaOpen: bool` — the media browser is up.
 
@@ -44,13 +44,14 @@ rerun; nothing else registers icons.
 
 ## Glass, GlassBackdrop, GlassButton
 
-`GlassBackdrop` fills the map tile and keeps one blurred, one-third-size copy
+`GlassBackdrop` fills the window over the map and keeps one blurred, one-third-size copy
 of the map. `Glass` is a frosted surface that shows its own rectangle of that
 copy — put content in it like a `Rectangle`.
 
 **Glass props**: `backdrop: GlassBackdrop`, `radius: real`, `tint: color`
 (`glassTint`, or `glassTintPressed` when pressed/focused), `shade: real`
-(darkens the backdrop; lower for text-heavy panels), `tracking: bool` (re-read
+(darkens the backdrop; lower for text-heavy panels), `edge: bool` (the lit rim;
+off for surfaces that meet the screen edge), `tracking: bool` (re-read
 the position every frame — for items that move by a transform, like the POI
 card's slide).
 
@@ -81,7 +82,7 @@ its content slot below the title.
 
 | Component | Shows | Signals |
 |---|---|---|
-| `DashboardPanel` | orb, clock and date (pt-BR), weather card, connections card, `SpeedCard`, `NowPlayingCard` | `mediaRequested()`, `settingsRequested()` |
+| `DashboardPanel` | dark glass over the map's left side (`backdrop`); orb, clock and date (pt-BR), weather card, connections card, `SpeedCard`, `NowPlayingCard` | `mediaRequested()`, `settingsRequested()` |
 | `SpeedCard` | current speed, posted limit, peak, a 5-minute trace (1 Hz) with the limit dashed and over-limit spans in the accent | |
 | `NowPlayingCard` | artwork, title/artist, tick-strip progress (seekable), transport; "Explorar músicas" when idle | `opened()` |
 
@@ -89,7 +90,7 @@ its content slot below the title.
 
 ## MediaOverlay
 
-The music browser over the map tile: now-playing header with transport,
+The music browser over the map, right of the panel: now-playing header with transport,
 search, Streaming/USB tabs, the home feed of carousels, search results.
 
 **Props**: `open: bool`. **Signals**: `closeRequested()`.
@@ -103,7 +104,6 @@ search, Streaming/USB tabs, the home feed of carousels, search results.
 | `MapSearchBar` | `map`, `backdrop` | |
 | `NavigationOverlay` | `backdrop`; reads `Nav` | |
 | `RoutePreview` | `map`, `backdrop` | |
-| `RoundedCorners` | `radius`, `color` — paints over the corners of what is beneath | |
 
 ---
 

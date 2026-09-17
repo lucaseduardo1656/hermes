@@ -50,7 +50,8 @@ raised grey for selection, and the accent (orange by default) is spent on
 signal: primary actions, progress, active state.
 
 Beyond the Material roles the palette adds `glassTint`, `glassTintPressed`,
-`glassFallback` and `glassEdge` (the frosted surfaces over the map) and
+`glassFallback` and `glassEdge` (the frosted surfaces over the map),
+`panelGlass` and `panelCard` (the dashboard's dark veil and its cards) and
 `numeralDim` (the less-significant digits of a `Numeral`).
 
 ### `Colours.map` — colours that belong to the world

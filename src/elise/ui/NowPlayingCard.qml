@@ -15,11 +15,6 @@ PanelCard {
     readonly property int  _tickGap: 4
 
     // The sheen: light at the top-left corner fading into the plain card.
-    background.gradient: Gradient {
-        orientation: Gradient.Vertical
-        GradientStop { position: 0.0; color: Colours.layer(Colours.palette.m3surface, 5) }
-        GradientStop { position: 0.55; color: Colours.palette.m3surface }
-    }
     Rectangle {
         parent: root.background
         anchors.fill: parent

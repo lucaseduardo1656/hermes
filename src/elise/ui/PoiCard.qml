@@ -29,6 +29,7 @@ Item {
         radius: Tokens.rounding.extraLarge
         // It slides by a transform, which moves no x: follow it every frame.
         tracking: true
+        shade: 0.55
     }
 
     // Slide in/out from the left edge + fade (Tesla-style), emphasized motion.

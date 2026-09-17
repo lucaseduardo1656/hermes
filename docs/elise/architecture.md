@@ -35,10 +35,14 @@ Controllers are exposed as Qt context properties named `System`, `Player`,
 
 ## Layout and state
 
-The home screen is two fixed regions, not layered sheets:
-`DashboardPanel` on the left (316 px) and the map in a rounded tile on the
-right, so the car sits at the centre of what the driver sees. Everything that
-floats on the map is laid out in `Main.qml` against the tile.
+The map fills the window edge to edge, as in the reference. `DashboardPanel`
+(328 px) is a dark frosted layer over its left side — square to the screen
+edges, translucent cards on top — not a block beside the map. `CarMap` is
+told how much the panel covers (`leftInset`), so following the car, recentring
+and framing a route put their target in the middle of the part that stays
+visible; its own overlays (POI card, camera alert) start after the inset.
+Everything else floating on the map is laid out in `Main.qml` against
+`_mapArea`, the region right of the panel.
 
 The window owns one flag, `mediaOpen`. The dashboard's media card asks for it
 (`mediaRequested`), `MediaOverlay` asks to clear it (`closeRequested`);
@@ -49,10 +53,11 @@ is interactive only while neither covers it and the keyboard is down.
 
 | z     | Item                                                 |
 |-------|------------------------------------------------------|
-|   0   | DashboardPanel, map tile (CarMap, GlassBackdrop)     |
-| 650   | Tile corner mask; bare-keyboard dismiss catcher      |
+|   0   | CarMap (full window), GlassBackdrop                  |
+| 600   | DashboardPanel (glass over the map)                  |
+| 650   | Bare-keyboard dismiss catcher                        |
 | 700   | Map chrome: title, search, nav/route cards, buttons  |
-| 900   | MediaOverlay (over the map tile)                     |
+| 900   | MediaOverlay (over the map, right of the panel)      |
 | 1000  | NotificationLayer                                    |
 | 1200  | SettingsMenu (full-screen, close button or drag)     |
 | 1400  | SoftKeyboard                                         |
@@ -60,12 +65,11 @@ is interactive only while neither covers it and the keyboard is down.
 
 ## Glass, and what it costs
 
-Glass is sampled, not recomputed. `GlassBackdrop` captures the map tile at a
-third of its size and blurs it once per frame; each `Glass` item draws its own
-rectangle of that texture in a single shader pass (veil, rounded coverage, lit
-rim). Ten glass surfaces cost one blur, not ten. The tile's rounded corners
-are painted over (`RoundedCorners`) rather than clipped, because a rounded
-clip of a live map needs a full-size layer. The location puck is not glass:
+Glass is sampled, not recomputed. `GlassBackdrop` captures the map at a third
+of its size and blurs it once per frame; each `Glass` item — the dashboard
+panel included — draws its own rectangle of that texture in a single shader
+pass (veil, rounded coverage, lit rim). Ten glass surfaces cost one blur, not
+ten. The location puck is not glass:
 the backdrop contains the map's own items, so sampling it there would feed the
 puck back into itself.
 

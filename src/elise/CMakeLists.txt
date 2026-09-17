@@ -169,7 +169,6 @@ qt_add_qml_module(elise
         ui/SpeedCard.qml
         ui/NowPlayingCard.qml
         ui/DashboardPanel.qml
-        ui/RoundedCorners.qml
         ui/RoutePreview.qml
         ui/Poi.qml
         ui/Notifs.qml

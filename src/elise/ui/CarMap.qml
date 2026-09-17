@@ -59,7 +59,7 @@ Item {
         interval: 32
         repeat: true
         running: _following && GPS.valid
-        onTriggered: _map.center = root._smoothCoord
+        onTriggered: root._centerOn(root._smoothCoord)
     }
 
     // ── POI viewport feed ─────────────────────────────────────────────────────
@@ -169,6 +169,22 @@ Item {
     // Glass surfaces inside the map (the POI card) show through this.
     property GlassBackdrop glassBackdrop: null
 
+    // Pixels on the left covered by the dashboard panel. The map runs under
+    // it, full-bleed, so "centred" means the middle of what stays visible:
+    // camera moves put their target half the inset right of the map centre,
+    // and the overlays inside the map start after it.
+    property real leftInset: 0
+
+    // Put `coord` at the centre of the visible part. Measured on screen and
+    // converted back by the map, so it holds at any zoom, bearing and tilt.
+    function _centerOn(coord) {
+        if (root.leftInset <= 0 || !coord || !coord.isValid) { _map.center = coord; return }
+        const p = _map.fromCoordinate(coord, false)
+        const c = isNaN(p.x) ? null
+                : _map.toCoordinate(Qt.point(p.x - root.leftInset / 2, p.y), false)
+        _map.center = (c && c.isValid) ? c : coord
+    }
+
     function zoomIn()  { _map.zoomLevel = Math.min(_map.maximumZoomLevel, Math.round(_map.zoomLevel) + 1) }
     function zoomOut() { _map.zoomLevel = Math.max(_map.minimumZoomLevel, Math.round(_map.zoomLevel) - 1) }
 
@@ -199,8 +215,8 @@ Item {
         _map.bearing = root._headingValid ? root._heading : 0
         _map.tilt = Nav.active ? 45 : 0
         if (GPS.valid) {
-            _map.center = root._smoothCoord
             if (_map.zoomLevel < 15) _map.zoomLevel = Nav.active ? 17 : 16
+            root._centerOn(root._smoothCoord)
         }
     }
 
@@ -276,7 +292,7 @@ Item {
         onTriggered: {
             _following = true
             if (GPS.valid)
-                _map.center = GPS.coordinate
+                root._centerOn(GPS.coordinate)
         }
     }
 
@@ -795,6 +811,12 @@ Item {
             QtPositioning.coordinate(maxLat, minLon),
             QtPositioning.coordinate(minLat, maxLon))
         _map.fitViewportToGeoShape(rect, 80)
+        // The fit used the whole map; make room for the panel over its left
+        // side, then centre the route in what is left.
+        if (root.leftInset > 0 && root.width > root.leftInset) {
+            _map.zoomLevel -= Math.log2(root.width / (root.width - root.leftInset))
+            root._centerOn(_map.center)
+        }
     }
 
     // ── Turn-by-turn maneuver tracking ───────────────────────────────────────
@@ -1211,7 +1233,7 @@ Item {
         z: 950
         anchors {
             left: parent.left; top: parent.top; bottom: parent.bottom
-            leftMargin: Tokens.spacing.large
+            leftMargin: Tokens.spacing.large + root.leftInset
             topMargin: Tokens.spacing.large
             bottomMargin: Tokens.spacing.large + root.bottomOffset
         }
@@ -1230,6 +1252,7 @@ Item {
         visible: RoadInfo.cameraAlert
         anchors {
             horizontalCenter: parent.horizontalCenter
+            horizontalCenterOffset: root.leftInset / 2
             bottom: parent.bottom
             bottomMargin: Tokens.spacing.large + root.bottomOffset
         }
@@ -1245,7 +1268,7 @@ Item {
         anchors {
             left: parent.left
             bottom: parent.bottom
-            leftMargin: Tokens.spacing.large
+            leftMargin: Tokens.spacing.large + root.leftInset
             bottomMargin: Tokens.spacing.large + root.bottomOffset + 72
         }
         selectedStyle: root._markerStyle
