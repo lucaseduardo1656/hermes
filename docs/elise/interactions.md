@@ -1,60 +1,32 @@
 # Interactions
 
-How user input drives the state machine, and the rules that keep buttons
-working without a global tap overlay.
+How touch reaches the right handler on the home screen, and the rules that
+keep buttons working inside tappable surfaces.
 
-## State transitions
+## What opens what
 
-```
-                    tap on bar (non-button)         tap on info area
-                  ┌─────────────────────────┐    ┌────────────────────┐
-                  │                         ▼    ▼                    │
-              ┌───┴───┐  drag up         ┌──────┐  drag up      ┌──────────┐
-              │collap.│ ───────────────▶ │ half │ ────────────▶ │ expanded │
-              └───────┘                  └──────┘               └──────────┘
-                  ▲     chevron-down or     ▲    chevron-down       │
-                  │     drag down or        │    or drag down       │
-                  │     blocker tap         └────────────────────────┘
-                  │
-                  └────────────────── (close)
-```
+| Surface | Opens with | Closes with |
+|---|---|---|
+| Media browser (`MediaOverlay`, over the map tile) | the dashboard media card (anywhere on it, or "Explorar músicas") | chevron-down in its header |
+| Settings (`SettingsMenu`, full screen) | the cog in the dashboard header | ✕ in the settings panel, or dragging the top strip down past 30 % |
+| POI card (glass, left of the map) | a tap on bare map (drops a pin) or on a POI marker | ✕ on the card, or "Navegar" |
+| Search panel | the search pill | a tap on the map, or picking a result |
+| Route preview | picking a destination | "Iniciar" (becomes the manoeuvre card) or ✕ |
 
-| From      | Trigger                                                       | To         |
-|-----------|---------------------------------------------------------------|------------|
-| collapsed | tap on bar (non-button area)                                  | half       |
-| collapsed | drag up far enough to cross 28% / 72% of full height          | half / expanded |
-| half      | tap on info area (artwork + title region of expanded layout)  | expanded   |
-| half      | drag up                                                       | expanded   |
-| half      | chevron-down in controls Row                                  | collapsed  |
-| half      | tap on GlobalInputBlocker (anywhere above the card)           | collapsed  |
-| half      | drag down                                                     | collapsed  |
-| expanded  | chevron-down                                                  | half       |
-| expanded  | drag down past 28% threshold                                  | half       |
-| expanded  | drag down past 72% threshold                                  | collapsed  |
-| expanded  | tap on GlobalInputBlocker (only the slim strip above card)    | collapsed  |
+The window owns `mediaOpen`; components only request changes
+(`mediaRequested`, `closeRequested`). While the media browser or settings
+cover the map, or the keyboard is up, `CarMap.interactive` is false.
 
-## Drag mechanics
+## Map gestures
 
-`DragHandler` at the root of `PlayerCard` (`yAxis.enabled: true`):
-
-- **Active**: the card's `_liveH` tracks the finger; `height` = `_liveH`
-  while `_dragging` is true so the card resizes in real time without an
-  animation Behavior fighting the input.
-- **Released**: snap state is chosen by the final fraction of `_liveH /
-  expandedH`:
-
-  ```
-  fraction < 0.28  → collapsed
-  fraction < 0.72  → half
-  otherwise        → expanded
-  ```
-
-  After choosing, `_snapH` is set and the height Behavior animates over
-  `Tokens.anim.durations.slow` (260 ms, `Easing.InOutCubic`).
-
-- **Tap vs. drag**: `DragHandler` has its own internal threshold and only
-  fires when the pointer translates beyond it. A simple tap does *not*
-  trigger drag, so play/pause/skip buttons keep working.
+- **Pan / pinch / rotate** — `CarMap`'s DragHandler and two-finger handler.
+  The start-drag distance is raised to 28 px in `main.cpp`, because the
+  resistive panel jitters the moment a finger lands.
+- **Tap on bare map** drops a pin: the gesture must end within 35 px of where
+  it started and within 600 ms. Double tap zooms in.
+- **Zoom and locate** are also buttons (bottom-left glass column): the panel's
+  firmware cannot report a sustained two-finger hold reliably. The locate
+  button lights in the accent while the map is not following the car.
 
 ## Hit-testing model
 
@@ -66,72 +38,33 @@ sibling MouseAreas. So the rule is:
 > same depth. The buttons declared after the tap zone win the hit test on
 > their footprint; everything else falls through to the tap zone.
 
-Concrete examples:
-
-### Collapsed bar
+`PanelCard` is the pattern in practice. Its `StateLayer` (the whole-card tap
+that opens the media browser) is declared before the content slot, so the
+transport buttons inside `NowPlayingCard` take their own taps and a tap
+anywhere else on the card opens the browser:
 
 ```qml
-Item {
-    id: _collapsedView
-
-    MouseArea {                        // 1st child → lowest sibling z
-        anchors.fill: parent
-        onClicked: stateChangeRequested("half")
-    }
-
-    Row {                              // 2nd child → above the tap zone
-        IconBtn { ... }                // wins taps on its rectangle
-        Rectangle { /* play */ MouseArea { ... } }
-        IconBtn { ... }
-    }
+Item {                                  // PanelCard
+    Rectangle { id: _bg }
+    StateLayer { onTapped: root.opened() }   // declared first → below
+    StyledText { id: _title }
+    Item { id: _content }                    // NowPlayingCard's buttons land here
 }
 ```
 
-### Expanded top section
-
-```qml
-Item {
-    MouseArea {                        // tap zone, declared first
-        anchors {
-            left: parent.left
-            right: _expControls.left   // does NOT cover controls Row
-        }
-        enabled: playerState === "half"
-        onClicked: stateChangeRequested("expanded")
-    }
-
-    Rectangle { id: _expArt }
-    Row { id: _expControls; ... }
-    Column { /* info, contains scrub MouseArea */ }
-}
-```
-
-The tap zone:
-
-- Is anchored to exclude `_expControls` (so transport buttons receive their
-  own taps directly, regardless of declaration order).
-- Is gated `enabled: playerState === "half"` so taps in expanded state do
-  nothing (the user is already at the top — they should hit the chevron to
-  step down).
+Taps go through a `TapHandler` with `gesturePolicy: DragThreshold` inside
+`StateLayer` (see its header comment and [input-replay.md](input-replay.md)):
+a passive grab still receives the release when a Flickable or MouseArea takes
+the exclusive grab, which is what fixed rows needing several taps.
 
 ## Menu drag-to-dismiss
 
-`Menu.qml`'s header hosts a `DragHandler`. While dragging, the menu's `y`
+`Menu.qml`'s top strip hosts a `DragHandler`. While dragging, the menu's `y`
 tracks the finger (down only). On release:
 
 - Drag distance > 30 % of viewport height → emit `closed()` and snap to
   `y = parent.height`.
 - Otherwise → snap back to `y = 0`.
 
-The chevron-down button in the header is the explicit close affordance for
-non-touch users (or anyone who prefers a tap).
-
-## GlobalInputBlocker
-
-Sized to cover only the screen area *above* the player card
-(`height: parent.height - _player.height`). Tapping anywhere inside the
-player never dismisses it; tapping above (the map area) does.
-
-When the player is fully expanded, the blocker collapses to height 0 and
-stops intercepting anything — the player handles its own dismiss via the
-chevron and drag.
+The ✕ in the settings panel is the explicit close: on a resistive panel a
+long vertical drag is not a reliable only way out.

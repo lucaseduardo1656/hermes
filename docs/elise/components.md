@@ -1,149 +1,134 @@
 # Components
 
 All QML components live in `src/elise/ui/` and are registered as the `Elise`
-QML module. Import with `import Elise`.
+QML module. Import with `import Elise`. The look they implement is described
+in [design-reference-vexto.md](design-reference-vexto.md); the layout they
+form, in [architecture.md](architecture.md).
 
 ---
 
 ## Tokens and Colours (singletons)
 
-`Tokens.qml` holds spacing, rounding, type, icon and touch sizes, and motion.
-`Colours.qml` is the only colour API: `Colours.palette` (Material 3 roles) and
-`Colours.map` (world colours — road signs, pins). Structure, rules, and the
-test that enforces them: [theming.md](theming.md).
+`Tokens.qml` holds spacing, rounding, type (sizes, weights, numeral fonts),
+icon and touch sizes, motion and the glass switch. `Colours.qml` is the only
+colour API: `Colours.palette` (roles, plus glass and numeral roles) and
+`Colours.map` (world colours — road signs, pins, the route, the puck).
+Structure, rules, and the test that enforces them: [theming.md](theming.md).
 
 ---
 
 ## Main.qml
 
-Root `Window`. Owns `playerState` (string). Lays out all layers by z-order
-and propagates state changes from children.
+Root `Window`: `DashboardPanel` on the left, the map tile on the right with
+its chrome (street title, search, manoeuvre card, route preview, glass
+buttons), then `MediaOverlay`, notifications, settings, keyboard and action
+sheet by z-order.
 
-**Properties**: `playerState ∈ { collapsed, half, expanded }`
-
----
-
-## MapView
-
-Fullscreen map base layer. Currently a placeholder gradient.
-
-**Props**: `interactive: bool` — when false, a MouseArea blocks all touches.
+**Properties**: `mediaOpen: bool` — the media browser is up.
 
 ---
 
-## PlayerCard
+## Icon
 
-Three-state collapsible media player anchored to the bottom of the screen.
+One glyph from the icon set, rendered by `IconProvider` at exact size and
+colour.
 
-**Props**: `playerState: string` — controlled by parent  
-**Signals**: `stateChangeRequested(newState: string)`
+**Props**: `name: string` (semantic, e.g. `"wifi-low"`), `color: color`,
+`size: real`.
 
-**States**:
-- `collapsed` (88 px, `collapsedH`): artwork + title + transport
-- `half` (180 px, `halfH`): top section of expanded layout (info row only)
-- `expanded` (full screen): info row + tabs + browse grids
-
-**Drag**: a root-level `DragHandler` lets the user swipe the card up/down.
-Snaps to nearest state by position on release. DragHandler does not fire on
-taps (only on actual translation), so internal MouseAreas keep working.
-
-**Tap zones** (one per view):
-- `_collapsedView` — full-bar `MouseArea` declared first → buttons declared
-  after the Row win their hits, the rest goes to the tap zone (→ half).
-- `_expandedView` top section — `MouseArea` covering left+center area only
-  (excludes the controls Row) → fires only when state is `half` (→ expanded).
-
-**Inline components**:
-- `IconBtn` — square tappable icon with subtle pressed-state background
-- `BrowseSection` — heading + horizontal Repeater grid (used for FAVORITES /
-  TOP STATIONS placeholder content)
+Names come from `tools/icons/build_icons.py`, which maps each to a Hugeicons
+glyph and generates `src/elise/icons/`. Adding a glyph is a line there and a
+rerun; nothing else registers icons.
 
 ---
 
-## NavigationOverlay
+## Glass, GlassBackdrop, GlassButton
 
-Top toast card showing the next turn-by-turn instruction. Visible whenever
-`Nav.active` is true. Reads `Nav.instruction`, `Nav.distance`, `Nav.direction`.
+`GlassBackdrop` fills the map tile and keeps one blurred, one-third-size copy
+of the map. `Glass` is a frosted surface that shows its own rectangle of that
+copy — put content in it like a `Rectangle`.
+
+**Glass props**: `backdrop: GlassBackdrop`, `radius: real`, `tint: color`
+(`glassTint`, or `glassTintPressed` when pressed/focused), `shade: real`
+(darkens the backdrop; lower for text-heavy panels), `tracking: bool` (re-read
+the position every frame — for items that move by a transform, like the POI
+card's slide).
+
+Without a backdrop, or with `Tokens.transparency.glass` off, a Glass draws a
+translucent surface instead.
+
+**GlassButton**: round 44 px glass button. Props `backdrop`, `icon`,
+`active` (glyph in the accent), `badge` (red count, hidden at 0); signal
+`tapped()`.
+
+---
+
+## Numeral
+
+A number set as the reference does: significant part in ink, `minor` dimmed,
+a small `unit` on the baseline.
+
+**Props**: `major`, `minor`, `unit` (strings), `font` (default
+`Tokens.font.numeral.medium`), `color`.
+
+---
+
+## DashboardPanel and its cards
+
+`PanelCard` is the card base: charcoal tile, light `title`, and with
+`opens: true` the ↗ arrow and a whole-card tap (`opened()`). Children go in
+its content slot below the title.
+
+| Component | Shows | Signals |
+|---|---|---|
+| `DashboardPanel` | orb, clock and date (pt-BR), weather card, connections card, `SpeedCard`, `NowPlayingCard` | `mediaRequested()`, `settingsRequested()` |
+| `SpeedCard` | current speed, posted limit, peak, a 5-minute trace (1 Hz) with the limit dashed and over-limit spans in the accent | |
+| `NowPlayingCard` | artwork, title/artist, tick-strip progress (seekable), transport; "Explorar músicas" when idle | `opened()` |
+
+---
+
+## MediaOverlay
+
+The music browser over the map tile: now-playing header with transport,
+search, Streaming/USB tabs, the home feed of carousels, search results.
+
+**Props**: `open: bool`. **Signals**: `closeRequested()`.
+
+---
+
+## Map chrome
+
+| Component | Props | Signals |
+|---|---|---|
+| `MapSearchBar` | `map`, `backdrop` | |
+| `NavigationOverlay` | `backdrop`; reads `Nav` | |
+| `RoutePreview` | `map`, `backdrop` | |
+| `RoundedCorners` | `radius`, `color` — paints over the corners of what is beneath | |
 
 ---
 
 ## NotificationLayer
 
-Stack of toasts at the top of the screen. Newest first, slides in from above,
-auto-dismisses after 4 s with a fade.
+Toast stack, top right. Critical alerts on the dark red error container with
+a red badge; the rest on charcoal cards. Swipe or ✕ dismisses; hovering or
+expanding pauses the timer.
 
 **Method**: `show(message: string, type?: "info" | "warning" | "error")`
 
 ---
 
-## GlobalInputBlocker
+## Menu and SettingsMenu
 
-Transparent full-screen overlay that catches taps when active. Used to
-dismiss the player by tapping outside it.
+`Menu` is the full-screen surface that animates in from the bottom and
+dismisses by dragging its top strip down.
 
-**Props**: `active: bool`  
-**Signals**: `dismissed()` — emitted when user taps the blocker
+**Props**: `open: bool`, default property `content`.
+**Signals**: `closed()` — from `close()` or a successful drag.
 
-In Main.qml the blocker is sized to cover only the area *above* the player
-card (`height: parent.height - _player.height`) so tapping inside the player
-never dismisses it.
-
----
-
-## SvgIcon
-
-Colorizable monochrome SVG primitive. Uses `MultiEffect.colorization` to
-tint a white-fill SVG to any color at runtime.
-
-**Props**:
-- `source: url` — SVG file (e.g. `"qrc:/icons/play.svg"`)
-- `color: color` — target tint (default `Colours.palette.m3onSurface`)
-- `size: real` — applied to both width and height (default 24)
-
-All shipped icons must be `fill="white"` (not stroke) for colorization to
-work.
-
----
-
-## Fab
-
-Circular floating action button for map actions. Tonal by default — a
-surface-container circle, matching `CompassRose` — and accent-filled with
-`primary: true`.
-
-**Props**:
-- `symbol: string` — Material Symbols name (e.g. `"settings"`)
-- `primary: bool` — accent fill instead of tonal (default `false`)
-- `size: int` — read-only, `Tokens.control.medium`
-
-**Signals**: `clicked()`
-
----
-
-## Menu
-
-Reusable full-screen menu surface. Animates in from the bottom and is
-dismissed by dragging its top region down.
-
-**Props**:
-- `open: bool` — toggle to show/hide
-- default property `content` — anything placed inside fills the whole surface
-
-**Signals**: `closed()` — emitted by `close()` or a successful drag dismissal
-
-**Behavior**:
-- Closed → sits at `y = parent.height` (off-screen below); open → animates to
-  `y = 0`
-- No header bar and no close button: pages get every pixel from the top. A
-  `DragPill` marks the drag strip; pulling it down by more than 30 % of the
-  viewport dismisses, less snaps back open
-
----
-
-## SettingsMenu
-
-`Menu` instance with placeholder sections (`GERAL`, `CONECTIVIDADE`).
-Concrete actions wire here later.
+`SettingsMenu` builds on it: a left panel (title, ✕, search, sections) and
+the active page on the right. Pages are `SettingsPage*.qml`; rows are
+`NavRow`, `ToggleRow`, `SliderRow`, `InfoRow` on `ConnectedRect` (rows of a
+group stack into one card), grouped under `SectionHeader`s.
 
 ```qml
 SettingsMenu { id: _settings; z: 1200 }
@@ -160,17 +145,16 @@ and `RoadInfo`.
 
 | Component | Props | Signals |
 |---|---|---|
-| `SpeedHud` | `speedKph: real`, `overLimit: bool` | |
-| `SpeedLimitSign` | `limit: int` | |
 | `SpeedCameraAlert` | `active: bool` (pulse), `distance: real` (m), `limit: int` | |
-| `LocationPill` | `street: string`, `area: string` | |
-| `MarkerStylePicker` | `selectedStyle: int` (0 dot, 1 pulse, 2 arrow) | `styleChosen(style)` |
-| `PoiCard` | `selectedPoi: var` (null closes) | `closeRequested()`, `navigateRequested(coordinate, name)` |
+| `MarkerStylePicker` | `selectedStyle: int` (0 puck, 1 pulse, 2 arrow) | `styleChosen(style)` |
+| `PoiCard` | `selectedPoi: var` (null closes), `backdrop` | `closeRequested()`, `navigateRequested(coordinate, name)` |
 | `MapAttribution` | | |
 | `LocationMarker` | `markerStyle: int`, `headingValid: bool`, `headingAngle: real` (screen space), `accuracyPx: real` | `tapped()` |
 | `PoiMarker` | `category: string`, `isDot: bool`, `selected: bool` | `tapped()` |
 | `DroppedPin`, `DestinationPin`, `SpeedCameraMarker` | | |
 
 `PoiCard` is the exception that still reads `GPS` (distance) and `RoadInfo`
-(favourites) directly. World colours — the sign's red ring, pins, the camera
-amber — come from `Colours.map`, not from the palette.
+(favourites) directly. World colours — pins, the route and its casing, the
+puck, the camera amber — come from `Colours.map`, not from the palette.
+Speed and the posted limit moved from the map to `SpeedCard`; the street name
+moved to the title over the map.

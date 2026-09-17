@@ -7,9 +7,9 @@
  },
  {
   "tap": {
-   "item": "Fab",
+   "item": "IconButton",
    "where": {
-    "symbol": "settings"
+    "icon": "settings"
    }
   }
  },

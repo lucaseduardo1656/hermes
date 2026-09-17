@@ -89,12 +89,9 @@ The mobile shot's own palette adds nothing new: `#0A0C0B`, `#44362B`,
 - **Proportions** (flat bus card): title cap height ≈ 7% of card width, the
   secondary line ≈ 0.8× title, a hero numeral ≈ 2.5–3× title.
 
-Today elise uses JetBrains Mono from `Tokens.font.family`. The switch is:
-- ship `Outfit[wght].ttf` in the fonts dir (the board overlay or a small
-  Buildroot package; `ELISE_FONTS_DIR` covers desktop);
-- change the family in `Tokens`;
-- revisit `Tokens.fontSize`: Outfit is narrower than a mono at the same size,
-  so labels can grow 1–2 px without reflowing.
+Applied: `Outfit-Variable.ttf` ships in the board overlay
+(`/usr/share/fonts/outfit`), `main.cpp` registers it as the application font,
+and `Tokens.fontSize` moved one step up from the monospace scale it replaced.
 
 ## Shape
 
@@ -193,9 +190,13 @@ raster below zoom 6.
   landcover wood/grass in muted greens, water `#1F3037`, roads in greys,
   motorway amber, labels off or very dim.
 - **Relief needs a DEM:** a `raster-dem` source plus a `hillshade` layer,
-  which MapLibre Native supports. Terrain tiles (Terrarium/Mapterhorn-style)
-  are online. Offline use means pre-seeding the cache for the usual region;
-  that is not planned yet.
+  which MapLibre Native supports. Applied in `map-elise.json` with AWS Terrain
+  Tiles (Terrarium PNG — MapLibre decodes PNG itself, where Mapterhorn's WebP
+  would need an image plugin on the Pi). DEM tiles go through the same HTTP
+  cache as the vector tiles, so "Salvar área visível" keeps the relief
+  offline: saving a region z13–15 took the cached Terrarium tiles at z15 from
+  9 to 53. Downloading automatically as the car moves is backlog
+  (docs/improvements.md).
 - **The photographic texture in the shots is satellite imagery.** It is not a
   goal: imagery licensing and offline size rule it out. Hillshade plus
   landcover is the realistic target.
@@ -211,11 +212,16 @@ raster below zoom 6.
   stays thin.
 - **Pure red body text.** It vibrates on near-black; use it only for fills.
 
-## Open decisions
+## Decisions
 
-- Should orange become the default accent, or be added as a preset beside the
-  existing ones?
-- Keep a light theme, or ship dark-only like the reference?
-- Blur on the Pi: measure frame time with `MultiEffect` over the live map
-  before committing to glass everywhere.
-- Hillshade: online only, or seed a DEM cache for the home region?
+- **Orange is the default accent** (`#F39444`, pressed `#E04B0F`); the other
+  presets remain. A one-time migration moves saved settings onto it.
+- **Dark only.** The light palette was not redesigned, so the theme toggle is
+  gone and `darkTheme` is pinned; light can come back with its own design.
+- **One visual language.** The Material 3 and Nothing variants are removed.
+- **Glass everywhere it floats on the map**, measured on the Pi later;
+  `Tokens.transparency.glass` is the fallback switch.
+- **Relief online, cached per saved region**; automatic download is backlog.
+- **Structure follows the reference:** a dashboard panel beside a rounded map
+  tile, not a full-bleed map with a bottom player sheet
+  ([architecture.md](architecture.md)).

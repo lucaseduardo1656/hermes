@@ -12,8 +12,9 @@ copy the values — the previous version of this page listed a gold accent
 that no longer matched the code, which is exactly what copied numbers do.
 Read the two files for values.
 
-`System` (the C++ `SystemController`) owns theme **state** only — `darkTheme`,
-`accentKey`, `designKey`, and the option lists behind them. It has no colour
+`System` (the C++ `SystemController`) owns theme **state** only — `darkTheme`
+(pinned to dark: the light palette was not redesigned), `accentKey`, and the
+accent options behind it. It has no colour
 properties; it used to, components read them directly, and that was a second
 colour API beside the palette. `tests/ui_tokens.py` keeps it gone.
 
@@ -42,9 +43,15 @@ The source values the palette is built from sit in `Colours._base`, keyed on
 `System.darkTheme`; the accent comes from `System.accentOptions` by
 `System.accentKey`. Components never read `_base`.
 
-The **Nothing** design (`System.designKey === "nothing"`) keeps surfaces
-neutral and spends the accent only on primary actions and alerts; it is
-implemented inside the palette, so no call site changes with it.
+There is one visual language — the rebrand's
+([design-reference-vexto.md](design-reference-vexto.md)). Containers are
+near-neutral (a 7 % tint of the colour they carry), secondary is a neutral
+raised grey for selection, and the accent (orange by default) is spent on
+signal: primary actions, progress, active state.
+
+Beyond the Material roles the palette adds `glassTint`, `glassTintPressed`,
+`glassFallback` and `glassEdge` (the frosted surfaces over the map) and
+`numeralDim` (the less-significant digits of a `Numeral`).
 
 ### `Colours.map` — colours that belong to the world
 
@@ -63,17 +70,19 @@ data — fuel is orange, a pharmacy teal — not UI chrome.
 
 - **`spacing`, `padding`, `rounding`** — named steps (`small`, `medium`,
   `large`, `largeIncreased`, `extraLarge`, …).
-- **`font`** — role-based fonts: `body`, `label`, `title` (small / medium /
-  large) and `icon`. The Nothing design changes these (wide-tracked caps for
-  labels, bolder titles) in one place.
-- **`fontSize`** — a pixel scale (`micro` 9 … `display` 20) for call sites that
-  set `font.pixelSize`. Kept separate from `font` so migrating off the legacy
-  library did not silently rescale text from px to pt; moving those sites onto
-  role fonts is a visual change for its own pass.
+- **`font`** — role-based fonts in Outfit: `body`, `label` (small / medium /
+  large), `title` (medium / large, light) and `numeral` (medium / large,
+  extra-light).
+- **`fontSize`** — a pixel scale (`micro` 10 … `display` 26, plus `numeral`
+  34 and `numeralLarge` 56) for call sites that set `font.pixelSize`.
+- **`fontWeight`** — `hero`, `title`, `body`, `strong`. Nothing in the look is
+  bold; hierarchy is size and ink strength.
 - **`icon`**, **`control`** (minimum touch sizes — `medium` is the floor for
   anything tapped while driving), **`border.hairline`**.
 - **`anim`** — durations and easing curves. Every duration is gated on the
   user's animation preference.
+- **`transparency.glass`** — frosted glass over the map; off turns every
+  `Glass` into a translucent fill.
 
 ## Rules
 
@@ -84,7 +93,12 @@ Enforced by `tests/ui_tokens.py` (run by `ctest`, and on its own with
 - no hex colour literal outside `Colours.qml` and `Poi.qml`, and no
   `"white"`/`"black"` outside `Colours.qml` — use a role, or `Colours.map`
   for world colours;
-- no numeric `font.pixelSize` outside `Tokens.qml`.
+- no numeric `font.pixelSize` outside `Tokens.qml`;
+- no heavy weight literal (`Font.Medium` … `Font.Black`) outside `Tokens.qml`
+  — use `Tokens.fontWeight` (the speed-camera sign, drawn as road signage, is
+  the exception);
+- no `qrc:/icons/…` path and no `MaterialIcon`/`SvgIcon` — use
+  `Icon { name: … }`.
 
 Not enforced, but the same principle:
 
@@ -104,9 +118,15 @@ data as properties, so they can be rendered with fixed values; see
 `docs/elise/input-replay.md` for driving and grabbing the real app, which is
 how the move onto this palette was compared screen by screen.
 
-## SVG icons
+## Icons
 
-Icons under `src/elise/icons/` are monochrome `fill="white"` SVGs; `SvgIcon`
-recolours them at runtime with `MultiEffect.colorization` (default
-`Colours.palette.m3onSurface`). Stroke-based icons do not colourise — convert
-them to fills before adding.
+`src/elise/icons/` is generated: `tools/icons/build_icons.py` maps semantic
+names ("close", "wifi-low", "weather-rain") to Hugeicons Stroke Rounded glyphs
+from a pinned `@iconify-json/hugeicons` (MIT) and writes the SVGs plus
+`icons.cmake`. Glyphs the free set lacks are drawn in the same style under
+`tools/icons/custom/`. `--check` fails if the output is stale.
+
+The SVGs keep `currentColor`. `Icon { name; color; size }` asks
+`IconProvider` (`image://icon/<name>?color=`) for a raster at exactly that
+size with the colour substituted — a 1.5 px stroke stays crisp, and no shader
+pass runs per icon.

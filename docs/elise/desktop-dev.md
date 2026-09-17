@@ -44,7 +44,7 @@ before.
 | Variable | Default (device) | Dev value |
 |---|---|---|
 | `ELISE_DEV_QML` | unset → QML from the resource | the overlay dir; also keeps the mouse cursor visible |
-| `ELISE_FONTS_DIR` | `/usr/share/fonts` | `buildroot/output/target/usr/share/fonts` — the exact faces the image ships, so text metrics match |
+| `ELISE_FONTS_DIR` | `/usr/share/fonts` | `board/hermes-pi5/rootfs-overlay/usr/share/fonts` — the faces the image ships (Outfit), current even before an image rebuild |
 | `ELISE_MAP_CACHE_DIR` | `/var/cache/elise-maplibre` | `~/.cache/elise-maplibre` (`/var/cache` is not writable unprivileged) |
 
 `QT_FORCE_STDERR_LOGGING=1` is **not optional**. Qt on Arch is built with
