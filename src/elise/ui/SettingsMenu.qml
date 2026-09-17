@@ -23,14 +23,13 @@ Menu {
     // sidebar layout + the search filter + the page header label.
     readonly property var _groups: [
         [ { key: "interface",     icon: "monitor",   label: "Aparência",     sub: "Cor, mapa, animações" } ],
-        [ { key: "conectividade", icon: "wifi",      label: "Conectividade", sub: "Wi-Fi, ethernet" },
-          { key: "bluetooth",     icon: "devices",   label: "Connected devices", sub: "Bluetooth, pareamento" },
+        [ { key: "conectividade", icon: "wifi",      label: "Conectividade", sub: "Wi-Fi e internet" },
+          { key: "bluetooth",     icon: "devices",   label: "Dispositivos",  sub: "Bluetooth, celular" },
           { key: "som",           icon: "volume",    label: "Áudio",         sub: "Volume, equalizador" } ],
         [ { key: "mapasOffline",  icon: "download",  label: "Mapas offline", sub: "Download de regiões" },
-          { key: "veiculo",       icon: "car",       label: "Veículo",       sub: "Preferências do carro" } ],
-        [ { key: "perfil",        icon: "user",      label: "Perfil",        sub: "Conta, foto" },
-          { key: "contas",        icon: "accounts",  label: "Contas",        sub: "Serviços, login" },
-          { key: "sistema",       icon: "info",      label: "About",         sub: "Informações, créditos" } ]
+          { key: "veiculo",       icon: "car",       label: "Veículo",       sub: "Bússola" } ],
+        [ { key: "contas",        icon: "accounts",  label: "Contas",        sub: "Serviços de música" },
+          { key: "sistema",       icon: "info",      label: "Sobre",         sub: "Sistema, energia" } ]
     ]
     function _label(key) {
         for (let g = 0; g < _groups.length; ++g)
@@ -236,7 +235,6 @@ Menu {
     // ── Internal router ──────────────────────────────────────────────────────
     function _pageFor(name) {
         switch (name) {
-            case "perfil":         return _perfilPage
             case "contas":         return _contasPage
             case "veiculo":        return _veiculoPage
             case "conectividade":  return _conectividadePage
@@ -249,7 +247,6 @@ Menu {
         }
     }
 
-    Component { id: _perfilPage;        SettingsPagePerfil        {} }
     Component { id: _contasPage;        SettingsPageContas        {} }
     Component { id: _veiculoPage;       SettingsPageVeiculo       {} }
     Component { id: _conectividadePage; SettingsPageConectividade {} }

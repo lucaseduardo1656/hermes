@@ -3,16 +3,19 @@ import QtQuick
 import QtQuick.Layouts
 import Elise
 
-// Page: Connected devices — Caelestia nexus BluetoothPage. Bluetooth ToggleRow
-// over an ItemList of saved devices, a "Pair new device" row that opens the
-// scanning sub-view, and a Discoverable toggle. The SettingsMenu host renders
-// the shared header; this page drives title/back via navTitle/canGoBack/goBack.
+// Page: Dispositivos (Bluetooth).
+//
+// The hero is the device that is connected — and, when it streams audio, what
+// it is playing, with its transport. Saved devices connect or disconnect on a
+// tap and carry Forget on the row. Pairing is a primary button that opens the
+// scanning sub-view; the SettingsMenu header drives its title and back arrow
+// through navTitle / canGoBack / goBack.
 Item {
     id: root
     clip: true
 
     property string view: "main"      // "main" | "pair"
-    property string navTitle:  view === "pair" ? "Parear novo dispositivo" : ""
+    property string navTitle:  view === "pair" ? qsTr("Parear novo dispositivo") : ""
     property bool   canGoBack: view === "pair"
     function goBack() { Settings.bluetooth.stopScan(); view = "main" }
 
@@ -28,25 +31,75 @@ Item {
         for (let i = 0; i < ds.length; ++i) if (!ds[i].paired) out.push(ds[i])
         return out
     }
-    function _onDeviceTap(d) {
-        if (d.connected) { Settings.bluetooth.disconnectDevice(d.address); return }
-        if (d.paired)    { Settings.bluetooth.connectDevice(d.address);    return }
-        Settings.bluetooth.pair(d.address)
+    readonly property var _connectedDevice: {
+        const ds = Settings.bluetooth.devices
+        for (let i = 0; i < ds.length; ++i) if (ds[i].connected) return ds[i]
+        return null
     }
-    function _onDeviceOptions(d) {
-        const items = []
-        if (d.connected)
-            items.push({ label: "Desconectar", onSelected: function() { Settings.bluetooth.disconnectDevice(d.address) } })
-        else
-            items.push({ label: "Conectar", onSelected: function() { Settings.bluetooth.connectDevice(d.address) } })
-        items.push({ label: "Esquecer dispositivo", destructive: true,
-                     onSelected: function() { Settings.bluetooth.forget(d.address) } })
-        ActionSheet.show({ title: d.alias, items: items })
+    function _forget(d) {
+        ActionSheet.show({
+            title: qsTr("Esquecer “%1”?").arg(d.alias || d.address),
+            items: [{ label: qsTr("Esquecer dispositivo"), destructive: true,
+                      onSelected: function() { Settings.bluetooth.forget(d.address) } }]
+        })
     }
 
     Loader {
         anchors.fill: parent
         sourceComponent: root.view === "main" ? _mainView : _pairView
+    }
+
+    // A device row: glyph, name, state; the whole row is the primary action.
+    component DeviceRow: ConnectedRect {
+        id: row
+        property var device
+        property string stateText
+        property bool busy: false
+        property bool highlighted: false
+        property bool forgettable: false
+        signal tapped()
+
+        Layout.fillWidth: true
+        implicitHeight: Tokens.px(64)
+        opacity: busy ? 0.6 : 1
+
+        StateLayer { disabled: row.busy; onTapped: row.tapped() }
+        RowLayout {
+            anchors.fill: parent
+            anchors.leftMargin: Tokens.padding.largeIncreased
+            anchors.rightMargin: Tokens.padding.small
+            spacing: Tokens.spacing.medium
+
+            Icon {
+                name: Icons.getBluetoothIcon(row.device ? (row.device.icon ?? "") : "")
+                color: row.highlighted ? Colours.palette.m3primary : Colours.palette.m3onSurfaceVariant
+                size: Tokens.icon.medium
+            }
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: 0
+                StyledText {
+                    Layout.fillWidth: true
+                    text: row.device ? (row.device.alias || row.device.address || qsTr("Dispositivo desconhecido")) : ""
+                    font: Tokens.font.body.large
+                    elide: Text.ElideRight
+                }
+                StyledText {
+                    Layout.fillWidth: true
+                    text: row.stateText
+                    color: Colours.palette.m3outline
+                    font: Tokens.font.label.medium
+                    elide: Text.ElideRight
+                }
+            }
+            LoadingIndicator { visible: row.busy; implicitSize: Tokens.icon.medium }
+            IconButton {
+                visible: row.forgettable && !row.busy
+                type: IconButton.Text
+                icon: "close"
+                onClicked: root._forget(row.device)
+            }
+        }
     }
 
     // ── Main view ───────────────────────────────────────────────────────────
@@ -65,151 +118,102 @@ Item {
                           leftMargin: Tokens.padding.large; rightMargin: Tokens.padding.large }
                 spacing: Tokens.spacing.extraSmall / 2
 
+                PageHero {
+                    readonly property var dev: root._connectedDevice
+                    icon: !Settings.bluetooth.powered ? "bluetooth-off"
+                        : dev ? Icons.getBluetoothIcon(dev.icon ?? "") : "bluetooth"
+                    active: dev !== null
+                    title: !Settings.bluetooth.powered ? qsTr("Bluetooth desligado")
+                         : dev ? (dev.alias || dev.address)
+                         : qsTr("Nenhum dispositivo conectado")
+                    subtitle: !Settings.bluetooth.powered ? qsTr("Ligue para conectar o celular ou fones.")
+                            : Settings.bluetooth.lastError !== "" ? Settings.bluetooth.lastError
+                            : Settings.bluetooth.sourceActive && Settings.bluetooth.sourceTitle !== ""
+                              ? qsTr("Tocando: %1").arg(Settings.bluetooth.sourceTitle
+                                    + (Settings.bluetooth.sourceArtist !== "" ? " — " + Settings.bluetooth.sourceArtist : ""))
+                            : dev ? qsTr("Conectado")
+                            : qsTr("Toque em um dispositivo salvo ou pareie um novo.")
+
+                    TextButton {
+                        visible: root._connectedDevice !== null
+                        type: TextButton.Tonal
+                        text: qsTr("Desconectar")
+                        onClicked: Settings.bluetooth.disconnectDevice(root._connectedDevice.address)
+                    }
+
+                    // Transport for a phone streaming over Bluetooth.
+                    below: RowLayout {
+                        visible: Settings.bluetooth.sourceActive
+                        spacing: Tokens.spacing.small
+                        IconButton { type: IconButton.Text; icon: "skip-back"; onClicked: Settings.bluetooth.sourcePrevious() }
+                        IconButton {
+                            type: IconButton.Filled
+                            icon: Settings.bluetooth.sourceStatus === "playing" ? "pause" : "play"
+                            onClicked: Settings.bluetooth.sourcePlayPause()
+                        }
+                        IconButton { type: IconButton.Text; icon: "skip-forward"; onClicked: Settings.bluetooth.sourceNext() }
+                    }
+                }
+
+                SectionHeader { text: qsTr("Bluetooth") }
                 ToggleRow {
                     first: true
-                    label: "Bluetooth"
-                    labelFont: Tokens.font.body.medium
+                    label: qsTr("Bluetooth")
                     checked: Settings.bluetooth.powered
                     onToggled: (checked) => Settings.bluetooth.setPowered(checked)
                 }
-
-                ItemList {
-                    id: savedList
-                    showList: Settings.bluetooth.powered
-                    placeholderIcon: Settings.bluetooth.powered ? "devices" : "bluetooth-off"
-                    placeholderText: Settings.bluetooth.powered ? "Nenhum dispositivo salvo" : "Bluetooth desativado"
-                    model: Settings.bluetooth.powered ? root._saved() : []
-
-                    delegate: StateLayer {
-                        id: dev
-                        required property var modelData
-                        required property int index
-
-                        readonly property bool connected: modelData.connected === true
-                        readonly property bool loading: modelData.address === Settings.bluetooth.connectingAddr
-
-                        anchors.left: savedList.list.contentItem.left
-                        anchors.right: savedList.list.contentItem.right
-                        anchors.fill: undefined
-                        implicitHeight: devLayout.implicitHeight + devLayout.anchors.margins * 2
-                        radius: Tokens.rounding.extraSmall
-                        disabled: loading
-                        onTapped: if (!loading) root._onDeviceTap(modelData)
-
-                        RowLayout {
-                            id: devLayout
-                            anchors.fill: parent
-                            anchors.margins: Tokens.padding.medium
-                            anchors.leftMargin: Tokens.padding.largeIncreased
-                            anchors.rightMargin: Tokens.padding.largeIncreased
-                            spacing: Tokens.spacing.medium
-
-                            StyledRect {
-                                Layout.alignment: Qt.AlignVCenter
-                                implicitWidth: implicitHeight
-                                implicitHeight: devIcon.implicitHeight + Tokens.padding.small * 2
-                                radius: Tokens.rounding.full
-                                color: dev.connected ? Colours.palette.m3primary : Colours.palette.m3secondaryContainer
-                                Icon {
-                                    id: devIcon
-                                    anchors.centerIn: parent
-                                    name: Icons.getBluetoothIcon(dev.modelData.icon ?? "")
-                                    color: dev.connected ? Colours.palette.m3onPrimary : Colours.palette.m3onSecondaryContainer
-                                    size: Tokens.icon.medium
-                                }
-                            }
-
-                            ColumnLayout {
-                                Layout.fillWidth: true
-                                spacing: 0
-                                StyledText {
-                                    Layout.fillWidth: true
-                                    text: dev.modelData.alias || dev.modelData.address
-                                    font: Tokens.font.body.small
-                                    elide: Text.ElideRight
-                                }
-                                StyledText {
-                                    Layout.fillWidth: true
-                                    text: dev.loading ? "Conectando…" : dev.connected ? "Conectado" : "Salvo"
-                                    color: Colours.palette.m3outline
-                                    font: Tokens.font.label.small
-                                    elide: Text.ElideRight
-                                    animate: true
-                                }
-                            }
-
-                            Item {
-                                Layout.alignment: Qt.AlignVCenter
-                                // Touch target, not icon size — was 22x22 for the
-                                // control that opens "forget device".
-                                implicitWidth: Tokens.control.medium
-                                implicitHeight: Tokens.control.medium
-                                LoadingIndicator {
-                                    anchors.centerIn: parent
-                                    visible: dev.loading
-                                    implicitSize: Tokens.icon.medium
-                                }
-                                Icon {
-                                    anchors.centerIn: parent
-                                    visible: !dev.loading
-                                    name: "settings"
-                                    color: dev.connected ? Colours.palette.m3primary : Colours.palette.m3onSurfaceVariant
-                                    size: Tokens.icon.medium
-                                }
-                                StateLayer {
-                                    disabled: dev.loading
-                                    onTapped: root._onDeviceOptions(dev.modelData)
-                                }
-                            }
-                        }
-                    }
-                }
-
-                // Pair new device
-                ConnectedRect {
-                    Layout.fillWidth: true
-                    last: true
-                    implicitHeight: pairLayout.implicitHeight + pairLayout.anchors.margins * 2
-
-                    StateLayer {
-                        disabled: !Settings.bluetooth.powered
-                        onTapped: { Settings.bluetooth.startScan(); root.view = "pair" }
-                    }
-
-                    RowLayout {
-                        id: pairLayout
-                        anchors.fill: parent
-                        anchors.margins: Tokens.padding.medium
-                        anchors.leftMargin: Tokens.padding.largeIncreased
-                        anchors.rightMargin: Tokens.padding.largeIncreased
-                        spacing: Tokens.spacing.medium
-                        opacity: Settings.bluetooth.powered ? 1 : 0.5
-                        Behavior on opacity { CAnim {} }
-
-                        Icon {
-                            name: "plus"
-                            size: Tokens.icon.medium
-                        }
-                        StyledText {
-                            Layout.fillWidth: true
-                            text: "Parear novo dispositivo"
-                            font: Tokens.font.body.small
-                            elide: Text.ElideRight
-                        }
-                    }
-                }
-
-                // Discoverable
                 ToggleRow {
-                    Layout.topMargin: Tokens.spacing.large - parent.spacing
-                    first: true; last: true
-                    label: "Visível para outros"
-                    description: "Permite que dispositivos próximos encontrem este"
+                    last: true
+                    label: qsTr("Visível para outros")
+                    description: qsTr("Deixa o celular encontrar o carro para parear")
                     enabled: Settings.bluetooth.powered
                     opacity: Settings.bluetooth.powered ? 1 : 0.5
                     checked: Settings.bluetooth.discoverable
                     onToggled: (checked) => Settings.bluetooth.setDiscoverable(checked)
-                    Behavior on opacity { CAnim {} }
+                }
+
+                SectionHeader {
+                    text: qsTr("Dispositivos salvos")
+                    visible: Settings.bluetooth.powered
+                }
+                Repeater {
+                    model: Settings.bluetooth.powered ? root._saved() : []
+                    delegate: DeviceRow {
+                        required property var modelData
+                        required property int index
+                        device: modelData
+                        first: index === 0
+                        last: index === root._saved().length - 1
+                        busy: modelData.address === Settings.bluetooth.connectingAddr
+                        highlighted: modelData.connected === true
+                        forgettable: true
+                        stateText: busy ? qsTr("Conectando…")
+                                 : modelData.connected ? qsTr("Conectado · toque para desconectar")
+                                 : qsTr("Toque para conectar")
+                        onTapped: modelData.connected ? Settings.bluetooth.disconnectDevice(modelData.address)
+                                                      : Settings.bluetooth.connectDevice(modelData.address)
+                    }
+                }
+                ConnectedRect {
+                    Layout.fillWidth: true
+                    first: true; last: true
+                    visible: Settings.bluetooth.powered && root._saved().length === 0
+                    implicitHeight: Tokens.px(64)
+                    StyledText {
+                        anchors.centerIn: parent
+                        text: qsTr("Nenhum dispositivo salvo ainda")
+                        color: Colours.palette.m3onSurfaceVariant
+                        font: Tokens.font.body.medium
+                    }
+                }
+
+                IconTextButton {
+                    Layout.topMargin: Tokens.spacing.large
+                    visible: Settings.bluetooth.powered
+                    type: IconTextButton.Filled
+                    icon: "plus"
+                    text: qsTr("Parear novo dispositivo")
+                    onClicked: { Settings.bluetooth.startScan(); root.view = "pair" }
                 }
             }
         }
@@ -231,98 +235,44 @@ Item {
                           leftMargin: Tokens.padding.large; rightMargin: Tokens.padding.large }
                 spacing: Tokens.spacing.extraSmall / 2
 
-                // Header card
-                ConnectedRect {
-                    Layout.fillWidth: true
-                    first: true
-                    implicitHeight: pairHeader.implicitHeight + Tokens.padding.medium * 2
-                    StyledText {
-                        id: pairHeader
-                        anchors.left: parent.left
-                        anchors.verticalCenter: parent.verticalCenter
-                        anchors.leftMargin: Tokens.padding.large
-                        text: "Dispositivos disponíveis"
-                        color: Colours.palette.m3onSurfaceVariant
-                        font: Tokens.font.body.small
+                PageHero {
+                    icon: "bluetooth-searching"
+                    active: Settings.bluetooth.discovering
+                    title: Settings.bluetooth.discovering ? qsTr("Procurando dispositivos…") : qsTr("Busca parada")
+                    subtitle: qsTr("No celular, abra o Bluetooth e deixe-o visível. Toque no aparelho abaixo para parear.")
+                    LoadingIndicator { visible: Settings.bluetooth.discovering; implicitSize: Tokens.icon.large }
+                    TextButton {
+                        visible: !Settings.bluetooth.discovering
+                        type: TextButton.Tonal
+                        text: qsTr("Procurar de novo")
+                        onClicked: Settings.bluetooth.startScan()
                     }
                 }
 
-                ItemList {
-                    id: availList
-                    last: true
-                    showList: true
-                    extraHeight: scanIndicator.implicitHeight
-                    placeholderIcon: "bluetooth-searching"
-                    placeholderText: Settings.bluetooth.discovering ? "Procurando dispositivos…" : "Nenhum dispositivo encontrado"
-                    list.anchors.top: scanIndicator.bottom
+                SectionHeader { text: qsTr("Disponíveis") }
+                Repeater {
                     model: root._available()
-
-                    delegate: StateLayer {
-                        id: nd
+                    delegate: DeviceRow {
                         required property var modelData
                         required property int index
-
-                        readonly property bool pairing: modelData.address === Settings.bluetooth.connectingAddr
-
-                        anchors.left: availList.list.contentItem.left
-                        anchors.right: availList.list.contentItem.right
-                        anchors.fill: undefined
-                        implicitHeight: ndLayout.implicitHeight + ndLayout.anchors.margins * 2
-                        radius: Tokens.rounding.extraSmall
-                        bottomLeftRadius: index === availList.list.count - 1 ? Tokens.rounding.extraLarge : radius
-                        bottomRightRadius: index === availList.list.count - 1 ? Tokens.rounding.extraLarge : radius
-                        disabled: pairing
-                        onTapped: if (!pairing) Settings.bluetooth.pair(modelData.address)
-
-                        RowLayout {
-                            id: ndLayout
-                            anchors.fill: parent
-                            anchors.margins: Tokens.padding.medium
-                            anchors.leftMargin: Tokens.padding.largeIncreased
-                            anchors.rightMargin: Tokens.padding.largeIncreased
-                            spacing: Tokens.spacing.medium
-
-                            Icon {
-                                name: Icons.getBluetoothIcon(nd.modelData.icon ?? "")
-                                color: Colours.palette.m3onSurfaceVariant
-                                size: Tokens.icon.medium
-                                opacity: nd.pairing ? 0.5 : 1
-                            }
-                            ColumnLayout {
-                                Layout.fillWidth: true
-                                spacing: 0
-                                opacity: nd.pairing ? 0.5 : 1
-                                StyledText {
-                                    Layout.fillWidth: true
-                                    text: nd.modelData.alias || nd.modelData.address || "Dispositivo desconhecido"
-                                    font: Tokens.font.body.small
-                                    elide: Text.ElideRight
-                                }
-                                StyledText {
-                                    Layout.fillWidth: true
-                                    text: nd.pairing ? "Pareando…" : (nd.modelData.address ?? "")
-                                    color: Colours.palette.m3outline
-                                    font: Tokens.font.label.small
-                                    elide: Text.ElideRight
-                                    animate: true
-                                }
-                            }
-                            LoadingIndicator {
-                                Layout.alignment: Qt.AlignVCenter
-                                visible: nd.pairing
-                                implicitSize: Tokens.icon.medium
-                            }
-                        }
+                        device: modelData
+                        first: index === 0
+                        last: index === root._available().length - 1
+                        busy: modelData.address === Settings.bluetooth.connectingAddr
+                        stateText: busy ? qsTr("Pareando…") : (modelData.address ?? "")
+                        onTapped: Settings.bluetooth.pair(modelData.address)
                     }
-
-                    StyledProgressBar {
-                        id: scanIndicator
-                        anchors.left: parent.left
-                        anchors.right: parent.right
-                        anchors.top: parent.top
-                        anchors.margins: 1
-                        implicitHeight: Tokens.rounding.extraSmall
-                        indeterminate: true
+                }
+                ConnectedRect {
+                    Layout.fillWidth: true
+                    first: true; last: true
+                    visible: root._available().length === 0
+                    implicitHeight: Tokens.px(64)
+                    StyledText {
+                        anchors.centerIn: parent
+                        text: Settings.bluetooth.discovering ? qsTr("Nada encontrado ainda…") : qsTr("Nenhum dispositivo encontrado")
+                        color: Colours.palette.m3onSurfaceVariant
+                        font: Tokens.font.body.medium
                     }
                 }
             }

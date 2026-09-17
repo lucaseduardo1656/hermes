@@ -106,8 +106,6 @@ qt_add_qml_module(elise
         ui/Menu.qml
         ui/SettingsMenu.qml
         ui/SettingsSidebarItem.qml
-        ui/SettingsSidebarHeader.qml
-        ui/SettingsPagePerfil.qml
         ui/SettingsPageContas.qml
         ui/SettingsPageVeiculo.qml
         ui/SettingsPageConectividade.qml
@@ -163,6 +161,7 @@ qt_add_qml_module(elise
         ui/Icon.qml
         ui/Glass.qml
         ui/SegmentedControl.qml
+        ui/PageHero.qml
         ui/GlassBackdrop.qml
         ui/GlassButton.qml
         ui/Numeral.qml

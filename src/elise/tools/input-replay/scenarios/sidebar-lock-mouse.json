@@ -126,7 +126,7 @@
   "tap": {
    "item": "SettingsSidebarItem",
    "where": {
-    "label": "Connected devices"
+    "label": "Dispositivos"
    }
   },
   "via": "mouse"
@@ -267,7 +267,7 @@
   "tap": {
    "item": "SettingsSidebarItem",
    "where": {
-    "label": "Connected devices"
+    "label": "Dispositivos"
    }
   },
   "jitter": 6,

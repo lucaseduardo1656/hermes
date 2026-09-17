@@ -39,10 +39,14 @@ VerticalFadeFlickable {
         { label: "Tempo ligado",  value: _formatUptime(Settings.sys.uptimeSeconds) }
     ]
     readonly property var _software: [
-        { label: "Elise",  value: Settings.sys.appVersion || "—" },
-        { label: "Qt",     value: "6.8.1" },
-        { label: "Daemon", value: Settings.sys.online ? "conectado" : "desconectado" }
+        { label: "Elise",               value: Settings.sys.appVersion || "—" },
+        { label: "Serviço do sistema",  value: Settings.sys.online ? "Em execução" : "Sem resposta" },
+        { label: "Serviço de música",   value: Player.daemonReady ? "Em execução" : "Sem resposta" }
     ]
+    function _confirm(title, label, action) {
+        ActionSheet.show({ title: title,
+                           items: [{ label: label, destructive: true, onSelected: action }] })
+    }
 
     // Section header (Caelestia nexus SectionHeader style).
 
@@ -70,8 +74,8 @@ VerticalFadeFlickable {
                 // look; ThinkingOrb.color can tint it if that ever changes.
                 ThinkingOrb {
                     Layout.alignment: Qt.AlignHCenter
-                    Layout.preferredWidth: 96
-                    Layout.preferredHeight: 96
+                    Layout.preferredWidth: Tokens.px(96)
+                    Layout.preferredHeight: Tokens.px(96)
                     state: ThinkingOrb.Composing
                     dark: System.darkTheme
                 }
@@ -129,7 +133,8 @@ VerticalFadeFlickable {
             TextButton {
                 text: "Reiniciar"
                 type: TextButton.Tonal
-                onClicked: Settings.sys.reboot()
+                onClicked: root._confirm(qsTr("Reiniciar o sistema?"), qsTr("Reiniciar"),
+                                         function() { Settings.sys.reboot() })
             }
             TextButton {
                 text: "Desligar"
@@ -137,7 +142,8 @@ VerticalFadeFlickable {
                 activeColour: Colours.palette.m3error
                 inactiveColour: Colours.palette.m3error
                 inactiveOnColour: Colours.palette.m3onError
-                onClicked: Settings.sys.powerOff()
+                onClicked: root._confirm(qsTr("Desligar o sistema?"), qsTr("Desligar"),
+                                         function() { Settings.sys.powerOff() })
             }
             Item { Layout.fillWidth: true }
         }

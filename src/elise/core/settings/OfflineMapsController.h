@@ -42,6 +42,9 @@ private:
     void persist();
 
     QSettings    m_settings;
-    QString      m_cacheDir = QStringLiteral("/var/cache/elise-maplibre");
+    // Same directory CarMap hands MapLibre (Paths.mapCache): ELISE_MAP_CACHE_DIR
+    // on a desktop run, the device path otherwise.
+    QString      m_cacheDir = qEnvironmentVariable("ELISE_MAP_CACHE_DIR",
+                                                   QStringLiteral("/var/cache/elise-maplibre"));
     QVariantList m_regions;
 };

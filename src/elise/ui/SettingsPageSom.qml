@@ -3,13 +3,13 @@ import QtQuick
 import QtQuick.Layouts
 import Elise
 
-// Page: Audio — Caelestia nexus AudioPage layout. Two connected groups
-// (Output / Input), each a SliderRow + ToggleRow (Muted) + a device row, then
-// a standalone "App volumes" nav row.
+// Page: Áudio.
 //
-// Output volume + Muted are wired to the controller (PipeWire via wpctl).
-// Input + per-app volumes have no backend on this hardware (single speaker
-// sink, no capture), so those controls are cosmetic placeholders.
+// Only what this unit can actually do: the car speakers' volume and mute
+// (PipeWire via wpctl) and the equaliser the player applies (mpv audio filter).
+// The input slider and per-app volumes that used to sit here had no backend —
+// there is no capture device, and one sink — so they are gone rather than
+// pretending.
 VerticalFadeFlickable {
     id: root
     clip: true
@@ -18,146 +18,93 @@ VerticalFadeFlickable {
     topMargin: Tokens.padding.large
     bottomMargin: Tokens.padding.extraLarge
 
-    // Cosmetic state for the Input block (no capture device on this unit).
-    property int  _inputVol:   58
-    property bool _inputMuted: true
-
-    // A fixed device row (single sink/source on this hardware, always current).
-    component DeviceRow: ConnectedRect {
-        id: dev
-        property string icon
-        property string name
-        last: true
-        Layout.fillWidth: true
-        implicitHeight: 64
-
-        RowLayout {
-            anchors.fill: parent
-            anchors.leftMargin: Tokens.padding.largeIncreased
-            anchors.rightMargin: Tokens.padding.largeIncreased
-            spacing: Tokens.spacing.medium
-
-            Rectangle {
-                Layout.alignment: Qt.AlignVCenter
-                width: 38; height: 38; radius: width / 2
-                color: Qt.rgba(Colours.palette.m3primary.r, Colours.palette.m3primary.g, Colours.palette.m3primary.b, 0.22)
-                Icon {
-                    anchors.centerIn: parent
-                    name: dev.icon
-                    color: Colours.palette.m3primary; size: Tokens.icon.small
-                }
-            }
-            StyledText {
-                Layout.fillWidth: true
-                text: dev.name
-                font: Tokens.font.body.small
-                elide: Text.ElideRight
-            }
-            Icon {
-                Layout.alignment: Qt.AlignVCenter
-                name: "check"
-                color: Colours.palette.m3primary; size: Tokens.icon.small
-            }
-        }
-    }
-
     ColumnLayout {
         id: _col
         anchors { left: parent.left; right: parent.right; top: parent.top
                   leftMargin: Tokens.padding.large; rightMargin: Tokens.padding.large }
         spacing: Tokens.spacing.extraSmall / 2
 
-        // ── Output ──────────────────────────────────────────────────────────
-        SliderRow {
-            Layout.fillWidth: true
-            first: true
-            icon: "volume"
-            label: "Output"
-            valueLabel: Math.round(value * 100) + "%"
-            value: Settings.audio.volume / 100
-            enabled: !Settings.audio.muted
-            onMoved: v => Settings.audio.setVolume(Math.round(v * 100))
-        }
-        ToggleRow {
-            Layout.fillWidth: true
-            label: "Muted"
-            checked: Settings.audio.muted
-            onToggled: (checked) => Settings.audio.setMuted(checked)
-        }
-        DeviceRow {
-            icon: "volume"
-            name: "Alto-falantes do veículo"
+        // ── Volume ──────────────────────────────────────────────────────────
+        PageHero {
+            icon: Icons.getVolumeIcon(Settings.audio.volume, Settings.audio.muted)
+            active: !Settings.audio.muted
+            title: qsTr("Alto-falantes do veículo")
+            subtitle: Settings.audio.muted ? qsTr("Sem som") : qsTr("Saída de áudio")
+
+            Numeral {
+                major: Settings.audio.muted ? "—" : Settings.audio.volume
+                unit: Settings.audio.muted ? "" : "%"
+                color: Settings.audio.muted ? Colours.palette.m3outline : Colours.palette.m3onSurface
+            }
+
+            below: RowLayout {
+                spacing: Tokens.spacing.medium
+                IconButton {
+                    type: Settings.audio.muted ? IconButton.Filled : IconButton.Tonal
+                    icon: Settings.audio.muted ? "volume-off" : "volume"
+                    onClicked: Settings.audio.setMuted(!Settings.audio.muted)
+                }
+                StyledSlider {
+                    Layout.fillWidth: true
+                    implicitHeight: Tokens.px(10)
+                    radius: Tokens.rounding.full
+                    bgColour: Colours.palette.m3surfaceContainerHighest
+                    enabled: !Settings.audio.muted
+                    value: Settings.audio.volume / 100
+                    onInteraction: v => Settings.audio.setVolume(Math.round(v * 100))
+                }
+            }
         }
 
-        // ── Input (cosmetic — no capture device) ────────────────────────────
-        SliderRow {
-            Layout.fillWidth: true
-            Layout.topMargin: Tokens.spacing.large - parent.spacing
-            first: true
-            icon: "mic"
-            label: "Input"
-            valueLabel: Math.round(value * 100) + "%"
-            value: root._inputVol / 100
-            enabled: !root._inputMuted
-            onMoved: v => root._inputVol = Math.round(v * 100)
-        }
-        ToggleRow {
-            Layout.fillWidth: true
-            label: "Muted"
-            checked: root._inputMuted
-            onToggled: (checked) => root._inputMuted = checked
-        }
-        DeviceRow {
-            icon: "mic"
-            name: "Microfone interno"
-        }
-
-        // ── App volumes (no per-app backend) ────────────────────────────────
+        // ── Equaliser ───────────────────────────────────────────────────────
+        SectionHeader { text: qsTr("Equalizador") }
         ConnectedRect {
             Layout.fillWidth: true
-            Layout.topMargin: Tokens.spacing.large - parent.spacing
             first: true; last: true
-            implicitHeight: 66
+            implicitHeight: _eqCol.implicitHeight + Tokens.padding.large * 2
 
-            StateLayer {}
-
-            RowLayout {
-                anchors.fill: parent
-                anchors.leftMargin: Tokens.padding.largeIncreased
-                anchors.rightMargin: Tokens.padding.largeIncreased
+            ColumnLayout {
+                id: _eqCol
+                anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter
+                          leftMargin: Tokens.padding.largeIncreased; rightMargin: Tokens.padding.largeIncreased }
                 spacing: Tokens.spacing.medium
 
-                Rectangle {
-                    Layout.alignment: Qt.AlignVCenter
-                    width: 36; height: 36; radius: width / 2
-                    color: Colours.palette.m3surfaceContainerHighest
-                    Icon {
-                        anchors.centerIn: parent
-                        name: "sliders"
-                        color: Colours.palette.m3onSurfaceVariant; size: Tokens.icon.small
-                    }
-                }
-                ColumnLayout {
+                StyledText {
                     Layout.fillWidth: true
-                    spacing: 0
-                    StyledText {
-                        Layout.fillWidth: true
-                        text: "App volumes"
-                        font: Tokens.font.body.small
-                        elide: Text.ElideRight
-                    }
-                    StyledText {
-                        Layout.fillWidth: true
-                        text: "Nenhum app tocando áudio"
-                        color: Colours.palette.m3outline
-                        font: Tokens.font.label.small
-                        elide: Text.ElideRight
-                    }
+                    text: qsTr("Aplica-se às músicas tocadas pelo Elise.")
+                    color: Colours.palette.m3outline
+                    font: Tokens.font.label.medium
+                    wrapMode: Text.WordWrap
                 }
-                Icon {
-                    Layout.alignment: Qt.AlignVCenter
-                    name: "chevron-right"
-                    color: Colours.palette.m3onSurfaceVariant; size: Tokens.icon.small
+                Flow {
+                    Layout.fillWidth: true
+                    spacing: Tokens.spacing.small
+                    Repeater {
+                        model: Settings.audio.eqOptions
+                        delegate: Rectangle {
+                            id: _chip
+                            required property var modelData
+                            readonly property bool current: Settings.audio.eqPreset === modelData.key
+                                || (Settings.audio.eqPreset === "" && modelData.key === "flat")
+                            width: _chipText.implicitWidth + Tokens.padding.extraLarge * 2
+                            height: Tokens.control.medium
+                            radius: height / 2
+                            color: current ? Colours.palette.m3primary : Colours.palette.m3surfaceContainerLowest
+                            border.color: current ? "transparent" : Colours.palette.m3outlineVariant
+                            border.width: Tokens.border.hairline
+                            StyledText {
+                                id: _chipText
+                                anchors.centerIn: parent
+                                text: _chip.modelData.label
+                                color: _chip.current ? Colours.palette.m3onPrimary : Colours.palette.m3onSurface
+                                font: Tokens.font.body.medium
+                            }
+                            StateLayer {
+                                radius: parent.radius
+                                onTapped: Settings.audio.setEqPreset(_chip.modelData.key)
+                            }
+                        }
+                    }
                 }
             }
         }

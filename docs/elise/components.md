@@ -138,7 +138,15 @@ dismisses by dragging its top strip down.
 **Signals**: `closed()` — from `close()` or a successful drag.
 
 `SettingsMenu` builds on it: a left panel (title, ✕, search, sections) and
-the active page on the right. Pages are `SettingsPage*.qml`; rows are
+the active page on the right. Every page opens with a `PageHero` — the state
+the page is about (network, connected device, volume, cache use, compass,
+music services) with its actions on the card — and offers only controls with
+a backend: choices inline (swatches, `SegmentedControl`, chips, cards), forget
+and download on the row, confirmations for destructive actions.
+
+**PageHero props**: `icon`, `title`, `subtitle`, `active` (accent badge),
+`below` (content under the title row); default children go in the trailing
+slot. Pages are `SettingsPage*.qml`; rows are
 `NavRow`, `ToggleRow`, `SliderRow`, `InfoRow` on `ConnectedRect` (rows of a
 group stack into one card), grouped under `SectionHeader`s.
 
