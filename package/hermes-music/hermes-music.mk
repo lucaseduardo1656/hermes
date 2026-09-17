@@ -6,7 +6,7 @@
 #
 # - Wheels that ship native code (fastapi, uvicorn, pydantic-core, …) come
 #   from the corresponding Buildroot package selections, so they are
-#   cross-compiled for aarch64 and end up under /usr/lib/python3.13/
+#   cross-compiled for aarch64 and end up under /usr/lib/python3.x/
 #   site-packages on the target.
 #
 # - Pure-Python deps that Buildroot doesn't package (yt-dlp, ytmusicapi,
@@ -36,7 +36,42 @@ HERMES_MUSIC_DEPENDENCIES = \
 	python-starlette \
 	python-uvicorn \
 	python-yt-dlp \
-	python-ytmusicapi
+	python-ytmusicapi \
+	python-diskcache
+
+# The daemon's imports, checked against what actually landed in the target.
+# Buildroot's python3 drops optional stdlib modules unless something selects
+# them, and nothing on the build machine can import aarch64 bytecode — so the
+# check is on the files (.py or .pyc: bytecode is compiled at target-finalize,
+# after this runs). A missing one fails the build here instead of
+# crash-looping the service on the Pi, as a missing xml module once did.
+HERMES_MUSIC_STDLIB_CHECK = \
+	xml/etree/ElementTree.py* \
+	lib-dynload/pyexpat.cpython-*.so \
+	sqlite3/__init__.py* \
+	lib-dynload/_sqlite3.cpython-*.so \
+	ssl.py* \
+	lib-dynload/_ssl.cpython-*.so \
+	lib-dynload/zlib.cpython-*.so \
+	lib-dynload/unicodedata.cpython-*.so
+
+HERMES_MUSIC_PACKAGE_CHECK = \
+	yt_dlp ytmusicapi spotipy fastapi uvicorn httpx pydantic \
+	pydantic_settings requests starlette aiofiles dotenv diskcache
+
+define HERMES_MUSIC_CHECK_RUNTIME
+	@for py in $(TARGET_DIR)/usr/lib/python3.*; do \
+		for f in $(HERMES_MUSIC_STDLIB_CHECK); do \
+			ls $$py/$$f >/dev/null 2>&1 || { \
+				echo "hermes-music: target python lacks $$f (enable the python3 option)"; exit 1; }; \
+		done; \
+		for p in $(HERMES_MUSIC_PACKAGE_CHECK); do \
+			ls -d $$py/site-packages/$$p >/dev/null 2>&1 || { \
+				echo "hermes-music: $$p is not installed in the target site-packages"; exit 1; }; \
+		done; \
+	done
+endef
+HERMES_MUSIC_POST_INSTALL_TARGET_HOOKS += HERMES_MUSIC_CHECK_RUNTIME
 
 define HERMES_MUSIC_INSTALL_TARGET_CMDS
 	# Daemon sources (the entry point + modules).

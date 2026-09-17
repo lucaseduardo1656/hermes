@@ -1,6 +1,29 @@
 config BR2_PACKAGE_HERMES_MUSIC
 	bool "hermes-music"
 	depends on BR2_PACKAGE_PYTHON3
+	# Everything the daemon imports at start-up. Selected here rather than
+	# listed in the defconfig, so enabling the package is enough to get a
+	# daemon that starts: it once shipped without the xml module and
+	# crash-looped on `import yt_dlp` with no sign in the UI but an empty
+	# music screen. hermes-music.mk also checks the result at build time.
+	select BR2_PACKAGE_PYTHON3_PYEXPAT
+	select BR2_PACKAGE_PYTHON3_SQLITE
+	select BR2_PACKAGE_PYTHON3_SSL
+	select BR2_PACKAGE_PYTHON3_UNICODEDATA
+	select BR2_PACKAGE_PYTHON3_ZLIB
+	select BR2_PACKAGE_PYTHON_AIOFILES
+	select BR2_PACKAGE_PYTHON_DISKCACHE
+	select BR2_PACKAGE_PYTHON_DOTENV
+	select BR2_PACKAGE_PYTHON_FASTAPI
+	select BR2_PACKAGE_PYTHON_HTTPX
+	select BR2_PACKAGE_PYTHON_PYDANTIC
+	select BR2_PACKAGE_PYTHON_PYDANTIC_SETTINGS
+	select BR2_PACKAGE_PYTHON_REQUESTS
+	select BR2_PACKAGE_PYTHON_SPOTIPY
+	select BR2_PACKAGE_PYTHON_STARLETTE
+	select BR2_PACKAGE_PYTHON_UVICORN
+	select BR2_PACKAGE_PYTHON_YT_DLP
+	select BR2_PACKAGE_PYTHON_YTMUSICAPI
 	help
 	  Music backend daemon for Hermes car multimedia.
 	  Aggregates Spotify, YouTube Music and SoundCloud.

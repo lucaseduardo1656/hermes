@@ -1,5 +1,12 @@
 config BR2_PACKAGE_PYTHON_YT_DLP
 	bool "python-yt-dlp"
+	# yt_dlp imports these at module load (compat/, cookies, networking);
+	# without them `import yt_dlp` fails and so does everything using it.
+	select BR2_PACKAGE_PYTHON3_PYEXPAT # xml.etree
+	select BR2_PACKAGE_PYTHON3_SQLITE # cookies
+	select BR2_PACKAGE_PYTHON3_SSL
+	select BR2_PACKAGE_PYTHON3_UNICODEDATA
+	select BR2_PACKAGE_PYTHON3_ZLIB
 	help
 	  Command-line audio/video downloader with support for hundreds
 	  of media sites. Used by hermes-music to resolve direct media
