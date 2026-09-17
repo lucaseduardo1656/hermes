@@ -96,15 +96,12 @@ qt_add_qml_module(elise
         ui/Main.qml
         ui/CarMap.qml
         ui/MapSearchBar.qml
-        ui/PlayerCard.qml
-        ui/WeatherCard.qml
+        ui/MediaOverlay.qml
         ui/Popover.qml
         ui/Modal.qml
         ui/ListRow.qml
         ui/NavigationOverlay.qml
         ui/NotificationLayer.qml
-        ui/GlobalInputBlocker.qml
-        ui/Fab.qml
         ui/DragPill.qml
         ui/Menu.qml
         ui/SettingsMenu.qml
@@ -120,7 +117,6 @@ qt_add_qml_module(elise
         ui/ActionSheet.qml
         ui/MapBridge.qml
         ui/SettingsPageMapasOffline.qml
-        ui/CompassRose.qml
         ui/CompassCalibrationModal.qml
         ui/ActionSheetView.qml
         ui/TrackList.qml
@@ -166,15 +162,22 @@ qt_add_qml_module(elise
         ui/ItemList.qml
         ui/Icons.qml
         ui/Icon.qml
+        ui/Glass.qml
+        ui/GlassBackdrop.qml
+        ui/GlassButton.qml
+        ui/Numeral.qml
+        ui/PanelCard.qml
+        ui/SpeedCard.qml
+        ui/NowPlayingCard.qml
+        ui/DashboardPanel.qml
+        ui/RoundedCorners.qml
+        ui/RoutePreview.qml
         ui/Poi.qml
         ui/Notifs.qml
         ui/LoadingIndicator.qml
-        ui/SpeedHud.qml
-        ui/SpeedLimitSign.qml
         ui/PoiCard.qml
         ui/SpeedCameraAlert.qml
         ui/MarkerStylePicker.qml
-        ui/LocationPill.qml
         ui/MapAttribution.qml
         ui/DroppedPin.qml
         ui/DestinationPin.qml
@@ -229,6 +232,14 @@ target_include_directories(elise PRIVATE
 # ThinkingOrb draws through its own scene-graph material. qsb compiles these
 # once at build time into every shading language the RHI might pick (GLSL ES
 # for the Pi, desktop GLSL for a dev run); they land at :/orbs/shaders/*.qsb.
+# Glass over the map (ui/Glass.qml) samples one shared blurred backdrop.
+qt_add_shaders(elise "elise_ui_shaders"
+    PREFIX "/elise"
+    BASE "ui"
+    FILES
+        ui/shaders/glass.frag
+)
+
 qt_add_shaders(elise "elise_orb_shaders"
     PREFIX "/orbs"
     BASE "core/orbs"

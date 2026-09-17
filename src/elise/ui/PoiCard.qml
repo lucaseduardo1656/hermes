@@ -6,10 +6,11 @@ import Elise
 // Details and actions for a tapped place or a dropped pin, sliding in from
 // the left. Closing and navigating are requests; the map decides what they do.
 // Distance and favourites still read GPS and RoadInfo directly.
-Rectangle {
+Item {
     id: _poiCard
     // null closes the card; the last place stays shown while it slides out.
     property var selectedPoi: null
+    property GlassBackdrop backdrop: null
     signal closeRequested()
     signal navigateRequested(var coordinate, string name)
 
@@ -20,10 +21,15 @@ Rectangle {
     on_OpenChanged: if (_open) _lastPoi = _poiCard.selectedPoi
 
     visible: opacity > 0.01
-    width: 380
-    radius: Tokens.rounding.large
-    color: Colours.palette.m3surfaceContainerHigh
-    border.color: Colours.palette.m3outlineVariant; border.width: 1
+    width: 320
+
+    Glass {
+        anchors.fill: parent
+        backdrop: _poiCard.backdrop
+        radius: Tokens.rounding.extraLarge
+        // It slides by a transform, which moves no x: follow it every frame.
+        tracking: true
+    }
 
     // Slide in/out from the left edge + fade (Tesla-style), emphasized motion.
     opacity: _open ? 1 : 0

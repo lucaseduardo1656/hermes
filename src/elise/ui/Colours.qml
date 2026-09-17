@@ -131,6 +131,7 @@ QtObject {
         // Glass: what floats on the map. A neutral white veil over the blurred
         // map (so it reads green on forest, blue on water) with a lit edge.
         readonly property color glassTint:              Qt.rgba(1, 1, 1, 0.08)
+        readonly property color glassTintPressed:       Qt.rgba(1, 1, 1, 0.18)
         readonly property color glassFallback:          Qt.rgba(0.11, 0.114, 0.118, 0.86)
         readonly property color glassEdge:              Qt.rgba(1, 1, 1, 0.16)
         // The reference dims the less-significant digits of a number.
@@ -155,5 +156,10 @@ QtObject {
         readonly property color cameraText:      "#FFFFFF"
         readonly property color attribution:     "#FFFFFF"
         readonly property color attributionHalo: "#000000"
+        readonly property color route:           "#F8F8F8"   // active route, white on a dark casing
+        readonly property color routeCasing:     "#99000000"
+        readonly property color puck:            "#8C9A9E98"   // frosted location disc
+        readonly property color puckEdge:        "#59FFFFFF"
+        readonly property color puckRange:       "#14FFFFFF"   // inside the dashed range ring
     }
 }

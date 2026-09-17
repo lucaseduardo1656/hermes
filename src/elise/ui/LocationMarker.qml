@@ -16,30 +16,56 @@ Item {
 
     width: 64; height: 64
 
-    // ── Style 0: classic dot + chevron ───────────────────────────
+    // ── Style 0: the reference's puck ────────────────────────────
+    // A frosted disc with a white arrow, inside a dashed range ring (the fix
+    // accuracy, never drawn smaller than the ring around the puck). Not real
+    // glass: the backdrop captures the map, puck included, so sampling it here
+    // would feed the puck back into itself.
     Item {
         visible: root.markerStyle === 0
         anchors.fill: parent
 
-        Rectangle {
-            readonly property real _r: root.accuracyPx
+        Shape {
+            id: _range
+            readonly property real _r: Math.max(root.accuracyPx, 52)
             anchors.centerIn: parent
-            width: _r * 2; height: _r * 2; radius: _r
-            color: Colours.palette.m3primary; opacity: 0.15
-            visible: _r > 18
+            width: _r * 2; height: _r * 2
+            preferredRendererType: Shape.CurveRenderer
+            ShapePath {
+                fillColor: Colours.map.puckRange
+                strokeColor: Colours.map.markerOutline
+                strokeWidth: 1.2
+                strokeStyle: ShapePath.DashLine
+                dashPattern: [4, 4]
+                PathAngleArc {
+                    centerX: _range._r; centerY: _range._r
+                    radiusX: _range._r - 1; radiusY: _range._r - 1
+                    startAngle: 0; sweepAngle: 360
+                }
+            }
+        }
+        Rectangle {
+            anchors.centerIn: parent
+            width: 40; height: 40; radius: 20
+            color: Colours.map.puck
+            border.color: Colours.map.puckEdge
+            border.width: 1
         }
         Item {
-            anchors.centerIn: parent; width: 64; height: 64
+            anchors.centerIn: parent; width: 40; height: 40
+            // Without a heading the arrow points up, as the reference's does.
             rotation: root.headingValid ? root.headingAngle : 0
-            visible: root.headingValid
-            Shape { anchors.fill: parent
-                ShapePath { fillColor: Colours.map.markerOutline; strokeColor: "transparent"
-                    PathMove { x:32; y: 4 } PathLine { x:40; y:23 }
-                    PathLine { x:32; y:18 } PathLine { x:24; y:23 }
-                    PathLine { x:32; y: 4 } } }
+            Shape {
+                anchors.fill: parent
+                preferredRendererType: Shape.CurveRenderer
+                ShapePath {
+                    fillColor: Colours.map.markerOutline; strokeColor: "transparent"
+                    PathMove { x: 20; y: 10 } PathLine { x: 28; y: 29 }
+                    PathLine { x: 20; y: 25 } PathLine { x: 12; y: 29 }
+                    PathLine { x: 20; y: 10 }
+                }
+            }
         }
-        Rectangle { anchors.centerIn: parent; width:28; height:28; radius:14; color:Colours.map.markerOutline }
-        Rectangle { anchors.centerIn: parent; width:22; height:22; radius:11; color:Colours.palette.m3primary }
     }
 
     // ── Style 1: pulse beacon ─────────────────────────────────────

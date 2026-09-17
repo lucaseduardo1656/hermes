@@ -124,6 +124,9 @@ QtObject {
         readonly property bool enabled: false
         readonly property real base:    1.0
         readonly property real layers:  1.0
+        // Frosted glass over the map. Off falls back to translucent surfaces
+        // (Glass.qml) — the switch to reach for if the Pi drops frames.
+        readonly property bool glass:   !root.nothing
     }
 
     readonly property QtObject anim: QtObject {

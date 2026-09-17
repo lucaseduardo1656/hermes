@@ -23,7 +23,7 @@ class WeatherController : public QObject {
     Q_PROPERTY(int     code        READ code         NOTIFY changed)   // WMO code
     Q_PROPERTY(bool    isDay       READ isDay        NOTIFY changed)
     Q_PROPERTY(QString condition   READ condition    NOTIFY changed)
-    Q_PROPERTY(QString icon        READ icon         NOTIFY changed)   // Material symbol
+    Q_PROPERTY(QString icon        READ icon         NOTIFY changed)   // icon-set glyph name
     Q_PROPERTY(QString place       READ place        NOTIFY changed)
 
 public:

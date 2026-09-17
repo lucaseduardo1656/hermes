@@ -9,8 +9,7 @@ import Elise
 // an item normally routes there; when RoadInfo is in "set place" mode it is
 // saved to Home/Work instead.
 //
-// Styled with the nexus design tokens (Tokens/Colours) + Material Symbols to
-// match the settings UI.
+// A glass pill over the map; the panel opens below it on glass too.
 Item {
     id: root
 
@@ -19,6 +18,7 @@ Item {
     clip: true
 
     property var map: null
+    property GlassBackdrop backdrop: null
 
     property string query:   ""
     property var    results: []
@@ -106,16 +106,28 @@ Item {
     }
 
     // ── Field ────────────────────────────────────────────────────────────
-    Rectangle {
+    Item {
         id: _field
         anchors { left: parent.left; right: parent.right; top: parent.top }
-        height: root._navigating ? 60 : Tokens.control.large
-        radius: Tokens.rounding.full
-        color: Colours.palette.m3surfaceContainerHigh
-        border.color: root._editing ? Colours.palette.m3primary : Colours.palette.m3outlineVariant
-        border.width: 1
+        height: root._navigating ? 60 : Tokens.control.medium + Tokens.spacing.extraSmall
         Behavior on height { NumberAnimation { duration: Tokens.anim.durations.fast; easing.type: Easing.OutQuad } }
-        Behavior on border.color { CAnim {} }
+
+        Glass {
+            anchors.fill: parent
+            backdrop: root.backdrop
+            radius: height / 2
+            tint: root._editing ? Colours.palette.glassTintPressed : Colours.palette.glassTint
+        }
+        // Editing: a thin accent ring, as the reference marks focus.
+        Rectangle {
+            anchors.fill: parent
+            radius: height / 2
+            color: "transparent"
+            border.color: Colours.palette.m3primary
+            border.width: Tokens.border.hairline
+            opacity: root._editing ? 1 : 0
+            Behavior on opacity { Anim { type: Anim.DefaultEffects } }
+        }
 
         Icon {
             id: _leadIcon
@@ -139,7 +151,7 @@ Item {
                         ? (RoadInfo.pendingPlace === "home" ? "DEFININDO CASA" : "DEFININDO TRABALHO")
                         : "NAVEGANDO"
                 color: Colours.palette.m3primary
-                font.pixelSize: Tokens.fontSize.tiny; font.weight: Font.Bold; font.letterSpacing: 1.2
+                font.pixelSize: Tokens.fontSize.tiny; font.weight: Tokens.fontWeight.strong; font.letterSpacing: 1.2
             }
             StyledText {
                 width: parent.width
@@ -148,7 +160,7 @@ Item {
                      : root.query !== "" ? root.query : "Para onde?"
                 color: (root._navigating || root.query !== "") ? Colours.palette.m3onSurface : Colours.palette.m3onSurfaceVariant
                 font.pixelSize: Tokens.font.body.large.pixelSize
-                font.weight: root._navigating ? Font.Bold : Font.Normal
+                font.weight: Tokens.fontWeight.body
                 elide: Text.ElideRight
             }
         }
@@ -181,15 +193,20 @@ Item {
     }
 
     // ── Search panel ──────────────────────────────────────────────────────
-    Rectangle {
+    Item {
         id: _panel
         anchors { left: parent.left; right: parent.right; top: _field.bottom; topMargin: Tokens.spacing.small }
         height: _panelCol.implicitHeight + Tokens.padding.large * 2
-        radius: Tokens.rounding.large
-        color: Colours.palette.m3surfaceContainerHigh
-        border.color: Colours.palette.m3outlineVariant; border.width: 1
         visible: root._panelOpen
         clip: true
+
+        Glass {
+            anchors.fill: parent
+            backdrop: root.backdrop
+            radius: Tokens.rounding.extraLarge
+            // A list must stay readable over busy map: a heavier veil.
+            shade: 0.55
+        }
 
         // Swallow taps on the panel so they don't fall through to the map
         // (which would deselect / dismiss the search).
@@ -374,11 +391,11 @@ Item {
                         : QtPositioning.coordinate(modelData.lat, modelData.lon)
 
                     icon: root._typing ? "search"
-                        : root.tab === "favoritos" ? "star" : "schedule"
+                        : root.tab === "favoritos" ? "star" : "clock"
                     label: _isResult ? modelData.address
                          : (modelData.name && modelData.name.length ? modelData.name : modelData.address)
                     description: _isResult ? "" : (modelData.address || "")
-                    onClicked: root._pick(_coord, title, subtitle)
+                    onTapped: root._pick(_coord, label, description)
 
                     StyledText {
                         text: root._distStr(_coord.latitude, _coord.longitude)

@@ -3,9 +3,10 @@
 #include <QVariantMap>
 
 namespace {
-// Two local Tesla-style vector styles (3D buildings, no basemap POIs — only
-// ours show). Light is the default; dark mirrors the Model 3/Y night map.
-// Built by tools/roaddata/make_map_styles.py and shipped in the board overlay.
+// Local vector styles (3D buildings, no basemap POIs — only ours show), built
+// by tools/roaddata/make_map_styles.py and shipped in the board overlay.
+// "map-elise" is the rebrand's default: dark land with shaded relief. Light and
+// dark are the flat Tesla-like maps it replaced, kept as choices.
 // Styles ship in the board rootfs overlay. ELISE_STYLES_DIR repoints them for a
 // desktop run, where that absolute path does not exist — same escape hatch as
 // ELISE_FONTS_DIR.
@@ -16,12 +17,15 @@ static QString stylesDir()
         return QStringLiteral("file:///usr/share/hermes/styles/");
     return QStringLiteral("file://") + env + (env.endsWith(QLatin1Char('/')) ? "" : "/");
 }
-constexpr const char *kDefault  = "map-light";
+constexpr const char *kDefault  = "map-elise";
+// Bumped when a release changes the default map; see the constructor.
+constexpr int kMapStyleVersion = 2;
 
 struct StyleDef { const char *key; const char *label; };
 static const StyleDef kStyles[] = {
-    { "map-light", "Claro (3D)" },
+    { "map-elise", "Elise (relevo)" },
     { "map-dark",  "Escuro (3D)" },
+    { "map-light", "Claro (3D)" },
 };
 }
 
@@ -29,6 +33,13 @@ AppearanceController::AppearanceController(QObject *parent)
     : QObject(parent)
     , m_settings(QStringLiteral("hermes"), QStringLiteral("elise"))
 {
+    // A saved "map-light" would hide the rebrand's map, so the new default is
+    // applied once; after that the user's choice sticks.
+    if (m_settings.value(QStringLiteral("mapStyleVersion"), 0).toInt() < kMapStyleVersion) {
+        m_settings.setValue(QStringLiteral("mapStyle"), QString::fromLatin1(kDefault));
+        m_settings.setValue(QStringLiteral("mapStyleVersion"), kMapStyleVersion);
+        m_settings.sync();
+    }
     m_mapStyle = m_settings.value(QStringLiteral("mapStyle"),
                                   QString::fromLatin1(kDefault)).toString();
     // Sanitise: if the persisted value isn't a known key, fall back.

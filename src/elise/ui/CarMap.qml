@@ -52,8 +52,6 @@ Item {
     NumberAnimation { id: _latAnim; target: root; property: "_smoothLat"; duration: 1000; easing.type: Easing.Linear }
     NumberAnimation { id: _lonAnim; target: root; property: "_smoothLon"; duration: 1000; easing.type: Easing.Linear }
 
-    property real _speedKph: 0
-    NumberAnimation { id: _speedAnim; target: root; property: "_speedKph"; duration: 500; easing.type: Easing.Linear }
 
     // Continuously nudge the map center to the animated coord while following.
     Timer {
@@ -163,6 +161,16 @@ Item {
     readonly property real  bearing: _map ? _map.bearing : 0
 
     function resetBearing() { _map.bearing = 0 }
+
+    // Where the car is, for the street title over the map.
+    readonly property string currentStreet: _curStreet
+    readonly property string currentArea:   _curArea
+
+    // Glass surfaces inside the map (the POI card) show through this.
+    property GlassBackdrop glassBackdrop: null
+
+    function zoomIn()  { _map.zoomLevel = Math.min(_map.maximumZoomLevel, Math.round(_map.zoomLevel) + 1) }
+    function zoomOut() { _map.zoomLevel = Math.max(_map.minimumZoomLevel, Math.round(_map.zoomLevel) - 1) }
 
     // Camera snapshot / restore — used when the style switch recreates the map
     // so zoom/tilt/bearing/centre survive the theme change.
@@ -681,9 +689,6 @@ Item {
             }
             if (!GPS.valid) return
 
-            _speedAnim.to = GPS.speed * 3.6
-            _speedAnim.restart()
-
             const lat = GPS.coordinate.latitude
             const lon = GPS.coordinate.longitude
 
@@ -1131,12 +1136,19 @@ Item {
         }
 
         // ── Route polyline — trimmed to remaining path (Waze/Tesla style) ───
+        // The route as the reference draws it: solid white on a dark casing,
+        // so it reads on relief and forest alike.
         MapPolyline {
             visible: root.hasDestination && root._remainingPath.length > 1
             path: root._remainingPath
-            line.color: Colours.palette.m3primary
-            line.width: 6
-            opacity: 0.85
+            line.color: Colours.map.routeCasing
+            line.width: 9
+        }
+        MapPolyline {
+            visible: root.hasDestination && root._remainingPath.length > 1
+            path: root._remainingPath
+            line.color: Colours.map.route
+            line.width: 5
         }
 
         // ── POI markers (importance + collision declutter, Google-style) ─────
@@ -1191,30 +1203,6 @@ Item {
         }
     }
 
-    // ── Speed HUD ────────────────────────────────────────────────────────────
-    SpeedHud {
-        id: _speedHud
-        anchors {
-            left: parent.left; bottom: parent.bottom
-            leftMargin: Tokens.spacing.large
-            bottomMargin: Tokens.spacing.large + root.bottomOffset
-        }
-        visible: GPS.valid && GPS.speed > 0.3
-        speedKph: root._speedKph
-        overLimit: RoadInfo.overLimit
-    }
-
-    // ── Speed-limit sign (Brazil/EU style: red ring, number) ──────────────────
-    SpeedLimitSign {
-        id: _limitSign
-        visible: GPS.valid && RoadInfo.speedLimit > 0
-        anchors {
-            left: _speedHud.right; verticalCenter: _speedHud.verticalCenter
-            leftMargin: Tokens.spacing.small
-        }
-        limit: RoadInfo.speedLimit
-    }
-
     // ── POI card (tap a place / drop a pin → details + actions) — Tesla style ─
     // Full-height side panel on the LEFT with the same edge gap as the toasts,
     // so it has room for richer content (place photos, search, reviews) later.
@@ -1228,6 +1216,7 @@ Item {
             bottomMargin: Tokens.spacing.large + root.bottomOffset
         }
         selectedPoi: root._selectedPoi
+        backdrop: root.glassBackdrop
         onCloseRequested: root._selectedPoi = null
         onNavigateRequested: (coordinate, name) => {
             root.setDestination(coordinate, name)
@@ -1261,22 +1250,6 @@ Item {
         }
         selectedStyle: root._markerStyle
         onStyleChosen: style => { root._markerStyle = style; root._markerPickerVisible = false }
-    }
-
-    // ── Current-location indicator (Tesla-style) — street · area ──────────────
-    // Reverse-geocoded from the GPS fix; hidden entirely when there's no fix
-    // or no address (Tesla does the same when location is unavailable).
-    LocationPill {
-        id: _locPill
-        visible: GPS.valid && root._curStreet !== "" && !RoadInfo.cameraAlert
-                 && !root.poiPanelOpen
-        anchors {
-            horizontalCenter: parent.horizontalCenter
-            bottom: parent.bottom
-            bottomMargin: Tokens.spacing.large + root.bottomOffset
-        }
-        street: root._curStreet
-        area: root._curArea
     }
 
     // ── OSM attribution ──────────────────────────────────────────────────────
