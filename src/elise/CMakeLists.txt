@@ -175,7 +175,6 @@ qt_add_qml_module(elise
         ui/LoadingIndicator.qml
         ui/PoiCard.qml
         ui/SpeedCameraAlert.qml
-        ui/MarkerStylePicker.qml
         ui/MapAttribution.qml
         ui/DroppedPin.qml
         ui/DestinationPin.qml

@@ -310,7 +310,34 @@ static double declinationDefault() {
     return 0.0;
 }
 
+// Calibration used to be written by a default-constructed QSettings before the
+// application name was set, so it went to "Unknown Organization/elise.conf"
+// and was not read back — the compass came up uncalibrated after every
+// restart and the map only turned once the GPS course was usable (~11 km/h).
+// Anything left in that file is copied over once.
+void CompassController::migrateLegacySettings() {
+    QSettings now;
+    if (now.contains(QStringLiteral("compass/calibrated"))) return;
+    QSettings old(QStringLiteral("Unknown Organization"), QStringLiteral("elise"));
+    const QStringList keys = { QStringLiteral("compass/offX"), QStringLiteral("compass/offY"),
+                               QStringLiteral("compass/sclX"), QStringLiteral("compass/sclY"),
+                               QStringLiteral("compass/calibrated"),
+                               QStringLiteral("compass/mountOffset"),
+                               QStringLiteral("compass/declination") };
+    bool moved = false;
+    for (const QString &k : keys) {
+        if (!old.contains(k)) continue;
+        now.setValue(k, old.value(k));
+        moved = true;
+    }
+    if (moved) {
+        now.sync();
+        qInfo("CompassController: migrated calibration from the pre-naming settings file");
+    }
+}
+
 void CompassController::loadCalibration() {
+    migrateLegacySettings();
     QSettings s;
     m_declination = s.value("compass/declination", declinationDefault()).toDouble();
     m_mountOffset = s.value("compass/mountOffset", 0.0).toDouble();

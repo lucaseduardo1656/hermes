@@ -19,6 +19,9 @@ DOWNLOADS_DIR.mkdir(exist_ok=True)
 
 # In-memory stream URL cache: {track_id: (url, expires_at)}
 _cache: dict[str, tuple[str, float]] = {}
+# The track dict behind each id, so /stream can re-resolve when the upstream
+# URL expires mid-playback without the client knowing anything about it.
+_tracks: dict[str, dict] = {}
 
 
 def _ydl_opts(extra: dict | None = None) -> dict:
@@ -67,6 +70,8 @@ async def resolve(track: dict) -> dict:
             "cached":     False,
         }
 
+    _tracks[track_id] = track
+
     # 2. In-memory stream URL cache
     if track_id in _cache:
         url, exp = _cache[track_id]
@@ -88,6 +93,7 @@ async def resolve(track: dict) -> dict:
 
     expires_at = time.time() + settings.stream_url_cache_ttl
     _cache[track_id] = (url, expires_at)
+    _tracks[track_id] = track
 
     return {
         "url":        url,
@@ -147,3 +153,34 @@ def _best_audio_url(info: dict) -> tuple[str, str]:
     if not url:
         raise ValueError("No audio URL found in yt-dlp info")
     return url, info.get("ext", "m4a")
+
+
+def register(track: dict) -> None:
+    """Remember a track by id so /stream can fetch it later."""
+    if track.get("id"):
+        _tracks[track["id"]] = track
+
+
+def known(track_id: str) -> dict | None:
+    return _tracks.get(track_id)
+
+
+async def upstream_url(track_id: str) -> str:
+    """The current media URL for a track, re-resolving if the cached one aged
+    out. Used by the /stream proxy, which hands the bytes to the player."""
+    if track_id in _cache:
+        url, exp = _cache[track_id]
+        if time.time() < exp:
+            return url
+        del _cache[track_id]
+    track = _tracks.get(track_id)
+    if not track:
+        raise ValueError(f"unknown track: {track_id}")
+    info = await resolve(track)
+    return info["url"]
+
+
+async def refresh_url(track_id: str) -> str:
+    """Force a new media URL (the previous one expired or was rejected)."""
+    _cache.pop(track_id, None)
+    return await upstream_url(track_id)

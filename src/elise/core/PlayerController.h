@@ -88,6 +88,11 @@ signals:
     void sourcesChanged();
     void likedChanged();
 
+    // A track could not be played: the daemon refused to fetch it, or mpv
+    // could not open what it got. The UI says so instead of sitting silent
+    // on a track that never starts.
+    void playbackFailed(QString reason);
+
     void tracksLoaded(QList<QVariant> tracks, QString context);
     // Emitted on every successful /home response. `replace=true` means the
     // feed was reset (initial load); `replace=false` means the new

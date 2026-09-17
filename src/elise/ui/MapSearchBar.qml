@@ -137,11 +137,23 @@ Item {
 
     // ── Surface: one glass sheet for pill and panel ──────────────────────
     Glass {
+        id: _glass
         anchors.fill: parent
         backdrop: root.backdrop
         radius: root.expanded ? Tokens.rounding.extraLarge : height / 2
         tint: _fieldLayer.pressed ? Colours.palette.glassDensePressed : Colours.palette.glassDense
-        shade: 0.55
+        // Dark enough that white text reads even where the panel shows no
+        // frosting at all.
+        shade: 0.35
+    }
+    // The edge does the work the blur cannot on a low-contrast screen.
+    Rectangle {
+        anchors.fill: parent
+        radius: _glass.radius
+        color: "transparent"
+        border.color: root._editing ? Colours.palette.m3primary : Colours.palette.glassOutline
+        border.width: Tokens.border.hairline
+        Behavior on border.color { CAnim {} }
     }
     // Swallow taps inside the sheet so they never reach the map.
     MouseArea { anchors.fill: parent; enabled: root.expanded }
@@ -163,7 +175,7 @@ Item {
             id: _leadIcon
             anchors { left: parent.left; leftMargin: Tokens.padding.large; verticalCenter: parent.verticalCenter }
             name: root._navigating ? "navigation" : "search"
-            color: root._navigating || root._editing ? Colours.palette.m3primary : Colours.palette.m3onSurfaceVariant
+            color: root._navigating || root._editing ? Colours.palette.m3primary : Colours.palette.m3onSurface
             size: Tokens.icon.medium
         }
 
@@ -193,8 +205,9 @@ Item {
                          : root.query !== "" ? root.query
                          : root._setting ? qsTr("Busque o endereço…")
                          : qsTr("Para onde?")
-                    color: (root._navigating || root.query !== "") ? Colours.palette.m3onSurface
-                                                                   : Colours.palette.m3onSurfaceVariant
+                    // White, placeholder included: the pill sits on a moving
+                    // map, and grey-on-map is the first thing to disappear.
+                    color: Colours.palette.m3onSurface
                     font.pixelSize: Tokens.fontSize.large
                     elide: Text.ElideLeft
                 }

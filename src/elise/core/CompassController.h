@@ -97,6 +97,7 @@ private:
     bool openDevice();
     bool writeReg(quint8 reg, quint8 val);
     bool readBlock(quint8 reg, quint8 *buf, int len);
+    void migrateLegacySettings();
     void loadCalibration();
     void saveCalibration();
 

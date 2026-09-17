@@ -2,11 +2,14 @@
 REST API routes for hermes-music daemon.
 Qt MusicBackend talks to these endpoints.
 """
+from urllib.parse import quote, unquote
+
 from fastapi import APIRouter, HTTPException, Query, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
 
 from providers import spotify, ytmusic, soundcloud
-from resolver import resolve
+from resolver import resolve, register, known, local_path
+from stream_cache import ensure_file, cached_path
 import downloader as dl
 import history as hist
 from config import settings
@@ -554,22 +557,49 @@ async def get_history(limit: int = Query(20)):
 async def resolve_track(request: Request):
     """
     Body: track dict (as returned by /playlists, /search, etc.)
-    Returns: {url, ext, local, expires_at}
-    Qt passes url to QMediaPlayer directly. 'local' = True means offline file.
+    Returns: {url, local, cached}
+
+    A track the user downloaded resolves to its file:// path. Anything else
+    resolves to this daemon's /stream endpoint — the player never talks to
+    YouTube directly. See stream_cache.py for why: those media URLs refuse the
+    open-ended range every player sends, and stop serving after ~1 MiB.
     """
     track = await request.json()
     if not track.get("id"):
         raise HTTPException(400, "track.id required")
+    register(track)
+
+    own = local_path(track["id"])
+    if own:
+        return {"url": own.as_uri(), "ext": own.suffix.lstrip("."),
+                "local": True, "cached": False}
+
+    return {
+        "url": (f"http://{settings.host}:{settings.port}"
+                f"/stream/{quote(track['id'], safe='')}"),
+        "local": False,
+        "cached": cached_path(track["id"]) is not None,
+    }
+
+
+# ── Stream ────────────────────────────────────────────────────────────────────
+
+@router.get("/stream/{track_id:path}")
+async def stream_track(track_id: str, request: Request):
+    """Serve the track's audio as a plain seekable file, fetching it on first
+    play (stream_cache). The id carries a colon, so it arrives encoded."""
+    track_id = unquote(track_id)
+    track = known(track_id)
+    if not track:
+        raise HTTPException(404, f"unknown track: {track_id}")
     try:
-        result = await resolve(track)
-    except ValueError as e:
-        raise HTTPException(404, str(e))
+        path = await ensure_file(track)
     except Exception as e:
-        raise HTTPException(500, str(e))
-    return result
+        raise HTTPException(502, f"download failed: {e}")
+    media = "audio/mp4" if path.suffix in (".m4a", ".mp4", ".aac") else "audio/*"
+    # FileResponse answers Range requests, so the player can seek.
+    return FileResponse(path, media_type=media)
 
-
-# ── Downloads (offline library) ───────────────────────────────────────────────
 
 @router.post("/downloads")
 async def enqueue_download(request: Request):

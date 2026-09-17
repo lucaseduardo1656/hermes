@@ -166,10 +166,9 @@ and `RoadInfo`.
 | Component | Props | Signals |
 |---|---|---|
 | `SpeedCameraAlert` | `active: bool` (pulse), `distance: real` (m), `limit: int` | |
-| `MarkerStylePicker` | `selectedStyle: int` (0 puck, 1 pulse, 2 arrow) | `styleChosen(style)` |
 | `PoiCard` | `selectedPoi: var` (null closes), `backdrop` | `closeRequested()`, `navigateRequested(coordinate, name)` |
 | `MapAttribution` | | |
-| `LocationMarker` | `markerStyle: int`, `headingValid: bool`, `headingAngle: real` (screen space), `accuracyPx: real` | `tapped()` |
+| `LocationMarker` | `headingValid: bool`, `headingAngle: real` (screen space), `accuracyPx: real` | `tapped()` (recentres) |
 | `PoiMarker` | `category: string`, `isDot: bool`, `selected: bool` | `tapped()` |
 | `DroppedPin`, `DestinationPin`, `SpeedCameraMarker` | | |
 

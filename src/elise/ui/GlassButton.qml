@@ -20,7 +20,18 @@ Item {
         anchors.fill: parent
         backdrop: root.backdrop
         radius: width / 2
-        tint: _layer.pressed ? Colours.palette.glassTintPressed : Colours.palette.glassTint
+        tint: _layer.pressed ? Colours.palette.glassTintPressed : Colours.palette.glassDense
+        shade: 0.45
+    }
+
+    // Same edge as the search pill: on a low-contrast panel the frosting is
+    // nearly invisible and the button needs a shape of its own.
+    Rectangle {
+        anchors.fill: parent
+        radius: width / 2
+        color: "transparent"
+        border.color: Colours.palette.glassOutline
+        border.width: Tokens.border.hairline
     }
 
     Icon {

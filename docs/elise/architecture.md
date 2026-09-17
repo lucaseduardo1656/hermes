@@ -80,15 +80,21 @@ into a translucent fill without touching a call site.
 
 ```
 elise (QML) ──HTTP──▶ hermes-music (FastAPI on 127.0.0.1:8765)
-              ▲
-              │ /resolve, /played, /home, /search, /status
+              ▲        /resolve → a URL back into the daemon: /stream/<id>
+              │        /home, /search, /played, /status
               ▼
-        local sqlite + yt-dlp + audio cache
+        local sqlite + yt-dlp + play cache (DATA_DIR/playcache)
 ```
 
-Stream URLs are resolved on demand from a track ID, then handed to
-`QMediaPlayer` (lazy-initialized on first use to avoid GStreamer crashing at
-startup before the daemon is ready).
+`/resolve` hands back a file:// path for a track the user downloaded, and
+otherwise the daemon's own `/stream/<id>`. The player never fetches the media
+URL itself: those URLs refuse the open-ended range every player sends and stop
+serving after about 1 MiB each (see `stream_cache.py`), so yt-dlp fetches the
+file once into the play cache and the daemon serves that — a plain seekable
+file, which also survives the network dropping mid-track.
+
+`PlayerController` emits `playbackFailed(reason)` when the daemon cannot fetch
+a track or mpv cannot open it; `Main.qml` turns that into a notification.
 
 `PlayerController` polls `/status` every 8 s while idle so the QML side knows
 when the daemon comes up.

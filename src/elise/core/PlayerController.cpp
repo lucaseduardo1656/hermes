@@ -508,7 +508,16 @@ void PlayerController::post(const QString &path, const QByteArray &body,
     QNetworkReply *reply = m_nam->post(req, body);
     connect(reply, &QNetworkReply::finished, this, [reply, cb]() {
         reply->deleteLater();
-        if (reply->error() != QNetworkReply::NoError) return;
+        if (reply->error() != QNetworkReply::NoError) {
+            // Hand the failure to the callback too: a play that never starts
+            // has to say something.
+            if (cb) {
+                QJsonObject err;
+                err.insert(QStringLiteral("_error"), reply->errorString());
+                cb(err);
+            }
+            return;
+        }
         if (cb) cb(QJsonDocument::fromJson(reply->readAll()).object());
     });
 }

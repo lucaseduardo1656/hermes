@@ -22,6 +22,13 @@
 int main(int argc, char *argv[])
 {
     QGuiApplication app(argc, argv);
+    // Every controller that persists something uses QSettings("hermes",
+    // "elise") — except the ones that default-construct QSettings, which
+    // landed in "Unknown Organization/elise.conf" and were silently lost on
+    // the device (the compass calibration among them). Naming the application
+    // makes the default constructor point at the same file.
+    QCoreApplication::setOrganizationName(QStringLiteral("hermes"));
+    QCoreApplication::setApplicationName(QStringLiteral("elise"));
 
     // Desktop dev loop: ELISE_DEV_QML points at a directory holding an `Elise/`
     // module whose qmldir has had its `prefer :/qt/qml/Elise/` line stripped and

@@ -130,8 +130,11 @@ QtObject {
         readonly property color glassEdge:              Qt.rgba(1, 1, 1, 0.16)
         // Glass that carries text — search, results — needs a heavier veil
         // than a button does, or the map competes with the words.
-        readonly property color glassDense:             Qt.rgba(0.043, 0.047, 0.047, 0.72)
-        readonly property color glassDensePressed:      Qt.rgba(0.08, 0.085, 0.085, 0.78)
+        readonly property color glassDense:             Qt.rgba(0.043, 0.047, 0.047, 0.82)
+        readonly property color glassDensePressed:      Qt.rgba(0.08, 0.085, 0.085, 0.88)
+        // A visible edge for glass that must read on a low-contrast panel,
+        // where the frosting itself barely shows.
+        readonly property color glassOutline:           Qt.rgba(1, 1, 1, 0.22)
         // The dashboard panel: a dark veil over the map, and the translucent
         // cards that sit on it.
         readonly property color panelGlass:             Qt.rgba(0.043, 0.047, 0.047, 0.62)

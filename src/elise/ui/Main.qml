@@ -261,6 +261,15 @@ Window {
         onCloseRequested: root.mediaOpen = false
     }
 
+    // A track that cannot be fetched or opened says so, instead of the media
+    // card sitting on a title that never starts.
+    Connections {
+        target: Player
+        function onPlaybackFailed(reason) {
+            Notifs.notify(qsTr("Música"), reason, "critical")
+        }
+    }
+
     // ── Notifications ────────────────────────────────────────────────────────
     NotificationLayer {
         id: notifications

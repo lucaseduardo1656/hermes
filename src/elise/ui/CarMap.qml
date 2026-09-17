@@ -125,8 +125,6 @@ Item {
     // zone expands the player instead of panning the map.
     property real gestureBottomExclude: 0
     property real bottomOffset: 0
-    property int  _markerStyle: 0          // 0=dot  1=pulse  2=arrow
-    property bool _markerPickerVisible: false
     property var  _selectedPoi: null       // POI tapped → info card + route
 
     // Current-location indicator (reverse-geocoded street · area).
@@ -1132,7 +1130,6 @@ Item {
             coordinate: root._smoothCoord
             anchorPoint.x: 32; anchorPoint.y: 32
             sourceItem: LocationMarker {
-                markerStyle: root._markerStyle
                 headingValid: root._headingValid
                 headingAngle: ((root._heading - root.bearing) % 360 + 360) % 360
                 // The ring is the real accuracy radius converted to
@@ -1149,7 +1146,7 @@ Item {
                     const px = GPS.horizontalAccuracy / root._mpp
                     return Math.min(px, Math.max(root.width, root.height))
                 }
-                onTapped: root._markerPickerVisible = !root._markerPickerVisible
+                onTapped: root.recenter()
             }
         }
 
@@ -1265,20 +1262,6 @@ Item {
         active: RoadInfo.cameraAlert
         distance: RoadInfo.nearestCameraDist
         limit: RoadInfo.nearestCameraLimit
-    }
-
-    // ── Marker style picker ───────────────────────────────────────────────────
-    MarkerStylePicker {
-        visible: root._markerPickerVisible
-        z: 900
-        anchors {
-            left: parent.left
-            bottom: parent.bottom
-            leftMargin: Tokens.spacing.large + root.leftInset
-            bottomMargin: Tokens.spacing.large + root.bottomOffset + 72
-        }
-        selectedStyle: root._markerStyle
-        onStyleChosen: style => { root._markerStyle = style; root._markerPickerVisible = false }
     }
 
     // ── OSM attribution ──────────────────────────────────────────────────────
