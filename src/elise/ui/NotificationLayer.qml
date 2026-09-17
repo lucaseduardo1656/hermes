@@ -71,9 +71,13 @@ Item {
                 width:  ListView.view.width
                 implicitHeight: _inner.implicitHeight + Tokens.padding.large * 2
                 height: implicitHeight
-                radius: Tokens.rounding.large
-                color: _critical ? Colours.palette.m3secondaryContainer
-                                  : Colours.palette.m3surfaceContainer
+                // The reference's warning card: critical alerts on the dark red
+                // container, the rest on a charcoal card with a hairline.
+                radius: Tokens.rounding.extraLarge
+                color: _critical ? Colours.palette.m3errorContainer
+                                  : Colours.palette.m3surface
+                border.color: Colours.palette.m3outlineVariant
+                border.width: _critical ? 0 : Tokens.border.hairline
 
                 Behavior on implicitHeight { Anim {} }
 
@@ -128,12 +132,12 @@ Item {
                         Layout.alignment: Qt.AlignTop
                         implicitWidth: 38; implicitHeight: 38
                         radius: width / 2
-                        color: notif._critical ? Colours.palette.m3primary
+                        color: notif._critical ? Colours.palette.m3error
                                                : Colours.palette.m3secondaryContainer
                         Icon {
                             anchors.centerIn: parent
                             name: Icons.getNotifIcon(notif.summary, notif.urgency)
-                            color: notif._critical ? Colours.palette.m3onPrimary
+                            color: notif._critical ? Colours.palette.m3onError
                                                    : Colours.palette.m3onSecondaryContainer
                             size: Tokens.icon.small
                         }
@@ -155,7 +159,7 @@ Item {
                                 color: notif._critical ? Colours.palette.m3onSecondaryContainer
                                                        : Colours.palette.m3onSurface
                                 font.pixelSize: Tokens.font.body.medium.pixelSize
-                                font.weight: Font.DemiBold
+                                font.weight: Tokens.fontWeight.strong
                                 elide: Text.ElideRight
                                 maximumLineCount: notif.expanded ? 2 : 1
                                 wrapMode: Text.WordWrap

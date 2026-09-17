@@ -129,9 +129,9 @@ Item {
                     // Play / pause — the accent disc, as on the dashboard card
                     Rectangle {
                         anchors.verticalCenter: parent.verticalCenter
-                        width:  Tokens.control.small
-                        height: Tokens.control.small
-                        radius: Tokens.rounding.small
+                        width:  Tokens.control.medium
+                        height: Tokens.control.medium
+                        radius: width / 2
                         color:  _expPlay.pressed ? Colours.palette.primaryPressed : Colours.palette.m3primary
                         Behavior on color { ColorAnimation { duration: Tokens.anim.durations.fast } }
 
@@ -185,7 +185,7 @@ Item {
                         text:  Player.trackTitle || "—"
                         color: Colours.palette.m3onSurface
                         font.pixelSize: Tokens.fontSize.display
-                        font.weight:    Font.Medium
+                        font.weight:    Tokens.fontWeight.body
                         elide: Text.ElideRight; width: parent.width
                     }
                     Text {
@@ -340,7 +340,7 @@ Item {
                                 text:  modelData
                                 color: isActive ? Colours.palette.m3onSurface : Colours.palette.m3onSurfaceVariant
                                 font.pixelSize: Tokens.fontSize.large
-                                font.weight:    isActive ? Font.DemiBold : Font.Normal
+                                font.weight:    isActive ? Tokens.fontWeight.strong : Tokens.fontWeight.body
                             }
                             MouseArea {
                                 anchors.fill: parent
@@ -413,7 +413,7 @@ Item {
                             text:  "Recarregar"
                             color: Colours.palette.m3onPrimary
                             font.pixelSize: Tokens.fontSize.body
-                            font.weight:    Font.Medium
+                            font.weight:    Tokens.fontWeight.body
                         }
                         MouseArea {
                             id: _retryArea

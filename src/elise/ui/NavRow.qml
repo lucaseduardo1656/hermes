@@ -55,7 +55,7 @@ ConnectedRect {
                 id: label
 
                 Layout.fillWidth: true
-                font: Tokens.font.body.small
+                font: Tokens.font.body.medium
                 elide: Text.ElideRight
             }
 

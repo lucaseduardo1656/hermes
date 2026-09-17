@@ -1,16 +1,16 @@
 import QtQuick
 import Elise
 
-// Port of Caelestia's modules/nexus/common/ConnectedRect.qml — a surface card
-// that rounds its outer corners only when it's the first/last of a connected
-// group, giving the M3 "grouped list" look.
+// A row of a grouped settings card: the rows of a group stack into one
+// charcoal card, rounded only at the group's outer corners and split by the
+// page background showing through the gap between rows.
 StyledRect {
     property bool first
     property bool last
 
-    color: Colours.tPalette.m3surfaceContainer
-    topLeftRadius: first ? Tokens.rounding.extraLarge : Tokens.rounding.extraSmall
-    topRightRadius: first ? Tokens.rounding.extraLarge : Tokens.rounding.extraSmall
-    bottomLeftRadius: last ? Tokens.rounding.extraLarge : Tokens.rounding.extraSmall
-    bottomRightRadius: last ? Tokens.rounding.extraLarge : Tokens.rounding.extraSmall
+    color: Colours.palette.m3surface
+    topLeftRadius: first ? Tokens.rounding.largeIncreased : Tokens.rounding.extraSmall
+    topRightRadius: first ? Tokens.rounding.largeIncreased : Tokens.rounding.extraSmall
+    bottomLeftRadius: last ? Tokens.rounding.largeIncreased : Tokens.rounding.extraSmall
+    bottomRightRadius: last ? Tokens.rounding.largeIncreased : Tokens.rounding.extraSmall
 }

@@ -52,7 +52,7 @@ Item {
                 text:  root.userName
                 color: Colours.palette.m3onSurface
                 font.pixelSize: Tokens.fontSize.label
-                font.weight:    Font.Medium
+                font.weight:    Tokens.fontWeight.body
                 elide: Text.ElideRight
             }
             Icon {

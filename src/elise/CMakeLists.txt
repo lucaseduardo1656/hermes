@@ -132,7 +132,6 @@ qt_add_qml_module(elise
         ui/StyledRect.qml
         ui/StyledText.qml
         ui/Elevation.qml
-        ui/FilledSlider.qml
         ui/CUtils.qml
         ui/StateLayer.qml
         ui/CustomMouseArea.qml

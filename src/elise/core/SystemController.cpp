@@ -16,22 +16,10 @@ static const Accent kAccents[] = {
     { "red",   "Vermelho",      "#E5484D", "#A53236" },
 };
 
-namespace {
-struct Design { const char *key; const char *label; };
-// "elise" replaced the Material 3 look in the rebrand: neutral surfaces,
-// light type, the accent spent only on signal. "nothing" stays as the
-// squared, monospace alternative.
-constexpr Design kDesigns[] = {
-    { "elise",   "Elise"   },
-    { "nothing", "Nothing" },
-};
-constexpr const char *kDefaultDesign = "elise";
-}
-
 constexpr const char *kDefaultAccent = "orange";
 
 // Bumped when a release changes a default that saved settings would
-// otherwise hide. 2 = the rebrand: orange accent, Elise design, dark only.
+// otherwise hide. 2 = the rebrand: orange accent, dark only.
 constexpr int kThemeVersion = 2;
 }
 
@@ -39,25 +27,18 @@ SystemController::SystemController(QObject *parent)
     : QObject(parent)
     , m_settings(QStringLiteral("hermes"), QStringLiteral("elise"))
 {
-    // A unit that already saved "teal" and "m3" would never show the rebrand,
-    // so the new defaults are applied once, then the user's choices stick.
+    // A unit that already saved "teal" would never show the rebrand, so the
+    // new defaults are applied once, then the user's choices stick. The design
+    // switch (Material 3 / Nothing) is gone: there is one visual language.
     if (m_settings.value(QStringLiteral("themeVersion"), 0).toInt() < kThemeVersion) {
         m_settings.setValue(QStringLiteral("accent"), QString::fromLatin1(kDefaultAccent));
-        m_settings.setValue(QStringLiteral("design"), QString::fromLatin1(kDefaultDesign));
+        m_settings.remove(QStringLiteral("design"));
         m_settings.setValue(QStringLiteral("themeVersion"), kThemeVersion);
         m_settings.sync();
     }
     // Dark only for now: the light palette predates the rebrand and was not
     // redesigned, so a saved "light" is ignored rather than shown half-done.
     m_dark = true;
-    m_designKey = m_settings.value(QStringLiteral("design"),
-                                  QString::fromLatin1(kDefaultDesign)).toString();
-    {
-        bool ok = false;
-        for (const auto &d : kDesigns)
-            if (m_designKey == QLatin1String(d.key)) { ok = true; break; }
-        if (!ok) m_designKey = QString::fromLatin1(kDefaultDesign);
-    }
     m_accentKey = m_settings.value(QStringLiteral("accent"),
                                    QString::fromLatin1(kDefaultAccent)).toString();
     bool ok = false;
@@ -75,32 +56,6 @@ void SystemController::setDark(bool dark)
     m_settings.setValue(QStringLiteral("darkTheme"), dark);
     m_settings.sync();
     emit themeChanged();
-}
-
-void SystemController::setDesignKey(const QString &k)
-{
-    if (k == m_designKey) return;
-    for (const auto &d : kDesigns) {
-        if (k == QLatin1String(d.key)) {
-            m_designKey = k;
-            m_settings.setValue(QStringLiteral("design"), k);
-            m_settings.sync();
-            emit themeChanged();
-            return;
-        }
-    }
-}
-
-QVariantList SystemController::designOptions() const
-{
-    QVariantList out;
-    for (const auto &d : kDesigns) {
-        QVariantMap m;
-        m[QStringLiteral("key")]   = QString::fromLatin1(d.key);
-        m[QStringLiteral("label")] = QString::fromUtf8(d.label);
-        out.append(m);
-    }
-    return out;
 }
 
 void SystemController::setAccentKey(const QString &k)

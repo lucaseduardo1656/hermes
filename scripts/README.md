@@ -58,7 +58,7 @@ via `deploy.sh`/`pi.sh fonts` is lost unless `image.sh` was run first. Run
   dir from the Buildroot SDK (`buildroot/output/host`) automatically. The SDK
   itself only exists after one full `image.sh` run.
 - **Fonts** live in `board/hermes-pi5/rootfs-overlay/usr/share/fonts/`
-  (Material Symbols Rounded, JetBrains Mono) → baked into the image by
+  (Outfit, the UI face) → baked into the image by
   `image.sh`; push to a running Pi with `./scripts/pi.sh fonts`.
 - **`elise-dirclean`** is mandatory before an image rebuild: the package uses
   Buildroot's `local` site method, so src edits don't trigger a rebuild on

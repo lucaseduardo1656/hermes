@@ -30,7 +30,7 @@ Item {
         text: root.heading
         color: Colours.palette.m3onSurface
         font.pixelSize:     Tokens.fontSize.label
-        font.weight:        Font.Medium
+        font.weight:        Tokens.fontWeight.body
         font.letterSpacing: 1
     }
 
@@ -90,7 +90,7 @@ Item {
                     text:  modelData.title || "—"
                     color: isCurrent ? Colours.palette.m3primary : Colours.palette.m3onSurface
                     font.pixelSize: Tokens.fontSize.body
-                    font.weight:    Font.Medium
+                    font.weight:    Tokens.fontWeight.body
                     elide: Text.ElideRight
                 }
                 Text {

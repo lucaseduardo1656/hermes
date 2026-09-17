@@ -2,10 +2,9 @@ import QtQuick
 import QtQuick.Layouts
 import Elise
 
-// Sidebar nav item — ported from Caelestia's modules/nexus/navpane/NavLocations
-// item: a surface card whose corners morph (active = very round, group
-// start/end = rounded, middle = square), a circular icon badge, title +
-// description, StateLayer ripple.
+// Sidebar nav item: glyph, title and a quiet description. The active item is
+// the reference's raised grey pill with the glyph in the accent; the others
+// sit flat on the panel. first/last are kept for the menu's grouping.
 Item {
     id: root
 
@@ -18,70 +17,52 @@ Item {
     signal clicked()
 
     width:  parent ? parent.width : 0
-    height: 64
+    height: 56
 
     StyledRect {
         id: bg
         anchors.fill: parent
-
-        color: root.active ? Colours.palette.m3secondaryContainer
-                           : Colours.layer(Colours.palette.m3surfaceContainerHigh, 2)
-
-        topLeftRadius:     _area.pressed ? Tokens.rounding.medium : root.active ? Tokens.rounding.extraLargeIncreased : root.first ? Tokens.rounding.extraLarge : Tokens.rounding.extraSmall
-        topRightRadius:    _area.pressed ? Tokens.rounding.medium : root.active ? Tokens.rounding.extraLargeIncreased : root.first ? Tokens.rounding.extraLarge : Tokens.rounding.extraSmall
-        bottomLeftRadius:  _area.pressed ? Tokens.rounding.medium : root.active ? Tokens.rounding.extraLargeIncreased : root.last  ? Tokens.rounding.extraLarge : Tokens.rounding.extraSmall
-        bottomRightRadius: _area.pressed ? Tokens.rounding.medium : root.active ? Tokens.rounding.extraLargeIncreased : root.last  ? Tokens.rounding.extraLarge : Tokens.rounding.extraSmall
-
-        Behavior on topLeftRadius     { Anim { type: Anim.DefaultEffects } }
-        Behavior on topRightRadius    { Anim { type: Anim.DefaultEffects } }
-        Behavior on bottomLeftRadius  { Anim { type: Anim.DefaultEffects } }
-        Behavior on bottomRightRadius { Anim { type: Anim.DefaultEffects } }
+        radius: Tokens.rounding.largeIncreased
+        color: root.active ? Colours.palette.m3surfaceContainerHigh : "transparent"
+        Behavior on color { CAnim {} }
 
         StateLayer {
             id: _area
             anchors.fill: parent
-            topLeftRadius: parent.topLeftRadius
-            topRightRadius: parent.topRightRadius
-            bottomLeftRadius: parent.bottomLeftRadius
-            bottomRightRadius: parent.bottomRightRadius
+            radius: parent.radius
             onTapped: root.clicked()
         }
 
         RowLayout {
             anchors.fill: parent
-            anchors.margins: Tokens.padding.large
+            anchors.leftMargin: Tokens.padding.large
+            anchors.rightMargin: Tokens.padding.medium
             spacing: Tokens.spacing.medium
 
-            StyledRect {
-                Layout.fillHeight: true
-                implicitWidth: height
-                radius: Tokens.rounding.full
-                color: root.active ? Colours.palette.m3primary : Colours.palette.m3secondaryContainer
-
-                Icon {
-                    anchors.centerIn: parent
-                    name: root.icon
-                    color: root.active ? Colours.palette.m3onPrimary : Colours.palette.m3onSecondaryContainer
-                    size: Tokens.icon.small
-                }
+            Icon {
+                Layout.alignment: Qt.AlignVCenter
+                name: root.icon
+                color: root.active ? Colours.palette.m3primary : Colours.palette.m3onSurfaceVariant
+                size: Tokens.icon.medium
             }
 
             ColumnLayout {
                 Layout.fillWidth: true
+                Layout.alignment: Qt.AlignVCenter
                 spacing: 0
 
                 StyledText {
                     Layout.fillWidth: true
                     text: root.label
+                    color: root.active ? Colours.palette.m3onSurface : Colours.palette.m3onSurfaceVariant
                     font: Tokens.font.body.medium
                     elide: Text.ElideRight
                 }
-
                 StyledText {
                     Layout.fillWidth: true
                     visible: root.description !== ""
                     text: root.description
-                    color: Colours.palette.m3onSurfaceVariant
+                    color: Colours.palette.m3outline
                     font: Tokens.font.label.small
                     elide: Text.ElideRight
                 }

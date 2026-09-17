@@ -3,9 +3,9 @@ import QtQuick
 import QtQuick.Layouts
 import Elise
 
-// Page: Interface — tema, cor de destaque, animações, mapa. Wired to System
-// (theme/accent) and Settings.appearance (map style/animations). Pickers reuse
-// the global ActionSheet; nexus-styled rows.
+// Page: Aparência — cor de destaque, mapa, animações. Wired to System (accent)
+// and Settings.appearance (map style/animations). Pickers reuse the global
+// ActionSheet.
 VerticalFadeFlickable {
     id: root
     clip: true
@@ -14,13 +14,6 @@ VerticalFadeFlickable {
     topMargin: Tokens.padding.large
     bottomMargin: Tokens.padding.extraLarge
 
-    function _designLabel() {
-        const cur = System.designKey
-        const opts = System.designOptions
-        for (let i = 0; i < opts.length; ++i)
-            if (opts[i].key === cur) return opts[i].label
-        return cur
-    }
     function _accentLabel() {
         const cur = System.accentKey
         const opts = System.accentOptions
@@ -44,21 +37,10 @@ VerticalFadeFlickable {
 
         // ── Aparência ───────────────────────────────────────────────────────
         SectionHeader { first: true; text: "Aparência" }
-        // No light/dark toggle: the product is dark only until a light
-        // palette is designed (SystemController pins darkTheme).
+        // No theme or visual-language pickers: the product has one look, dark
+        // (SystemController pins darkTheme).
         NavRow {
             first: true
-            label: "Linguagem visual"
-            value: root._designLabel()
-            onClicked: ActionSheet.show({
-                title: "Linguagem visual",
-                items: System.designOptions.map(o => ({
-                    label: o.label,
-                    onSelected: function() { System.designKey = o.key }
-                }))
-            })
-        }
-        NavRow {
             label: "Cor de destaque"
             value: root._accentLabel()
             onClicked: ActionSheet.show({

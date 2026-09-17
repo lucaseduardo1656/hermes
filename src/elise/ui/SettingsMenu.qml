@@ -2,8 +2,9 @@ import QtQuick
 import QtQuick.Controls
 import Elise
 
-// Settings root surface — Caelestia-style: a search field over a scrollable
-// list of icon cards on the left, the active page on the right.
+// Settings, laid out like the home screen: a panel on the left with the title,
+// a close button, search and the sections; the active page on the right on the
+// window background, its rows grouped into charcoal cards.
 //
 // Internal router: `activePage` (string) drives the Loader. Pages are
 // SettingsPage* QML files registered as Components.
@@ -12,7 +13,7 @@ Menu {
 
     // Component geometry, held here rather than in a shared design
     // singleton: these describe this component, not the design system.
-    readonly property int _sidebarW: 280   // left navigation width
+    readonly property int _sidebarW: 300   // left panel width, as the dashboard's
 
     property string activePage: "interface"
     property string _query: ""
@@ -21,7 +22,7 @@ Menu {
     // list; blocks are separated by a gap). Single source of truth for the
     // sidebar layout + the search filter + the page header label.
     readonly property var _groups: [
-        [ { key: "interface",     icon: "monitor",   label: "Aparência",     sub: "Tema, mapa, layout" } ],
+        [ { key: "interface",     icon: "monitor",   label: "Aparência",     sub: "Cor, mapa, animações" } ],
         [ { key: "conectividade", icon: "wifi",      label: "Conectividade", sub: "Wi-Fi, ethernet" },
           { key: "bluetooth",     icon: "devices",   label: "Connected devices", sub: "Bluetooth, pareamento" },
           { key: "som",           icon: "volume",    label: "Áudio",         sub: "Volume, equalizador" } ],
@@ -48,22 +49,48 @@ Menu {
         Keyboard.active && Keyboard.title === "Buscar configuração"
 
     // ── Sidebar ──────────────────────────────────────────────────────────────
-    Item {
+    Rectangle {
         id: _sidebar
         anchors { top: parent.top; bottom: parent.bottom; left: parent.left
-                  topMargin: Tokens.spacing.extraLarge; bottomMargin: Tokens.spacing.large
-                  leftMargin: Tokens.spacing.large }
+                  margins: Tokens.spacing.medium }
         width: root._sidebarW
+        radius: Tokens.rounding.extraLarge
+        color: Colours.palette.m3surfaceContainerLowest
+
+        // Title + close. Settings also close by dragging the top strip down,
+        // but a resistive panel makes that a poor only way out.
+        Item {
+            id: _header
+            anchors { top: parent.top; left: parent.left; right: parent.right
+                      topMargin: Tokens.padding.medium; leftMargin: Tokens.padding.large
+                      rightMargin: Tokens.padding.small }
+            height: Tokens.control.large
+            StyledText {
+                anchors { left: parent.left; verticalCenter: parent.verticalCenter }
+                text: qsTr("Ajustes")
+                color: Colours.palette.m3onSurface
+                font: Tokens.font.title.large
+            }
+            IconButton {
+                id: _closeBtn
+                anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+                type: IconButton.Text
+                icon: "close"
+                onClicked: root.close()
+            }
+        }
 
         // Search field
         Rectangle {
             id: _search
-            anchors { top: parent.top; left: parent.left; right: parent.right }
-            height: Tokens.control.large
-            radius: Tokens.rounding.full
-            color: Colours.palette.m3surfaceContainerLowest
-            border.color: root._searching ? Colours.palette.m3primary : Colours.palette.m3outlineVariant
-            border.width: 1
+            anchors { top: _header.bottom; left: parent.left; right: parent.right
+                      topMargin: Tokens.spacing.small
+                      leftMargin: Tokens.padding.medium; rightMargin: Tokens.padding.medium }
+            height: Tokens.control.medium
+            radius: height / 2
+            color: Colours.palette.m3surface
+            border.color: root._searching ? Colours.palette.m3primary : "transparent"
+            border.width: Tokens.border.hairline
             Behavior on border.color { CAnim {} }
 
             Icon {
@@ -78,7 +105,7 @@ Menu {
                           verticalCenter: parent.verticalCenter }
                 text: root._query !== "" ? root._query : "Buscar configuração"
                 color: root._query !== "" ? Colours.palette.m3onSurface : Colours.palette.m3onSurfaceVariant
-                font: Tokens.font.body.large
+                font: Tokens.font.body.medium
                 elide: Text.ElideRight
             }
             Rectangle {
@@ -110,9 +137,10 @@ Menu {
         // Scrollable card list — Caelestia VerticalFadeFlickable (edge fade).
         VerticalFadeFlickable {
             id: _sidebarFlick
-            anchors { top: _search.bottom; topMargin: Tokens.spacing.medium
+            anchors { top: _search.bottom; topMargin: Tokens.spacing.small
                       left: parent.left; right: parent.right; bottom: parent.bottom
-                      rightMargin: Tokens.spacing.small }
+                      leftMargin: Tokens.padding.small; rightMargin: Tokens.padding.small
+                      bottomMargin: Tokens.padding.small }
             contentHeight: _list.height
             clip: true
             topMargin: Tokens.padding.medium
@@ -121,14 +149,14 @@ Menu {
             Column {
                 id: _list
                 width: parent.width
-                spacing: Tokens.spacing.medium  // gap BETWEEN blocks
+                spacing: Tokens.spacing.small   // gap BETWEEN blocks
 
                 Repeater {
                     model: root._groups
                     delegate: Column {
                         required property var modelData       // a group (array)
                         width: _list.width
-                        spacing: Tokens.spacing.extraSmall    // tight WITHIN a block
+                        spacing: 0                            // tight WITHIN a block
 
                         Repeater {
                             model: parent.modelData
@@ -137,7 +165,7 @@ Menu {
                                 required property int index
                                 readonly property int _n: parent.modelData.length
                                 visible:  root._matches(modelData)
-                                height:   visible ? 64 : 0
+                                height:   visible ? 56 : 0
                                 icon:     modelData.icon
                                 label:    modelData.label
                                 description: modelData.sub
@@ -161,8 +189,8 @@ Menu {
         id: _rightPane
         anchors { top: parent.top; bottom: parent.bottom
                   left: _sidebar.right; right: parent.right
-                  leftMargin: Tokens.spacing.largeIncreased; topMargin: Tokens.spacing.extraLarge
-                  rightMargin: Tokens.spacing.extraLarge; bottomMargin: Tokens.spacing.large }
+                  leftMargin: Tokens.spacing.large; topMargin: Tokens.padding.large
+                  rightMargin: Tokens.spacing.large; bottomMargin: Tokens.spacing.medium }
 
         // Back arrow — shown only when the active page exposes a sub-view
         // (page.canGoBack).
@@ -191,9 +219,7 @@ Menu {
             color: Colours.palette.m3onSurface
             // Was Tokens.fontSize.title + 8 — arithmetic on a token defeats the
             // point of having one, and pinned this heading to the legacy scale.
-            font: Qt.font({ family:    Tokens.font.title.large.family,
-                            pixelSize: Tokens.font.title.large.pixelSize,
-                            weight:    Font.Bold })
+            font: Tokens.font.numeral.medium
             elide: Text.ElideRight
         }
         Item { id: _closeSpacer; anchors.right: parent.right; width: Tokens.control.medium; height: 1 }
@@ -206,7 +232,6 @@ Menu {
         }
     }
 
-    // (Close button removed — settings dismiss by swiping the panel down.)
 
     // ── Internal router ──────────────────────────────────────────────────────
     function _pageFor(name) {

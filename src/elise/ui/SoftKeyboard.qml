@@ -106,7 +106,7 @@ Item {
     readonly property int   _keyW: 58
     readonly property int   _keyH: 50
     readonly property int   _gap:  7
-    readonly property color _panelBg: Colours.palette.m3surface
+    readonly property color _panelBg: Colours.palette.m3surfaceContainerLowest
     readonly property color _capDn:   Colours.palette.m3surfaceContainerHigh   // letter press feedback
     readonly property color _pill:    Colours.palette.m3surfaceContainerHighest // special-key fill
     readonly property color _pillDn:  Colours.palette.m3surfaceContainerHigh
@@ -131,7 +131,7 @@ Item {
 
         width:  cells * root._keyW + (cells - 1) * root._gap
         height: root._keyH
-        radius: Tokens.rounding.medium
+        radius: Tokens.rounding.large
         // No color animation — a fade on quick taps reads as flicker.
         color: active ? root._accent
              : !pill   ? (_a.pressed ? root._capDn : "transparent")
@@ -158,14 +158,14 @@ Item {
             text: key.label
             color: key.active ? Colours.palette.m3onPrimary : root._txt
             font.pixelSize: key.fontPx
-            font.weight: Font.Medium
+            font.weight: Tokens.fontWeight.body
         }
         Icon {
             anchors.centerIn: parent
             visible: key.icon !== ""
             name: key.icon
             color:  key.active ? Colours.palette.m3onPrimary : root._txt
-            size:   24
+            size:   Tokens.icon.large
         }
         MouseArea {
             id: _a; anchors.fill: parent
@@ -202,10 +202,10 @@ Item {
         y: Math.max(Tokens.spacing.medium, (parent.height - _tray.height - height) / 2)
         width:  Math.min(parent.width - Tokens.spacing.extraLarge * 2, 400)
         height: _cardCol.implicitHeight + Tokens.padding.extraLarge * 2
-        radius: Tokens.rounding.large
-        color:  Colours.palette.m3surfaceContainer
+        radius: Tokens.rounding.extraLarge
+        color:  Colours.palette.m3surface
         border.color: Colours.palette.m3outlineVariant
-        border.width: 1
+        border.width: Tokens.border.hairline
 
         scale: Keyboard.active ? 1 : 0.7
         opacity: Keyboard.active ? 1 : 0
@@ -237,7 +237,7 @@ Item {
                 text:  Keyboard.title
                 color: Colours.palette.m3onSurface
                 font.pixelSize: Tokens.font.body.large.pixelSize
-                font.weight: Font.Medium
+                font.weight: Tokens.fontWeight.body
             }
 
             StyledText {
@@ -353,6 +353,8 @@ Item {
         anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
         height: _trayRow.height + Tokens.spacing.large * 2
         color: root._panelBg
+        topLeftRadius: Tokens.rounding.extraLarge
+        topRightRadius: Tokens.rounding.extraLarge
 
         MouseArea { anchors.fill: parent; onClicked: {} }   // block dim dismissal
 
@@ -493,7 +495,7 @@ Item {
                         color: _vArea.pressed ? root._capDn : "transparent"
                         Text {
                             anchors.centerIn: parent; text: modelData
-                            color: root._txt; font.pixelSize: root._keyFontPx; font.weight: Font.Medium
+                            color: root._txt; font.pixelSize: root._keyFontPx; font.weight: Tokens.fontWeight.body
                         }
                         MouseArea {
                             id: _vArea; anchors.fill: parent

@@ -71,7 +71,7 @@ VerticalFadeFlickable {
         SliderRow {
             Layout.fillWidth: true
             first: true
-            icon: "speaker"
+            icon: "volume"
             label: "Output"
             valueLabel: Math.round(value * 100) + "%"
             value: Settings.audio.volume / 100
@@ -85,7 +85,7 @@ VerticalFadeFlickable {
             onToggled: (checked) => Settings.audio.setMuted(checked)
         }
         DeviceRow {
-            icon: "speaker"
+            icon: "volume"
             name: "Alto-falantes do veículo"
         }
 

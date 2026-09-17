@@ -49,7 +49,7 @@ ConnectedRect {
                     id: label
 
                     Layout.fillWidth: true
-                    font: Tokens.font.body.small
+                    font: Tokens.font.body.medium
                     elide: Text.ElideRight
                 }
 
@@ -72,13 +72,16 @@ ConnectedRect {
                 Layout.fillWidth: true
                 implicitHeight: Tokens.padding.medium * 2
 
+                // A thin line with a knob-height handle, as the reference draws
+                // its scrubbers; the row around it keeps the touch target.
                 StyledSlider {
                     anchors.left: parent.left
                     anchors.right: parent.right
                     anchors.verticalCenter: parent.verticalCenter
-                    implicitHeight: parent.implicitHeight
+                    implicitHeight: 8
 
-                    radius: Tokens.rounding.small
+                    radius: Tokens.rounding.full
+                    bgColour: Colours.palette.m3surfaceContainerHighest
                     value: root.value
                     enabled: root.enabled
                     onInteraction: v => root.moved(v)

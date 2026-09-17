@@ -14,7 +14,7 @@ ConnectedRect {
     property string label
     property string description
     property bool checked
-    property font labelFont: Tokens.font.body.small
+    property font labelFont: Tokens.font.body.medium
     signal toggled(checked: bool)
 
     Layout.fillWidth: true

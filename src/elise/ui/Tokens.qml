@@ -2,38 +2,26 @@ pragma Singleton
 import QtQuick
 import Elise
 
-// Port of Caelestia's `Caelestia.Config` Tokens (a compiled module upstream),
-// reimplemented as a QML singleton with the same member structure the ported
-// components reference: rounding / padding / spacing / anim (durations +
-// easings) / font / transparency. Material 3 Expressive values.
+// The design tokens: rounding / padding / spacing / sizes / type / motion /
+// transparency. The member structure is Caelestia's `Caelestia.Config` Tokens,
+// which the ported components reference; the values are the rebrand's
+// (docs/elise/design-reference-vexto.md). There is one visual language.
 QtObject {
     id: root
 
-    // Which visual language is active. Everything below branches on this
-    // rather than being replaced, so the two can be compared on the device
-    // without a redeploy.
-    readonly property bool nothing: System.designKey === "nothing"
-
-    // Real Caelestia token values (plugin/src/Caelestia/Config/tokens.hpp),
-    // with a squared variant. Material 3 is built on generous radii; the
-    // Nothing language is the opposite — corners are near-square and the
-    // hierarchy is carried by contrast and type instead of by shape.
-    //
-    // scale is a global multiplier the components already respect: ButtonBase
-    // uses it for its pill radius and StyledSwitch switches to SquareCap when
-    // it hits zero, so setting it here squares the controls too.
+    // Generous radii: every surface in the reference is rounded, and nested
+    // surfaces step down (panel → card → control).
     readonly property QtObject rounding: QtObject {
-        readonly property real scale:               root.nothing ? 0.0 : 1.0
         readonly property int none:                 0
-        readonly property int extraSmall:           root.nothing ? 0  : 4
-        readonly property int small:                root.nothing ? 0  : 8
-        readonly property int medium:               root.nothing ? 2  : 12
-        readonly property int large:                root.nothing ? 2  : 16
-        readonly property int largeIncreased:       root.nothing ? 3  : 20
-        readonly property int extraLarge:           root.nothing ? 4  : 28
-        readonly property int extraLargeIncreased:  root.nothing ? 4  : 32
-        readonly property int extraExtraLarge:      root.nothing ? 6  : 48
-        readonly property int full:                 root.nothing ? 6  : 9999
+        readonly property int extraSmall:           4
+        readonly property int small:                8
+        readonly property int medium:               12
+        readonly property int large:                16
+        readonly property int largeIncreased:       20
+        readonly property int extraLarge:           28
+        readonly property int extraLargeIncreased:  32
+        readonly property int extraExtraLarge:      48
+        readonly property int full:                 9999
     }
 
     readonly property QtObject padding: QtObject {
@@ -126,7 +114,7 @@ QtObject {
         readonly property real layers:  1.0
         // Frosted glass over the map. Off falls back to translucent surfaces
         // (Glass.qml) — the switch to reach for if the Pi drops frames.
-        readonly property bool glass:   !root.nothing
+        readonly property bool glass:   true
     }
 
     readonly property QtObject anim: QtObject {
@@ -166,50 +154,24 @@ QtObject {
     }
 
     readonly property QtObject font: QtObject {
-        // UI face. Outfit for the Elise look (loaded by main.cpp from the fonts
-        // dir); the Nothing language keeps its monospace.
-        readonly property string family: root.nothing ? "JetBrains Mono" : "Outfit"
+        // UI face: Outfit, loaded by main.cpp from the fonts dir.
+        readonly property string family: "Outfit"
         readonly property QtObject body: QtObject {
             readonly property font small:  Qt.font({ family: root.font.family, pixelSize: root.fontSize.small,  weight: Font.Normal })
             readonly property font medium: Qt.font({ family: root.font.family, pixelSize: root.fontSize.body,   weight: Font.Normal })
             readonly property font large:  Qt.font({ family: root.font.family, pixelSize: root.fontSize.medium, weight: Font.Normal })
         }
-        // Labels carry the language. The Elise look sets them in sentence case
-        // in the secondary ink; the Nothing look puts them in wide-tracked caps,
-        // which on a monospace face reads as instrument labelling.
+        // Labels: sentence case, normal tracking, set in the secondary ink by
+        // the call site.
         readonly property QtObject label: QtObject {
-            readonly property font small:  root.nothing
-                ? Qt.font({ family: root.font.family, pixelSize: 12,  letterSpacing: 1.2,
-                            capitalization: Font.AllUppercase, weight: Font.Medium })
-                : Qt.font({ family: root.font.family, pixelSize: root.fontSize.caption, weight: Font.Normal })
-            readonly property font medium: root.nothing
-                ? Qt.font({ family: root.font.family, pixelSize: 13, letterSpacing: 1.4,
-                            capitalization: Font.AllUppercase, weight: Font.Medium })
-                : Qt.font({ family: root.font.family, pixelSize: root.fontSize.small, weight: Font.Normal })
-            readonly property font large:  root.nothing
-                ? Qt.font({ family: root.font.family, pixelSize: 15, letterSpacing: 1.4,
-                            capitalization: Font.AllUppercase, weight: Font.Medium })
-                : Qt.font({ family: root.font.family, pixelSize: root.fontSize.body, weight: Font.Normal })
+            readonly property font small:  Qt.font({ family: root.font.family, pixelSize: root.fontSize.caption, weight: Font.Normal })
+            readonly property font medium: Qt.font({ family: root.font.family, pixelSize: root.fontSize.small,   weight: Font.Normal })
+            readonly property font large:  Qt.font({ family: root.font.family, pixelSize: root.fontSize.body,    weight: Font.Normal })
         }
+        // Titles are light and large: nothing in the reference is bold.
         readonly property QtObject title: QtObject {
-            // Light and large for Elise; heavier and tighter for Nothing, where
-            // a bold title against a light label carries the hierarchy.
-            readonly property font large:  root.nothing
-                ? Qt.font({ family: root.font.family, pixelSize: 24, weight: Font.Bold, letterSpacing: -0.3 })
-                : Qt.font({ family: root.font.family, pixelSize: root.fontSize.display, weight: Font.Light })
-            readonly property font medium: root.nothing
-                ? Qt.font({ family: root.font.family, pixelSize: 20, weight: Font.Bold, letterSpacing: -0.2 })
-                : Qt.font({ family: root.font.family, pixelSize: root.fontSize.title, weight: Font.Light })
-            readonly property var builders: ({
-                medium: {
-                    weight: function (w) {
-                        return { build: function () {
-                            return Qt.font({ family: root.font.family,
-                                             pixelSize: root.fontSize.large,
-                                             weight: root.nothing ? w : Font.Light }); } };
-                    }
-                }
-            })
+            readonly property font large:  Qt.font({ family: root.font.family, pixelSize: root.fontSize.display, weight: Font.Light })
+            readonly property font medium: Qt.font({ family: root.font.family, pixelSize: root.fontSize.title,   weight: Font.Light })
         }
         readonly property QtObject numeral: QtObject {
             readonly property font medium: Qt.font({ family: root.font.family, pixelSize: root.fontSize.numeral,      weight: Font.ExtraLight })

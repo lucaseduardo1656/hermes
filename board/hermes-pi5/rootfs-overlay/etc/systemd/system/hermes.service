@@ -16,7 +16,7 @@ Environment=QT_SCALE_FACTOR=1
 # Points at the parent, not a single family. Inert under Wayland (fontconfig
 # handles it) but eglfs is also built in, and there QT_QPA_FONTDIR is the
 # whole font path — aimed at liberation alone it would silently drop the
-# Material Symbols icons and the JetBrains face.
+# fonts beside it. (elise also registers Outfit itself from this directory.)
 Environment=QT_QPA_FONTDIR=/usr/share/fonts
 ExecStartPre=/bin/mkdir -p /run/hermes
 ExecStart=/usr/bin/cage -- /usr/bin/elise

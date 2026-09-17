@@ -9,10 +9,6 @@ class SystemController : public QObject {
     Q_PROPERTY(bool darkTheme  READ isDark  WRITE setDark  NOTIFY themeChanged)
     Q_PROPERTY(QString accentKey READ accentKey WRITE setAccentKey NOTIFY themeChanged)
     Q_PROPERTY(QVariantList accentOptions READ accentOptions CONSTANT)
-    // Visual language. "elise" is the rebrand look (it replaced Material 3);
-    // "nothing" is a squared, monospace, near-monochrome variant.
-    Q_PROPERTY(QString designKey READ designKey WRITE setDesignKey NOTIFY themeChanged)
-    Q_PROPERTY(QVariantList designOptions READ designOptions CONSTANT)
 
     // No colours here. They used to be QColor properties on this object, which
     // let any component read System.accent or System.textPrimary directly and
@@ -24,9 +20,6 @@ public:
     explicit SystemController(QObject *parent = nullptr);
 
     bool isDark() const { return m_dark; }
-    QString designKey() const { return m_designKey; }
-    void setDesignKey(const QString &k);
-    QVariantList designOptions() const;
     void setDark(bool dark);
     QString accentKey()    const { return m_accentKey; }
     void setAccentKey(const QString &k);
@@ -39,5 +32,4 @@ private:
     QSettings m_settings;
     bool      m_dark      = true;
     QString   m_accentKey;
-    QString   m_designKey;
 };

@@ -62,15 +62,11 @@ QtObject {
     readonly property QtObject tPalette: palette
 
     // A *container* is a low tone and its *on* colour a high tone, so text on
-    // it is always legible. Material tinted every container with the accent;
-    // the Elise look keeps containers near-neutral — a warm dark brown for the
-    // accent, a dark red for errors (the reference's alert card, #3A2E2D) —
-    // and never tints the ink. Nothing goes fully grey.
-    readonly property bool nothing: System.designKey === "nothing"
-
+    // it is always legible. Containers stay near-neutral — a warm dark brown for
+    // the accent, a dark red for errors (the reference's alert card, #3A2E2D) —
+    // and the ink is never tinted.
     function _container(tint) {
-        return root.nothing ? root._mix(root._base.surface2, root._base.textPrimary, 0.06)
-                            : root._mix(root._base.surface2, tint, 0.07);   // #3C2C2D for red
+        return root._mix(root._base.surface2, tint, 0.07);   // #3C2C2D for red
     }
     function _onContainer(tint) {
         return root._base.textPrimary;
@@ -91,9 +87,7 @@ QtObject {
         readonly property color m3secondaryContainer:   root._tone(0.06)
         readonly property color m3onSecondaryContainer: root._base.textPrimary
         // Tertiary (reuse accent)
-        readonly property color m3tertiary:             root.nothing
-            ? root._mix(root._base.surface, root._base.textPrimary, 0.62)
-            : root._base.accent
+        readonly property color m3tertiary:             root._base.accent
         readonly property color m3onTertiary:           "#040505"
         readonly property color m3tertiaryContainer:    root._container(root._base.accent)
         readonly property color m3onTertiaryContainer:  root._onContainer(root._base.accent)

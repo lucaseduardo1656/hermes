@@ -1,158 +1,40 @@
 import QtQuick
-import QtQuick.Shapes
 import QtQuick.Templates
 import Elise
 
-// Port of Caelestia's components/controls/StyledSwitch.qml — M3 switch with the
-// animated check/cross thumb. Verbatim apart from import sources and the
-// `root.Tokens` → `Tokens` singleton references.
+// A quiet switch in the rebrand's language: a pill track, the accent when on,
+// a knob that slides and widens a little under the finger. No check/cross
+// glyph — state reads from colour and position.
 Switch {
     id: root
 
+    // Kept for call sites written against the Material port; the look no
+    // longer layers surfaces.
     property int cLayer: 1
 
     implicitWidth: implicitIndicatorWidth
     implicitHeight: implicitIndicatorHeight
 
-    indicator: StyledRect {
-        radius: Tokens.rounding.full
-        color: root.checked ? Colours.palette.m3primary : Colours.layer(Colours.palette.m3surfaceContainerHighest, root.cLayer)
+    indicator: Rectangle {
+        implicitWidth: 46
+        implicitHeight: 26
+        radius: height / 2
+        color: root.checked ? Colours.palette.m3primary : Colours.palette.m3surfaceContainerHighest
+        border.color: root.checked ? "transparent" : Colours.palette.m3outlineVariant
+        border.width: Tokens.border.hairline
+        Behavior on color { CAnim {} }
 
-        implicitWidth: implicitHeight * 1.7
-        implicitHeight: Tokens.font.body.medium.pixelSize + Tokens.padding.small * 2
-
-        StyledRect {
-            readonly property real nonAnimWidth: root.pressed ? implicitHeight * 1.2 : implicitHeight
-
-            radius: Tokens.rounding.full
-            color: root.checked ? Colours.palette.m3onPrimary : Colours.layer(Colours.palette.m3outline, root.cLayer + 1)
-
-            x: root.checked ? parent.implicitWidth - nonAnimWidth - Tokens.padding.extraSmall / 2 : Tokens.padding.extraSmall / 2
-            implicitWidth: nonAnimWidth
-            implicitHeight: parent.implicitHeight - Tokens.padding.extraSmall
+        Rectangle {
+            readonly property real _d: parent.height - 6
             anchors.verticalCenter: parent.verticalCenter
-
-            StyledRect {
-                anchors.fill: parent
-                radius: parent.radius
-
-                color: root.checked ? Colours.palette.m3primary : Colours.palette.m3onSurface
-                opacity: root.pressed ? 0.1 : root.hovered ? 0.08 : 0
-
-                Behavior on opacity {
-                    Anim {
-                        type: Anim.DefaultEffects
-                    }
-                }
-            }
-
-            Shape {
-                id: icon
-
-                property point start1: {
-                    if (root.pressed)
-                        return Qt.point(width * 0.2, height / 2);
-                    if (root.checked)
-                        return Qt.point(width * 0.15, height / 2);
-                    return Qt.point(width * 0.15, height * 0.15);
-                }
-                property point end1: {
-                    if (root.pressed) {
-                        if (root.checked)
-                            return Qt.point(width * 0.4, height / 2);
-                        return Qt.point(width * 0.8, height / 2);
-                    }
-                    if (root.checked)
-                        return Qt.point(width * 0.4, height * 0.7);
-                    return Qt.point(width * 0.85, height * 0.85);
-                }
-                property point start2: {
-                    if (root.pressed) {
-                        if (root.checked)
-                            return Qt.point(width * 0.4, height / 2);
-                        return Qt.point(width * 0.2, height / 2);
-                    }
-                    if (root.checked)
-                        return Qt.point(width * 0.4, height * 0.7);
-                    return Qt.point(width * 0.15, height * 0.85);
-                }
-                property point end2: {
-                    if (root.pressed)
-                        return Qt.point(width * 0.8, height / 2);
-                    if (root.checked)
-                        return Qt.point(width * 0.85, height * 0.2);
-                    return Qt.point(width * 0.85, height * 0.15);
-                }
-
-                anchors.centerIn: parent
-                width: height
-                height: parent.implicitHeight - Tokens.padding.medium
-                preferredRendererType: Shape.CurveRenderer
-                asynchronous: true
-
-                ShapePath {
-                    strokeWidth: Tokens.font.body.large.pixelSize * 0.15
-                    strokeColor: root.checked ? Colours.palette.m3primary : Colours.palette.m3surfaceContainerHighest
-                    fillColor: "transparent"
-                    capStyle: Tokens.rounding.scale === 0 ? ShapePath.SquareCap : ShapePath.RoundCap
-
-                    startX: icon.start1.x
-                    startY: icon.start1.y
-
-                    PathLine {
-                        x: icon.end1.x
-                        y: icon.end1.y
-                    }
-                    PathMove {
-                        x: icon.start2.x
-                        y: icon.start2.y
-                    }
-                    PathLine {
-                        x: icon.end2.x
-                        y: icon.end2.y
-                    }
-
-                    Behavior on strokeColor {
-                        CAnim {}
-                    }
-                }
-
-                Behavior on start1 {
-                    PropAnim {}
-                }
-                Behavior on end1 {
-                    PropAnim {}
-                }
-                Behavior on start2 {
-                    PropAnim {}
-                }
-                Behavior on end2 {
-                    PropAnim {}
-                }
-            }
-
-            Behavior on x {
-                Anim {
-                    type: Anim.FastSpatial
-                }
-            }
-
-            Behavior on implicitWidth {
-                Anim {
-                    type: Anim.FastSpatial
-                }
-            }
+            width: root.pressed ? _d + 6 : _d
+            height: _d
+            radius: height / 2
+            x: root.checked ? parent.width - width - 3 : 3
+            color: root.checked ? Colours.palette.m3onPrimary : Colours.palette.m3onSurfaceVariant
+            Behavior on x { Anim { type: Anim.FastSpatial } }
+            Behavior on width { Anim { type: Anim.FastSpatial } }
+            Behavior on color { CAnim {} }
         }
-    }
-
-    MouseArea {
-        anchors.fill: parent
-        cursorShape: Qt.PointingHandCursor
-        enabled: false
-    }
-
-    component PropAnim: PropertyAnimation {
-        duration: Tokens.anim.durations.expressiveFastSpatial
-        easing: Tokens.anim.expressiveFastSpatial
     }
 }
