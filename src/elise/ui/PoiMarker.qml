@@ -18,16 +18,15 @@ Rectangle {
     border.width: root.isDot ? 1.5 : (root.selected ? 3 : 2)
     Behavior on width { NumberAnimation { duration: 120 } }
 
-    Image {
+    // Only full markers carry a glyph; dots never request one. The size steps
+    // with selection instead of following the width animation, so the icon is
+    // rasterised twice at most rather than on every animation frame.
+    Icon {
         anchors.centerIn: parent
-        width: parent.width * 0.58; height: width
-        // Empty source for dots so no icon is decoded for a
-        // marker that never shows one.
-        source: root.isDot
-                  ? "" : Poi.icon(root.category)
         visible: !root.isDot
-        sourceSize.width: 32; sourceSize.height: 32
-        fillMode: Image.PreserveAspectFit; smooth: true
+        name: root.isDot ? "" : Poi.icon(root.category)
+        color: Colours.map.markerOutline
+        size: root.selected ? 20 : 16
     }
     MouseArea {
         anchors.fill: parent
