@@ -158,6 +158,28 @@ Item {
     // True while the POI side panel is open — lets Main hide the right-edge
     // FABs so they don't sit under the panel.
     readonly property bool poiPanelOpen: _selectedPoi !== null
+    function closePoi() { _selectedPoi = null }
+
+    // A place under the card, behind the panel or off screen is brought into
+    // the clear part of the map, as a hand pan would: following pauses while
+    // the card is up and resumes as after a pan once it closes.
+    on_SelectedPoiChanged: {
+        if (!_selectedPoi) { if (!_following) _unfollowTimer.restart(); return }
+        const c = QtPositioning.coordinate(_selectedPoi.lat, _selectedPoi.lon)
+        const p = _map.fromCoordinate(c, false)
+        const margin = Tokens.px(24)
+        const left = leftInset + _poiCard.width + Tokens.spacing.large * 2
+        const bottom = height - bottomOffset
+        if (!isNaN(p.x) && p.x > left + margin && p.x < width - margin
+                && p.y > margin && p.y < bottom - margin) return
+        _following = false
+        _unfollowTimer.restart()
+        if (isNaN(p.x)) { _map.center = c; return }
+        const cs = _map.fromCoordinate(_map.center, false)
+        const tx = left + (width - left) / 2, ty = bottom / 2
+        const nc = _map.toCoordinate(Qt.point(cs.x + p.x - tx, cs.y + p.y - ty), false)
+        _map.center = (nc && nc.isValid) ? nc : c
+    }
     // Map bearing exposed so a floating compass can mirror it.
     readonly property real  bearing: _map ? _map.bearing : 0
 
@@ -291,6 +313,8 @@ Item {
         interval: 8000
         repeat: false
         onTriggered: {
+            // Not while a place's sheet is up: that would pull it out of view.
+            if (root.poiPanelOpen) { restart(); return }
             _following = true
             if (GPS.valid)
                 root._centerOn(GPS.coordinate)
@@ -1229,19 +1253,21 @@ Item {
     }
 
     // ── POI card (tap a place / drop a pin → details + actions) — Tesla style ─
-    // Full-height side panel on the LEFT with the same edge gap as the toasts,
-    // so it has room for richer content (place photos, search, reviews) later.
+    // A tall card on the left of the visible map, with room for photos,
+    // ratings and reviews. The map keeps the place in view to its right.
     PoiCard {
         id: _poiCard
         z: 950
         anchors {
-            left: parent.left; top: parent.top; bottom: parent.bottom
+            left: parent.left; top: parent.top
             leftMargin: Tokens.spacing.large + root.leftInset
             topMargin: Tokens.spacing.large
-            bottomMargin: Tokens.spacing.large + root.bottomOffset
         }
+        width: Tokens.px(360)
+        height: Math.min(implicitHeight, root.height - root.bottomOffset - Tokens.spacing.large * 2)
         selectedPoi: root._selectedPoi
         backdrop: root.glassBackdrop
+        mapBearing: root.bearing
         onCloseRequested: root._selectedPoi = null
         onNavigateRequested: (coordinate, name) => {
             root.setDestination(coordinate, name)
@@ -1255,7 +1281,9 @@ Item {
         visible: RoadInfo.cameraAlert
         anchors {
             horizontalCenter: parent.horizontalCenter
-            horizontalCenterOffset: root.leftInset / 2
+            // Centred in what the panel and, when up, the place card leave.
+            horizontalCenterOffset: (root.leftInset
+                + (root.poiPanelOpen ? _poiCard.width + Tokens.spacing.large : 0)) / 2
             bottom: parent.bottom
             bottomMargin: Tokens.spacing.large + root.bottomOffset
         }

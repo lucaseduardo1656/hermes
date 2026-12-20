@@ -81,6 +81,7 @@ set(ELISE_ICON_FILES
     icons/speed-camera.svg
     icons/speedometer.svg
     icons/stadium.svg
+    icons/star-filled.svg
     icons/star.svg
     icons/straight.svg
     icons/supermarket.svg

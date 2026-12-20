@@ -33,6 +33,7 @@ Window {
     // Component geometry, held here rather than in a shared design
     // singleton: these describe this layout, not the design system.
     readonly property int _panelW: Tokens.px(328)
+    readonly property int _railW: Tokens.px(88)
     // Search pill, nav card and route preview scale with the map area, so a
     // larger screen gets wider chrome rather than the same 300 px strip.
     readonly property real _chromeW: Math.max(Tokens.px(300), Math.min(_mapArea.width * 0.46, Tokens.px(480)))
@@ -92,14 +93,74 @@ Window {
     }
 
     // ── Dashboard panel (dark glass over the map's left side) ────────────────
+    // Expanded while parked, folded to a rail while driving. _panelWanted is
+    // what the driver (or the car's state) last asked for; anything that
+    // needs the map's width — a place card, search, the media browser —
+    // folds it for as long as it is up, without forgetting the wish.
+    property bool _panelWanted: true
+    readonly property bool _panelExpanded: _panelWanted && !_poiPanelOpen
+                                           && !_mapSearch.expanded && !mediaOpen
+
+    // Driving: above 12 km/h for 3 s. Parked: below 3 km/h for 20 s, so a
+    // red light doesn't unfold it. Without a fix neither changes.
+    property bool _driving: false
+    readonly property real _kph: GPS.valid ? GPS.speed * 3.6 : -1
+    Timer {
+        interval: 3000
+        running: !root._driving && root._kph > 12
+        onTriggered: root._driving = true
+    }
+    Timer {
+        interval: 20000
+        running: root._driving && root._kph >= 0 && root._kph < 3
+        onTriggered: root._driving = false
+    }
+    on_DrivingChanged: _panelWanted = !_driving
+    // Starting a route folds it too; the trip card wants the room.
+    Connections {
+        target: Nav
+        function onActiveChanged() { if (Nav.active) root._panelWanted = false }
+    }
+    // Opened by hand on the move, it folds itself away again.
+    Timer {
+        interval: 15000
+        running: root._driving && root._panelExpanded
+        onTriggered: root._panelWanted = false
+    }
+
     DashboardPanel {
         id: _panel
         anchors { left: parent.left; top: parent.top; bottom: parent.bottom }
-        width: root._panelW
+        width: expanded ? root._panelW : root._railW
+        Behavior on width { Anim { type: Anim.Emphasized } }
         z: 600
         backdrop: _backdrop
+        expanded: root._panelExpanded
+        fullWidth: root._panelW
+        railWidth: root._railW
         onMediaRequested: root.mediaOpen = true
         onSettingsRequested: _settings.open = true
+        onToggleRequested: root._togglePanel()
+    }
+
+    function _togglePanel() {
+        if (_panelExpanded) { _panelWanted = false; return }
+        // Unfolding by hand dismisses whatever was holding it folded.
+        _panelWanted = true
+        mediaOpen = false
+        if (_map && _map.poiPanelOpen) _map.closePoi()
+    }
+
+    // The fold tab on the expanded panel's edge, half over the map. The rail
+    // carries its own unfold button: out here it would sit on the speed.
+    GlassButton {
+        anchors { left: _panel.right; leftMargin: -width / 2; verticalCenter: _panel.verticalCenter }
+        width: Tokens.px(36); height: width
+        z: 610
+        backdrop: _backdrop
+        icon: "chevron-left"
+        visible: _panel.expanded && !_mapSearch.expanded
+        onTapped: root._togglePanel()
     }
 
     // The part of the map the panel leaves visible; map chrome anchors here.
@@ -118,7 +179,7 @@ Window {
             interactive: !root.mediaOpen && !_settings.open && !Keyboard.active
             styleUrl:    _mapLoader._styleUrl
             glassBackdrop: _backdrop
-            leftInset:   root._panelW
+            leftInset:   _panel.width
 
             // Trip feedback. Both of these used to be silent: arriving simply
             // never happened, and a routing failure looked identical to having
@@ -142,7 +203,7 @@ Window {
         }
         spacing: Tokens.spacing.small
         z: 700
-        // Hidden while the POI card occupies the left of the map.
+        // Hidden while the place card occupies the left of the map.
         visible: !root.mediaOpen && !root._poiPanelOpen
 
         // Where the car is — the reference's big light title over the map.

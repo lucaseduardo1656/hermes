@@ -6,13 +6,24 @@ import Elise
 // playing. Like the reference it is not a solid block beside the map but a
 // dark frosted layer over it: square to the screen edges, the terrain faintly
 // showing through, the cards translucent on top.
+//
+// It has two faces. Expanded, the full card stack; folded, a narrow rail with
+// only what a driver glances at — time, speed and limit, play/next. Main.qml
+// decides which (and animates the width); the panel only asks, through
+// toggleRequested, from the edge tab, a tap on the rail or a sideways swipe.
 Item {
     id: root
 
     property GlassBackdrop backdrop: null
+    property bool expanded: true
+    // Widths of the two faces. Each face is laid out at its own fixed width
+    // and the panel clips it, so the cards never reflow while the width animates.
+    property int fullWidth: Tokens.px(328)
+    property int railWidth: Tokens.px(88)
 
     signal mediaRequested()
     signal settingsRequested()
+    signal toggleRequested()
 
     readonly property bool _imperial: Settings.appearance.units === "imperial"
     readonly property int  _headerH: Tokens.px(56)
@@ -27,8 +38,24 @@ Item {
         tint: Colours.palette.panelGlass
         shade: 0.6
     }
-    // Swallow taps between the cards so they never reach the map below.
-    MouseArea { anchors.fill: parent }
+    // Swallow taps between the cards so they never reach the map below. A
+    // tap on the rail's empty space opens it; a sideways swipe on either face
+    // folds or unfolds it.
+    MouseArea {
+        anchors.fill: parent
+        // Or the map's drag handler underneath takes the swipe over and pans.
+        preventStealing: true
+        property real _pressX: 0
+        onPressed: (m) => _pressX = m.x
+        onReleased: (m) => {
+            const dx = m.x - _pressX
+            if (Math.abs(dx) > Tokens.px(40)) {
+                if ((dx > 0) !== root.expanded) root.toggleRequested()
+            } else if (!root.expanded) {
+                root.toggleRequested()
+            }
+        }
+    }
 
     property var _now: new Date()
     Timer {
@@ -36,9 +63,21 @@ Item {
         onTriggered: root._now = new Date()
     }
 
+    readonly property real _speedFactor: _imperial ? 0.621371 : 1.0
+    readonly property int  _limit: Math.round(RoadInfo.speedLimit * _speedFactor)
+
+    clip: true
+
+    // ── Expanded: the full card stack ────────────────────────────────────
     Column {
-        anchors { fill: parent; margins: Tokens.padding.medium }
+        id: _full
+        anchors { left: parent.left; top: parent.top; bottom: parent.bottom; margins: Tokens.padding.medium }
+        width: root.fullWidth - Tokens.padding.medium * 2
         spacing: Tokens.spacing.small
+        opacity: root.expanded ? 1 : 0
+        visible: opacity > 0.01
+        enabled: root.expanded
+        Behavior on opacity { Anim { type: Anim.DefaultEffects } }
 
         // ── Header: logo, time, date ─────────────────────────────────────
         Item {
@@ -163,6 +202,152 @@ Item {
             width: parent.width
             height: parent.height - y
             onOpened: root.mediaRequested()
+        }
+    }
+
+    // ── Folded: the rail ─────────────────────────────────────────────────
+    Item {
+        id: _rail
+        anchors { left: parent.left; top: parent.top; bottom: parent.bottom }
+        width: root.railWidth
+        opacity: root.expanded ? 0 : 1
+        visible: opacity > 0.01
+        enabled: !root.expanded
+        Behavior on opacity { Anim { type: Anim.DefaultEffects } }
+
+        readonly property bool _hasTrack: Player.trackTitle !== ""
+
+        Column {
+            anchors { top: parent.top; horizontalCenter: parent.horizontalCenter; topMargin: Tokens.padding.medium }
+            spacing: Tokens.spacing.small
+
+            ThinkingOrb {
+                anchors.horizontalCenter: parent.horizontalCenter
+                width: Tokens.px(32); height: width
+                state: Speech.listening ? ThinkingOrb.Listening : ThinkingOrb.Composing
+                dark: true
+            }
+            StyledText {
+                anchors.horizontalCenter: parent.horizontalCenter
+                text: Qt.formatTime(root._now,
+                          Settings.appearance.timeFormat === "12h" ? "h:mm" : "HH:mm")
+                color: Colours.palette.m3onSurface
+                font.pixelSize: Tokens.fontSize.large
+                font.weight: Tokens.fontWeight.body
+            }
+            Row {
+                anchors.horizontalCenter: parent.horizontalCenter
+                spacing: Tokens.spacing.extraSmall
+                visible: Weather.valid
+                Icon {
+                    anchors.verticalCenter: parent.verticalCenter
+                    name: Weather.valid ? Weather.icon : "weather-cloud"
+                    size: Tokens.icon.small
+                    color: Colours.palette.m3primary
+                }
+                StyledText {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: Math.round(root._imperial ? Weather.temperature * 9 / 5 + 32 : Weather.temperature) + "°"
+                    color: Colours.palette.m3onSurfaceVariant
+                    font.pixelSize: Tokens.fontSize.small
+                }
+            }
+            IconButton {
+                anchors.horizontalCenter: parent.horizontalCenter
+                type: IconButton.Tonal
+                icon: "chevron-right"
+                onClicked: root.toggleRequested()
+            }
+        }
+
+        // Speed and the posted limit, centred in the rail.
+        Column {
+            anchors.centerIn: parent
+            spacing: Tokens.spacing.extraSmall
+
+            StyledText {
+                anchors.horizontalCenter: parent.horizontalCenter
+                text: GPS.valid ? Math.round(GPS.speed * 3.6 * root._speedFactor) : "—"
+                color: RoadInfo.overLimit ? Colours.palette.m3primary : Colours.palette.m3onSurface
+                font: Qt.font({ family: Tokens.font.family, pixelSize: Tokens.fontSize.numeral + 6,
+                                weight: Tokens.fontWeight.hero })
+                Behavior on color { CAnim {} }
+            }
+            StyledText {
+                anchors.horizontalCenter: parent.horizontalCenter
+                text: root._imperial ? "mph" : "km/h"
+                color: Colours.palette.m3onSurfaceVariant
+                font.pixelSize: Tokens.fontSize.caption
+            }
+            // The road-sign disc: red ring, number inside.
+            Item { width: 1; height: Tokens.spacing.small; visible: _sign.visible }
+            Rectangle {
+                id: _sign
+                anchors.horizontalCenter: parent.horizontalCenter
+                visible: root._limit > 0
+                width: Tokens.px(40); height: width; radius: width / 2
+                color: "#ffffff"
+                border.color: Colours.palette.m3error
+                border.width: Tokens.px(4)
+                StyledText {
+                    anchors.centerIn: parent
+                    text: root._limit
+                    color: "#111111"
+                    font.pixelSize: Tokens.fontSize.small
+                    font.weight: Font.DemiBold
+                }
+            }
+        }
+
+        Column {
+            anchors { bottom: parent.bottom; horizontalCenter: parent.horizontalCenter; bottomMargin: Tokens.padding.medium }
+            spacing: Tokens.spacing.small
+
+            // Artwork (or the note) opens the media browser.
+            Rectangle {
+                anchors.horizontalCenter: parent.horizontalCenter
+                width: Tokens.px(48); height: width
+                radius: Tokens.rounding.medium
+                color: Colours.palette.m3surfaceContainerHigh
+                layer.enabled: true
+                Image {
+                    anchors.fill: parent
+                    source: Player.trackArtwork
+                    fillMode: Image.PreserveAspectCrop
+                    visible: Player.trackArtwork !== ""
+                }
+                Icon {
+                    anchors.centerIn: parent
+                    visible: Player.trackArtwork === ""
+                    name: "music-note"
+                    size: Tokens.icon.medium
+                    color: _rail._hasTrack ? Colours.palette.m3onSurfaceVariant : Colours.palette.m3outline
+                }
+                StateLayer {
+                    radius: parent.radius
+                    onTapped: root.mediaRequested()
+                }
+            }
+            IconButton {
+                anchors.horizontalCenter: parent.horizontalCenter
+                visible: _rail._hasTrack
+                type: IconButton.Filled
+                icon: Player.playing ? "pause" : "play"
+                onClicked: Player.togglePlay()
+            }
+            IconButton {
+                anchors.horizontalCenter: parent.horizontalCenter
+                visible: _rail._hasTrack
+                type: IconButton.Text
+                icon: "skip-forward"
+                onClicked: Player.next()
+            }
+            IconButton {
+                anchors.horizontalCenter: parent.horizontalCenter
+                type: IconButton.Text
+                icon: "settings"
+                onClicked: root.settingsRequested()
+            }
         }
     }
 }
